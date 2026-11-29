@@ -562,3 +562,29 @@ was checked against the code by Claude before it was folded in.
   tests 56 / 0 on the iPhone 17. CI note: one of f59059a's two runs failed
   StatsCacheTests.testAMultiChunkSyncOfFiftyHabitsTimesThreeYearsRebuildsBoundedPerPull at 1.69× a
   0.3 ms first measurement (bound 1.5×); the other run passed: timing noise, unrelated to V5.
+- 2026-11-29, **gate 3 (reminders end to end), on the kit's iPhone 17 Pro** (local server `gate3`,
+  1.4.2 (24) built from `v1.4.2`, 1.5.0 (25) from 9ae4d0c; a daily habit at 23:00 and a Mon/Wed/Fri
+  habit at 20:00, the large widget placed while 1.4.2 was installed). Evidence:
+  `sim-e2e/upgrades/g3-142to150-widget-rem-{a,quiet}`, `plan-1.5.0/gate3/`.
+  - **Upgrade, non-quiet day: PASS** — the same ids as 1.4.2 (the daily bare id; `.2 .4 .6`), both
+    categories, the widget opened only at the marked schema, no default.store, no recovered edits.
+  - **Upgrade, quiet day: PASS** (`STRIDE_E2E_REMINDER_QUIET=daily`, the daily habit checked at 21:00
+    before its 23:00 reminder on a Sunday) — `.2 … .7` and `.n1`, no bare id; the M/W/F habit untouched.
+    The badge read 2 (Read and Guitar due; Stretch met for its week and the M/W/F habit resting are
+    not counted), Today showed "1 habit not checked yesterday" and "Due today" on the open rows.
+  - **Today check-in:** an un-check brought the bare id back, a re-check the overlay; the other
+    habit's ids unchanged both times.
+  - **Widget check-in with the app not running:** the store got the record and only that habit's ids
+    changed (bare → `.2 … .7 .n1`). **Seen, not a 1.5.0 change:** the tapped row stays dimmed with the
+    old count until something else reloads the widget (the app's launch, a long-press). The same
+    build with the reload moved after the reminder write behaved the same, and so did 1.4.2's own
+    widget on this device, so the iOS 27 simulator (or every build since the widget became
+    interactive) does it. To check on a device before submission.
+  - **Not run:** the A1 race with a forced delay (no DEBUG delay switch exists), a zone change, the
+    day change and the perfect-day evening (both need the clock to pass midnight or the evening
+    reminder to be on); Mark Done from a banner. The planner's own tests cover each of these
+    (ReminderPlanTests: zones and DST, the grace, the evening); they stay open for the freeze review.
+  - **Process slip, owned:** the first `lock.sh acquire` failed (a NihongoRide UI-test run held the
+    device) and the next commands ran anyway because they were chained with `;`. Stride 1.4.2 was
+    installed and launched on that device for about two minutes before it was stopped; the lock is
+    now always checked with `&&`.
