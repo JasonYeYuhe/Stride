@@ -147,6 +147,8 @@
 "%@ %@, selected" = "%@ %@、選択中";
 "%@, completed" = "%@、完了";
 "%@, not completed" = "%@、未完了";
+/* Widget row, VoiceOver (1.5.0 pre-freeze review): a times-per-week habit whose week is met. */
+"%@, done for this week" = "%@、今週の目標を達成";
 "%@, selected" = "%@、選択中";
 "Double tap to toggle completion" = "ダブルタップで完了を切り替え";
 "Browse Templates" = "テンプレートを見る";

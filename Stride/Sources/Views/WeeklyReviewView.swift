@@ -500,11 +500,14 @@ struct WeeklyReviewView: View {
     /// One habit's week: its emoji, its name over the 7-cell strip, its rate, and the strength
     /// chip. The name, the strip and the rate are ONE accessibility element (D6): the label names
     /// the habit and its rate, the value is the strip's summary ("5 of 7 done, 1 rest day"),
-    /// never 7 stops. The chip is its own element. At accessibility sizes the row wraps: the
-    /// strip under the name, the rate and the chip under the strip.
+    /// never 7 stops. The chip is its own element. From xxLarge up the row wraps: the strip under
+    /// the name, the rate and the chip under the strip. It wrapped only at the accessibility sizes
+    /// until the pre-freeze review (2026-12-01): the strip, the rate and the chip cannot shrink,
+    /// and side by side they need ~400 pt at xxLarge and ~435 pt at xxxLarge, past an iPhone's
+    /// width (the sweep captured only the default size and AX5).
     private func breakdownRow(_ habit: Habit, row: WeeklyReviewMath.Row, strip: [WeeklyReviewMath.DayState],
                               stripSummary: WeeklyReviewMath.StripSummary, strength: Int?) -> some View {
-        let stacked = typeSize.isAccessibilitySize
+        let stacked = typeSize >= .xxLarge
         let core = rowCore(habit, row: row, strip: strip, summary: stripSummary, stacked: stacked)
         return Group {
             if stacked {
@@ -537,6 +540,7 @@ struct WeeklyReviewView: View {
                             .font(.subheadline.weight(.medium))
                     }
                     DayStrip(states: strip, color: habit.color)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     rateText(row)
                 }
             } else {
@@ -547,6 +551,7 @@ struct WeeklyReviewView: View {
                         Text(habit.name)
                             .font(.subheadline.weight(.medium))
                         DayStrip(states: strip, color: habit.color)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     }
                     Spacer(minLength: 0)
                     rateText(row)
@@ -689,6 +694,10 @@ struct WeeklyReviewView: View {
 /// without a check-in a plain grey cell (neutral, never a miss); before the start nothing; a
 /// future day a dashed outline; today not yet done an outline in the habit's colour. Shape tells
 /// them apart, not colour alone. Hidden from VoiceOver: the row speaks it as one summary.
+///
+/// Capped at AX2 by its CALLER: `side` is this view's own `@ScaledMetric`, which reads the size
+/// in the environment it is given, so a cap inside `body` never reached it (the pre-freeze review:
+/// ~50 pt cells at AX5, wider than a 390 pt iPhone's row).
 private struct DayStrip: View {
     let states: [WeeklyReviewMath.DayState]
     let color: Color
@@ -702,7 +711,6 @@ private struct DayStrip: View {
             }
         }
         .fixedSize()
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityHidden(true)
     }
 

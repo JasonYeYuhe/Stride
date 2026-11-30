@@ -91,8 +91,11 @@ enum ReminderPlan {
     struct Evening: Equatable, Sendable {
         var hour: Int
         var minute: Int
-        /// `DailyProgress.isPerfect` for today over every unarchived habit: something was due and
-        /// all of it is done. A day with nothing due is not perfect, so its reminder stays.
+        /// Today has nothing left to ask of the evening, over every unarchived habit: perfect
+        /// (`DailyProgress.isPerfect`: something was due and all of it is done) or, since the
+        /// pre-freeze review (2026-12-01), a rest day (`isRestDay`: nothing due) with at least one habit.
+        /// The callers pass `isPerfect || (isRestDay && !habits.isEmpty)`; the evening used to fire "Don't break the chain! Check in on
+        /// your habits before bed" on a day every screen calls "Rest day". Its overlay is the same.
         var isPerfectToday: Bool
 
         init(hour: Int, minute: Int, isPerfectToday: Bool = false) {
@@ -333,12 +336,34 @@ enum ReminderPlan {
     /// The one-shot's components for a quiet day: the same weekday next week, at `hour`:`minute`.
     /// The date is the quiet day's key + 7 days in `HabitCalendar.utc` — never `+ 7 × 86 400 s` of
     /// a local instant, which lands on day 6 across a fall-back night — and the components carry
-    /// no time zone (D4, Gemini A5).
-    static func oneShotComponents(quietDay: Int, hour: Int, minute: Int) -> DateComponents {
+    /// no time zone and no calendar (D4, Gemini A5), so the trigger floats with the device's zone.
+    ///
+    /// A trigger with no calendar reads its components in the device's calendar, so the date is
+    /// written in `calendar` (the user's, `Today.calendar`): Gregorian 2026-12-14 is Buddhist 2569
+    /// and Japanese Reiwa 8. Gregorian components there never fire: on th_TH (Buddhist by default)
+    /// `nextTriggerDate()` is nil, and with the Japanese calendar it is the year 4044 (measured
+    /// 2026-12-01, the pre-freeze review). Not a Gregorian `calendar` on the components instead: a
+    /// calendar carries a time zone, which pins the trigger to the zone it was made in, and `Fire`
+    /// would not see the difference after a zone change. `era` only where the calendar has more
+    /// than one that matters (Japanese); Gregorian components stay exactly as before.
+    static func oneShotComponents(quietDay: Int, hour: Int, minute: Int,
+                                  calendar: Calendar = Calendar(identifier: .gregorian)) -> DateComponents {
         let key = HabitStats.key(ofDay: quietDay)
         let next = HabitCalendar.utc.date(byAdding: .day, value: 7, to: key) ?? key.addingTimeInterval(7 * 86_400)
-        let c = HabitCalendar.utc.dateComponents([.year, .month, .day], from: next)
-        return DateComponents(year: c.year, month: c.month, day: c.day, hour: hour, minute: minute)
+        let g = HabitCalendar.utc.dateComponents([.year, .month, .day], from: next)
+        guard calendar.identifier != .gregorian else {
+            return DateComponents(year: g.year, month: g.month, day: g.day, hour: hour, minute: minute)
+        }
+        // Noon of that Gregorian day in the user's zone, read back in the user's calendar.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        guard let local = gregorian.date(from: DateComponents(year: g.year, month: g.month, day: g.day, hour: 12)) else {
+            return DateComponents(year: g.year, month: g.month, day: g.day, hour: hour, minute: minute)
+        }
+        let c = calendar.dateComponents([.era, .year, .month, .day], from: local)
+        var components = DateComponents(year: c.year, month: c.month, day: c.day, hour: hour, minute: minute)
+        if calendar.identifier == .japanese { components.era = c.era }
+        return components
     }
 
     /// The overlaid shape of a reminder whose base fires on `weekdays` (nil: every day) for the
@@ -346,6 +371,7 @@ enum ReminderPlan {
     /// next week; a daily-shaped reminder's other weekdays become weekly requests. In weekday
     /// order. nil when no quiet day falls on a weekday it fires on: the base stands.
     static func overlay(weekdays: [Int]?, days: [Int], hour: Int, minute: Int,
+                        calendar: Calendar = Calendar(identifier: .gregorian),
                         weekly: (Int) -> String, oneShot: (Int) -> String, habitID: UUID?) -> [Request]? {
         let quietByWeekday = Dictionary(days.map { (HabitStats.weekday(ofDay: $0), $0) },
                                         uniquingKeysWith: { first, _ in first })
@@ -354,7 +380,7 @@ enum ReminderPlan {
         return fires.map { w in
             if let day = quietByWeekday[w] {
                 return Request(identifier: oneShot(w), habitID: habitID,
-                               dateComponents: oneShotComponents(quietDay: day, hour: hour, minute: minute),
+                               dateComponents: oneShotComponents(quietDay: day, hour: hour, minute: minute, calendar: calendar),
                                repeats: false)
             }
             return Request(identifier: weekly(w), habitID: habitID,
@@ -414,7 +440,7 @@ enum ReminderPlan {
                 let days = overlayDays(quiet: settings.quietDays, hour: settings.hour, minute: settings.minute, today: today)
                 guard !days.isEmpty,
                       let shape = overlay(weekdays: weekdays(for: settings), days: days,
-                                          hour: settings.hour, minute: settings.minute,
+                                          hour: settings.hour, minute: settings.minute, calendar: today.calendar,
                                           weekly: { weekdayIdentifier(for: settings.habitID, weekday: $0) },
                                           oneShot: { oneShotIdentifier(for: settings.habitID, weekday: $0) },
                                           habitID: settings.habitID)
@@ -428,6 +454,7 @@ enum ReminderPlan {
                                        minute: evening.minute, today: today)
                 if !days.isEmpty,
                    let shape = overlay(weekdays: nil, days: days, hour: evening.hour, minute: evening.minute,
+                                       calendar: today.calendar,
                                        weekly: eveningWeekdayIdentifier(weekday:),
                                        oneShot: eveningOneShotIdentifier(weekday:), habitID: nil) {
                     candidates.append(Candidate(index: nil, minuteOfDay: evening.hour * 60 + evening.minute,

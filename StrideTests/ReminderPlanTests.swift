@@ -462,6 +462,29 @@ final class ReminderPlanOverlayTests: XCTestCase {
     /// The one-shot's date is the quiet day's key + 7 days in UTC, with no time zone in the
     /// components. Across New York's fall-back night (Sunday 2026-11-01) a local instant + 7 × 86 400 s
     /// lands on day 6 for a reminder just after midnight; the key does not.
+    /// A trigger with no calendar reads its components in the device's calendar (the pre-freeze
+    /// review, 2026-12-01: Gregorian components never fired on th_TH, Buddhist by default, and
+    /// fired in the year 4044 with the Japanese calendar). The one-shot is written in the user's
+    /// calendar, and that calendar's own matching lands on the same Gregorian day as on a Gregorian
+    /// phone, with no calendar or zone on the components (they still float).
+    func testTheOneShotFiresOnTheRightDayInEveryCalendar() throws {
+        let monday = at(tokyo, 2026, 12, 7, 8)   // Monday 2026-12-07, 08:00 in Tokyo
+        for identifier: Calendar.Identifier in [.gregorian, .buddhist, .japanese, .islamicUmmAlQura, .persian, .hebrew] {
+            var cal = Calendar(identifier: identifier)
+            cal.timeZone = tokyo.timeZone
+            let today = ReminderPlan.Today(now: monday, calendar: cal)
+            XCTAssertEqual(today.dayKey, key(2026, 12, 7), "\(identifier): today's key")
+            let done = habit(quiet: [key(2026, 12, 7)])
+            let plan = ReminderPlan.plan([done], today: today)
+            let shot = try XCTUnwrap(plan.requests.first { $0.identifier == "\(id(done)).n2" }, "\(identifier)")
+            XCTAssertNil(shot.dateComponents.calendar, "\(identifier)")
+            XCTAssertNil(shot.dateComponents.timeZone, "\(identifier)")
+            let fires = try XCTUnwrap(cal.nextDate(after: monday, matching: shot.dateComponents, matchingPolicy: .nextTime),
+                                      "\(identifier): the one-shot has a next date")
+            XCTAssertEqual(fires, at(tokyo, 2026, 12, 14, 20), "\(identifier): Monday 12-14 at 20:00")
+        }
+    }
+
     func testTheOneShotIsTheSameWeekdayNextWeekAcrossAFallBackNight() throws {
         let saturday = today(newYork, 2026, 10, 31, 0, 10)
         let late = habit(hour: 0, minute: 30, quiet: [key(2026, 10, 31)])

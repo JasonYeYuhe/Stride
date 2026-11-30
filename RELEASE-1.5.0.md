@@ -378,6 +378,13 @@ Release build (`verify_archive.sh` already probes the sentinel).
 1. **A weekday silent after 8+ days without the app** (D4's residual). It needs a quiet day followed by
    eight days without a launch, a foreground or a background refresh; the reminder returns at the next
    run. Accepted: the alternative (always seven requests) caps reminders at about 8 habits.
+   **Wider than "a weekday"** (pre-freeze review, 2026-12-01): when every weekday a habit fires on is
+   quiet (a 1×/week habit met on Monday, a one-day-a-week habit done on its day), the habit has only
+   one-shots for next week and no repeating request. If nothing runs a pass until they have all fired,
+   the habit has no reminder at all until the app runs, and a widget tap cannot restore it (the
+   widget copies the content from a pending request, A6, and none is left). A user who is not signed
+   in has no background refresh. Still accepted: it needs a week of seven ignored reminders and no
+   app open; the next launch restores everything.
 2. **Widget writes on a real device.** The spike ran on the simulator only. D5 reads back, and the app
    re-plans from scratch, so the failure mode is over-firing.
 3. **iOS drops requests past 64 silently.** The budget test and the over-budget-unchanged test guard it.
@@ -655,3 +662,58 @@ was checked against the code by Claude before it was folded in.
   - **Still not run on a device:** the A1 race, a zone change (the simulator follows the Mac's zone)
     and the day change (needs the clock past midnight). ReminderPlanTests cover them; the freeze
     review reads the code paths.
+- 2026-12-01, **whole-branch review, second pass (pre-freeze), on `905907f`.** Gemini 4 Argon High (whole
+  branch, user-visible correctness) and Gemini 3.8 Flash High (reminders; the first, wider run hit
+  agy's 15-minute limit, the narrowed rerun found no under-fire path) via agy on a `git archive` copy;
+  four Claude lenses on the same copy: a sentence a user can disprove; week and day boundaries in
+  Tokyo, Los Angeles and UTC; reminders never under-firing; rule 4, D8/D11, l10n and accessibility.
+  **Fixed:**
+  - **Reminders on a non-Gregorian calendar** (two lenses independently): the one-shot `.n<w>` carried
+    Gregorian year/month/day and no calendar, and a trigger reads its components in the device's
+    calendar. Measured with `UNCalendarNotificationTrigger.nextTriggerDate()`: nil on th_TH (Buddhist
+    by default), the year 4044 with the Japanese calendar. Now written in the user's calendar (era
+    for Japanese), still with no calendar or zone (a Gregorian calendar on the components pins the
+    trigger to the zone it was made in, also measured). All six calendars land on the right day.
+  - **The widget's rows** drew a rest day and a met week as the same empty circle under counts that
+    leave them out ("1 remaining" above three circles): now a dash and an outline check, and spoken
+    "rest day" / "done for this week" (one new key ×5; "%@, rest day" already existed).
+  - **A widget check-in left the badge stale** beside a widget that read "All done!": the widget sets
+    `DailyProgress.remaining` as the app does.
+  - **A second widget tap during the first's wait** could leave the first's stale plan written (an
+    un-checked habit quiet today): the write re-reads the habit after the wait and stops if it changed.
+  - **VoiceOver focus after the at-risk tap** was set while the review sheet still covered Today: it
+    now waits for the sheet to go.
+  - **The review's row at xxLarge/xxxLarge** was wider than an iPhone (strip, rate and chip cannot
+    shrink): it stacks from xxLarge. **The strip's AX2 cap** sat inside the view whose own
+    `@ScaledMetric` it was meant to cap: moved to the call sites.
+  - **What's New** promised the widget to the Mac and the Dock to iOS (one text goes to both): the
+    platform is named in each language. It also says the Daily Reminder skips a rest day (below).
+  - **The Daily Reminder on a rest day** asked "Check in on your habits before bed" on a day every
+    screen calls "Rest day": quiet like a perfect day (`isPerfect || (isRestDay && habits exist)`),
+    pinned by a hosted test. A store with no habits is unchanged.
+  - **The Daily Reminder's switch and time** applied only the evening part of the plan, so its overlay
+    could take a habit's overlay slot without the habit being demoted (a store at the 58 budget); the
+    full plan is now applied after it, snoozes counted.
+  - **A zone or clock change** re-planned the reminders but left the widget's entries on the old zone's
+    days: it reloads the timelines.
+  - **Risk 1's wording** (a habit whose every weekday is quiet has only one-shots; the widget cannot
+    restore it): corrected above, still accepted.
+  **Not changed, with the reason:**
+  - Today's rows get `selectedDate` unkeyed (Argon 1): it differs from the key only at exactly
+    00:00:00.000 UTC, which no live clock or week-strip tap produces; the row's local-day checks need
+    the instant.
+  - A check-in on a specific-days rest day counts as done and due (Argon 2): D2's rule, so the review
+    can show "1 perfect day" beside a 0 % ring for such a week. Perfect days counting a times-per-week
+    habit as due until its week is met (a 100 % week with "5 perfect days") is the same rule ("as
+    Today's card showed it then"). Both for the owner at 1.5.1, not changed under the freeze.
+  - The missed-yesterday card leaves times-per-week out while "Show yesterday" shows them open: by
+    design (the card counts what no surface calls missed otherwise).
+  - The at-risk order latches per pass (D7) and does not move for a habit added while Today is open,
+    nor on a Mac window that stays active (Argon 5); a times-per-week habit with a future start date
+    (clock skew) reads "0/3 this week · 1 more" (Argon 6); a Mac Settings window left open misses a
+    Daily Reminder switched on from Today's offer (Argon 7). Minor, logged for 1.5.1.
+  - Statistics' Today tile asks the cache with the raw instant: harmless off exact UTC midnight.
+  **Checks:** StrideTests 907 / 2 skipped / 0 in Tokyo and Los Angeles (with the new calendar test);
+  hosted 442 / 0 on the iPhone 17 Pro (20 StoreKit skips, the iOS 27 runtime); the review at xxxLarge
+  read on the simulator (every row stacked, nothing past the edge; `plan-1.5.0/review2/`). The widget's
+  new marks are SF Symbols swaps, checked by build only.

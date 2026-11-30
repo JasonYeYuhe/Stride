@@ -147,6 +147,8 @@
 "%@ %@, selected" = "%@ %@, seleccionado";
 "%@, completed" = "%@, completado";
 "%@, not completed" = "%@, sin completar";
+/* Widget row, VoiceOver (1.5.0 pre-freeze review): a times-per-week habit whose week is met. */
+"%@, done for this week" = "%@, meta de la semana cumplida";
 "%@, selected" = "%@, seleccionado";
 "Double tap to toggle completion" = "Toca dos veces para cambiar el estado";
 "Browse Templates" = "Explorar plantillas";

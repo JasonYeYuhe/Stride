@@ -220,6 +220,11 @@ enum WidgetReminderWrite {
             stats[habit.id].flatMap { ReminderPlan.settings(for: habit, stats: $0, today: today.dayKey) }
         }
         let progress = DailyProgress(of: ordered.compactMap { stats[$0.id] }, on: today.dayKey)
+        // The badge follows the tap (the pre-freeze review, 2026-12-01): the app sets it only in its
+        // own process, so a check-in here left the icon on the old count beside a widget that
+        // already read "All done!" until the app next ran. The app's rule (`updateBadge`):
+        // `DailyProgress.remaining` today; the system applies the permission and the Badges switch.
+        try? await center.setBadgeCount(progress.remaining)
 
         if becameDone {
             center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.snoozeIdentifier(for: tapped.id)])
@@ -227,8 +232,16 @@ enum WidgetReminderWrite {
         }
 
         let pending = await center.pendingNotificationRequests()
+        // A second tap on the same row can run while this one waits for the center (the row stays
+        // dimmed, so it invites one): it plans from the newer state, and this pass's plan, made
+        // before the wait, would overwrite it — an un-checked habit left quiet today (the
+        // pre-freeze review). The newer tap has the store's word, so this one stops here.
+        guard Self.isDone(tapped.id, on: today.dayKey, in: context.container) == becameDone else {
+            logger.info("Widget reminder write: the habit changed during the wait; the newer tap plans")
+            return
+        }
         let snoozes = pending.filter { $0.identifier.hasPrefix(ReminderPlan.snoozePrefix) }.count
-        let plan = ReminderPlan.plan(settings, evening: .storedInAppGroup(isPerfectToday: progress.isPerfect),
+        let plan = ReminderPlan.plan(settings, evening: .storedInAppGroup(isPerfectToday: progress.isPerfect || (progress.isRestDay && !ordered.isEmpty)),
                                      today: today, pendingSnoozes: snoozes)
         let byID = Dictionary(pending.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
         var writes: [Write] = []
@@ -289,6 +302,14 @@ enum WidgetReminderWrite {
     /// habit's reminder on and the habit not archived, from a fresh context (the app may have saved
     /// since this tap fetched); the Daily Reminder's switch from the App Group. Unreadable: no, so
     /// the group is left as it is and the app's next plan decides.
+    /// Whether the store, read now in a fresh context, has the habit done on `day`.
+    private static func isDone(_ habitID: UUID, on day: Date, in container: ModelContainer) -> Bool {
+        var descriptor = FetchDescriptor<Habit>(predicate: #Predicate<Habit> { $0.id == habitID })
+        descriptor.fetchLimit = 1
+        guard let habit = try? ModelContext(container).fetch(descriptor).first else { return false }
+        return habit.isCompletedOn(day)
+    }
+
     private static func isStillOn(_ habitID: UUID?, in container: ModelContainer) -> Bool {
         guard let habitID else {
             // On is a stored evening; off, or the App Group unreadable, is nil.
@@ -665,7 +686,7 @@ struct HabitRowView: View {
                 HabitRowLabel(habit: habit, isOn: habit.isCompleted, font: font, showsStreak: showsStreak)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(habit.isCompleted ? "\(habit.name), completed" : "\(habit.name), not completed")
+            .accessibilityLabel(habit.spokenState(isOn: habit.isCompleted))
             .accessibilityValue(countValue)
             .accessibilityHint("Double tap to add one")
         } else {
@@ -709,7 +730,7 @@ struct HabitRowToggleStyle: ToggleStyle {
             .accessibilityElement(children: .ignore)
             // The completion state lives only in the icon's shape and colour, so without this
             // VoiceOver never says whether the habit is already done.
-            .accessibilityLabel(configuration.isOn ? "\(habit.name), completed" : "\(habit.name), not completed")
+            .accessibilityLabel(habit.spokenState(isOn: configuration.isOn))
             .accessibilityValue(streakPhrase)
             .accessibilityHint("Double tap to toggle completion")
     }
@@ -778,9 +799,38 @@ struct HabitCheckMark: View {
                     }
                     .padding(1.5)
                 }
+        } else if habit.dayState == .metForWeek {
+            // The week's goal is met: not open, and not counted in "remaining" above (D2).
+            Image(systemName: habit.notDoneSymbol)
+                .foregroundStyle(habit.color)
         } else {
-            Image(systemName: "circle")
+            // Open, or a rest day (a dash: nothing is asked of it today, and it is not counted).
+            Image(systemName: habit.notDoneSymbol)
                 .foregroundStyle(.gray.opacity(0.4))
+        }
+    }
+}
+
+extension HabitSnapshot {
+    /// The mark of a row that is not done (the pre-freeze review, 2026-12-01): since 1.5.0 the
+    /// entry's counts leave out a rest day and a met times-per-week week (`DailyProgress`, D2), so
+    /// "1 remaining" stood above three identical empty circles. Each now draws as what it is.
+    var notDoneSymbol: String {
+        switch dayState {
+        case .rest: return "minus.circle"
+        case .metForWeek: return "checkmark.circle"
+        default: return "circle"
+        }
+    }
+
+    /// The row as VoiceOver says it: done, a rest day, met for the week, or open.
+    func spokenState(isOn: Bool) -> Text {
+        let habitName = name   // the name LocalizationSourceScanTests types as a string
+        if isOn { return Text("\(habitName), completed") }
+        switch dayState {
+        case .rest: return Text("\(habitName), rest day")
+        case .metForWeek: return Text("\(habitName), done for this week")
+        default: return Text("\(habitName), not completed")
         }
     }
 }
@@ -864,7 +914,7 @@ struct LockScreenRectangularView: View {
                         .font(.caption2)
                         .lineLimit(1)
                     Spacer()
-                    Image(systemName: habit.isCompleted ? "checkmark.circle.fill" : "circle")
+                    Image(systemName: habit.isCompleted ? "checkmark.circle.fill" : habit.notDoneSymbol)
                         .font(.caption2)
                         .foregroundStyle(habit.isCompleted ? .primary : .secondary)
                 }

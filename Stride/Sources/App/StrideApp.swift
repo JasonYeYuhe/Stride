@@ -254,6 +254,9 @@ struct StrideApp: App {
                     .receive(on: DispatchQueue.main)
             ) { _ in
                 NotificationService.shared.refreshAfterDataChange(modelContainer: modelContainer)
+                // The widget's entries are keyed by the old zone's days (its midnight entry too),
+                // and this pass saves nothing, so the didSave reload never comes (pre-freeze review).
+                WidgetCenter.shared.reloadAllTimelines()
             }
             #endif
             // One-tap sign-in: the magic link in the email is a universal link
@@ -731,6 +734,7 @@ extension StrideApp {
                 .sink { _ in
                     MainActor.assumeIsolated {
                         NotificationService.shared.refreshAfterDataChange(modelContainer: modelContainer)
+                        WidgetCenter.shared.reloadAllTimelines()
                     }
                 },
             // A Mac app can stay open for days; re-read entitlements when it comes forward so a

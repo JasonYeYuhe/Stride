@@ -795,6 +795,24 @@ final class NotificationServiceTests: XCTestCase {
         XCTAssertEqual(Set(center.pending.keys), [reminderID(early)])
     }
 
+    /// A rest day (nothing due, but there are habits) quiets the Daily Reminder like a perfect day
+    /// (the pre-freeze review, 2026-12-01): it used to ask "Check in on your habits before bed" on
+    /// a day every screen calls "Rest day". With no habits at all it stays as it was.
+    func testARestDayQuietsTheDailyReminderButAnEmptyStoreDoesNot() throws {
+        let now = noon
+        service.isReminderEnabled = true
+        service.refreshAfterDataChange(modelContainer: container, now: now)
+        XCTAssertEqual(Set(center.pending.keys), ["stride.daily.evening"], "no habits: the bare request")
+
+        // A specific-days habit on every weekday but today's: today it rests.
+        let offToday = habit("Gym", reminder: false, days: Set(0...6).subtracting([weekday(now) - 1]))
+        try insert(offToday)
+        service.refreshAfterDataChange(modelContainer: container, now: now)
+        XCTAssertEqual(Set(center.pending.keys), eveningOverlayIDs(quietOn: now))
+        let shot = try XCTUnwrap(center.trigger("stride.daily.evening.n\(weekday(now))"))
+        XCTAssertEqual(shot.dateComponents, nextWeek(now, hour: 20, minute: 0))
+    }
+
     /// A perfect day before the Daily Reminder's time (D4): its bare request becomes the evening
     /// overlay. Breaking the perfect day (an undo) brings the bare request back; so does the next
     /// day. The morning reminder is untouched.

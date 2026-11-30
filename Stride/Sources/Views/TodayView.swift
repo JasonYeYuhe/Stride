@@ -462,6 +462,18 @@ struct TodayView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 proxy.scrollTo(id, anchor: .center)
             }
+            // VoiceOver focus only once the review's sheet is gone (the pre-freeze review,
+            // 2026-12-01): set while the sheet still covers Today, it cannot take, and when the
+            // dismissal ends the system puts focus back on what presented the sheet. The sheet
+            // reports its disappearance (`ShellState.sheetOnScreen`, not observable, so polled for
+            // at most 2 s), then the system's own focus restore is let pass first.
+            var waited = 0
+            while shell.sheetOnScreen != nil, waited < 40 {
+                try? await Task.sleep(for: .milliseconds(50))
+                waited += 1
+            }
+            if waited > 0 { try? await Task.sleep(for: .milliseconds(250)) }
+            guard !Task.isCancelled, shell.todayFocusHabitID == id else { return }
             focusedHabitID = id
             #if DEBUG
             Self.focusRequests.append(id)

@@ -278,11 +278,18 @@ final class NotificationService {
     /// a perfect day whose reminder is still ahead that is the overlay, read from `modelContainer`
     /// — or, when none is given (Settings' switch and time picker), from the store of the last full
     /// pass; with neither, the bare request, which the next full pass overlays.
+    ///
+    /// With a store to read, the whole plan is applied after it (the pre-freeze review, 2026-12-01):
+    /// the evening's overlay takes a place in the overlay budget, so switching the Daily Reminder
+    /// on, or moving it earlier, can demote a habit's overlay to its base request — which only the
+    /// full pass writes — and the full pass also counts pending snoozes, which this plan does not.
     func scheduleReminders(modelContainer: ModelContainer? = nil) {
         let planned: [ReminderPlan.Request]
+        var storePlan: StorePlan?
         if let container = modelContainer ?? lastPlannedContainer,
            let plan = makePlan(in: container, now: Date(), calendar: .current) {
             planned = plan.result.evening
+            storePlan = plan
         } else {
             planned = [ReminderPlan.eveningBase(ReminderPlan.Evening(hour: reminderHour, minute: reminderMinute))]
         }
@@ -293,6 +300,7 @@ final class NotificationService {
         let plannedIDs = Set(planned.map(\.identifier))
         center.removePendingNotificationRequests(
             withIdentifiers: ReminderPlan.allEveningIdentifiers.filter { !plannedIDs.contains($0) })
+        if let storePlan { apply(storePlan) }
 
         if isMorningMotivationEnabled {
             scheduleMorningMotivation()
@@ -599,7 +607,7 @@ final class NotificationService {
         }
         // The same read the widget makes of the App Group (`isReminderEnabled`, `reminderHour`,
         // `reminderMinute`), so both processes plan the same evening.
-        let evening = ReminderPlan.Evening.stored(in: defaults, isPerfectToday: progress.isPerfect)
+        let evening = ReminderPlan.Evening.stored(in: defaults, isPerfectToday: progress.isPerfect || (progress.isRestDay && !habits.isEmpty))
         let result = ReminderPlan.plan(settings, evening: evening, today: today)
         if result.fellBackToDaily {
             // Code-only, and no habit ids in a production log line (D4).
