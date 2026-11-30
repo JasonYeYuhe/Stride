@@ -630,3 +630,19 @@ was checked against the code by Claude before it was folded in.
     sends `reopen` to its own instance when it has no window after the settle, as gate 10's `one.sh`
     did (7450fea). It is the only repo tool that launches the variant; its live run is the 6-locale
     capture.
+- 2026-12-01, **gate 3, two of the open items, on the kit's iPhone 17 Pro** (1.5.0 (25) Debug from
+  ddc9c83, fresh install, Tuesday 01:15; two daily habits A and B with reminders at 20:00 and the
+  Daily Reminder at 20:00; listings in `~/Library/Caches/Stride-build/plan-1.5.0/gate3b/r1…r4.txt`).
+  - **Start:** A, B and `stride.daily.evening` each one bare repeating request. The permission prompt
+    came on the first habit saved with its reminder on (rule 4).
+  - **Mark Done from a banner: PASS.** `app.sh notify pro <A> binary` with Stride in the
+    background; on the lock screen, swipe left, View, Mark Done (the README's path; a long press
+    shows nothing). The store got A's check-in for 12-01; A became `.1 .2 .4 .5 .6 .7` and
+    `.n3` (Tue 12-08 20:00), no bare id; B and the evening request unchanged.
+  - **Perfect day: PASS.** B checked on Today: the evening request became `stride.daily.evening.1 .2
+    .4 .5 .6 .7` and `.n3` (12-08), no bare id; B took its own overlay; A unchanged.
+  - **Un-check: PASS.** B un-checked: the bare `stride.daily.evening` and B's bare id came back at
+    once; A's overlay unchanged.
+  - **Still not run on a device:** the A1 race, a zone change (the simulator follows the Mac's zone)
+    and the day change (needs the clock past midnight). ReminderPlanTests cover them; the freeze
+    review reads the code paths.
