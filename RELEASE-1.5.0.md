@@ -610,8 +610,14 @@ was checked against the code by Claude before it was folded in.
   - **Seen, not a defect:** the first ‹ tapped 8 s after a cold Debug launch answered after more than
     a second (the second tap queued behind it and went two weeks back); tapped 10 s after launch it
     answered at once.
-  - **Open:** the production demo account's leg (`scripts/check_demo_account.sh`, read-only, in Tokyo
-    and with `TZ=America/Los_Angeles`). It reads DEMO_TOKEN from the server, so the owner runs it.
+  - **Demo account: PASS** (the owner ran `scripts/check_demo_account.sh` on 12-01 01:22 JST, in Tokyo
+    and with `TZ=America/Los_Angeles`). 8 habits, 635 entries, 0 rejected rows, none created today,
+    none without history. "Last week" 11-23..29 is the same in both zones: overall 80 % (+5),
+    Journal most improved (+15), Practice Guitar slipped (−15), one Ungrouped section (the account
+    has no groups), nothing at risk; the review opens on last week in both (Tuesday in Tokyo, Monday
+    in Los Angeles). Meditate's streak is 0 in Tokyo and 3 in Los Angeles: Monday 11-30 is
+    yesterday in Tokyo and still today in Los Angeles. Data runs to 11-29 (the daily insert-only
+    `ops/demo-topup.js`); run it once more the day before submission.
 - 2026-12-01, **X4: the contrast list and the variant launch.**
   - **White on the system green** (2.22:1 light, 2.0:1 dark), every site in Stride/Sources:
     Today's selected day (`TodayView.strip`) and "Add First Habit"; Statistics' "Unlock with Pro";
