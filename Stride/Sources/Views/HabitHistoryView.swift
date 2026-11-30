@@ -527,7 +527,7 @@ struct HabitHistoryView: View {
             if hasRecord && draft.isDirty {
                 Button("Save") { flushNote() }
                     .buttonStyle(.borderedProminent)
-                    .tint(.green)
+                    .tint(Color.filledGreen)
                     .disabled(!accepted)
                     .accessibilityIdentifier("history.saveNote")
             }

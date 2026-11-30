@@ -740,7 +740,7 @@ struct WeekStripView: View {
                 .padding(.vertical, 10)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(isSelected ? Color.green : Color.clear)
+                        .fill(isSelected ? Color.filledGreen : Color.clear)
                 )
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -1411,7 +1411,7 @@ struct EmptyStateView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 12)
-                    .background(Capsule().fill(.green))
+                    .background(Capsule().fill(Color.filledGreen))
             }
             .buttonStyle(.plain)
             .padding(.top, 8)

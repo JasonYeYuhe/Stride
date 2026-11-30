@@ -612,3 +612,21 @@ was checked against the code by Claude before it was folded in.
     answered at once.
   - **Open:** the production demo account's leg (`scripts/check_demo_account.sh`, read-only, in Tokyo
     and with `TZ=America/Los_Angeles`). It reads DEMO_TOKEN from the server, so the owner runs it.
+- 2026-12-01, **X4: the contrast list and the variant launch.**
+  - **White on the system green** (2.22:1 light, 2.0:1 dark), every site in Stride/Sources:
+    Today's selected day (`TodayView.strip`) and "Add First Habit"; Statistics' "Unlock with Pro";
+    History's note Save; the sign-in buttons (Send Login Link, Verify, Log In); the account switch's
+    Upload; Onboarding's Next and Get Started; the store-open failure's Try Again (the AccentColor).
+    All now fill with `Color.filledGreen`, the PRO chip's and the paywall CTA's #23863C (4.62:1 in
+    both modes). Toggles, strokes, tints at an opacity and the onboarding page dots are not text
+    backgrounds and keep the system green. ContrastSourceScanTests fails a new `.borderedProminent`
+    without a tint or on `.tint(.green)`, and a `.fill(.green)` behind content.
+    StrideTests 906 / 2 skipped / 0 in Tokyo and Los Angeles; hosted Today, Stats, History, account
+    switch, store launch, paywall and week-card tests 118 / 0 on the iPhone 17 Pro; StrideMac builds.
+    Read on the simulator in light and dark (Today's pill).
+  - **Seen, not in this change (freeze review):** Add Habit's weekday chips draw green text on a 25 %
+    green tint (`AddHabitView.weekdayToggle`), below 4.5:1.
+  - **Mac variant:** `capture.sh --sweep` launches with `-ApplePersistenceIgnoreState YES` and
+    sends `reopen` to its own instance when it has no window after the settle, as gate 10's `one.sh`
+    did (7450fea). It is the only repo tool that launches the variant; its live run is the 6-locale
+    capture.

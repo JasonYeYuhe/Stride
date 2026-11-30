@@ -243,7 +243,7 @@ struct AccountSwitchView: View {
                     progressLabel(for: .upload) { Text("Upload These Habits to This Account") }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.green)
+                .tint(Color.filledGreen)
                 .disabled(choicesDisabled)
                 .accessibilityLabel(Text("Upload These Habits to This Account"))
                 .accessibilityValue(working == .upload ? Text("In progress") : Text(verbatim: ""))

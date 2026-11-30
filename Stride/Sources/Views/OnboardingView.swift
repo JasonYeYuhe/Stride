@@ -143,7 +143,7 @@ struct OnboardingView: View {
                             .padding(.vertical, 14)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.green)
+                    .tint(Color.filledGreen)
 
                     // D12: a text button under the primary one; no full-page Pro screen (O8).
                     // Not for a user who is Pro already (a reinstall): the paywall closes at once
@@ -208,7 +208,7 @@ struct OnboardingView: View {
                             goToPage(currentPage + 1)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.green)
+                        .tint(Color.filledGreen)
                     }
                 }
             }

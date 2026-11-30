@@ -151,6 +151,12 @@ enum ColorContrast {
 }
 
 extension Color {
+    /// The fill under white text wherever the app's green is a button or a pill: the PRO chip's
+    /// #23863C (`StatsInsights.proChipFill`), white on it 4.62:1 in light and dark alike. The system
+    /// green under white read 2.22:1 in light (#34C759) and 2.0:1 in dark (#30D158): the paywall's
+    /// CTA moved to this fill in 1.4.2 (W13), the rest of the app in 1.5.0 (X4, the contrast list).
+    static let filledGreen = StatsInsights.proChipFill.color
+
     /// A habit colour (`colorHex`) as text on a card in `scheme`: the colour itself where it is
     /// readable there, a darker (or, on the dark card, lighter) shade of it where it is not
     /// (`ColorContrast.readable`).

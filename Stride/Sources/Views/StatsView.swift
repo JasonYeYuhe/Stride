@@ -772,7 +772,7 @@ struct ProLockedCard: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
-                    .background(buttonShape.fill(.green))
+                    .background(buttonShape.fill(Color.filledGreen))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)
