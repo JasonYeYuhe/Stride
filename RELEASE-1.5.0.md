@@ -626,6 +626,9 @@ was checked against the code by Claude before it was folded in.
     Read on the simulator in light and dark (Today's pill).
   - **Seen, not in this change (freeze review):** Add Habit's weekday chips draw green text on a 25 %
     green tint (`AddHabitView.weekdayToggle`), below 4.5:1.
+    Also the app-wide tint as text: Cancel/Save, Browse Templates, Settings' Restore Purchases and
+    other `.tint(.green)` buttons draw #34C759 text on white (about 2.2:1). Changing the tint touches
+    every screen; decide at the freeze review (the paywall's links already use #217F39).
   - **Mac variant:** `capture.sh --sweep` launches with `-ApplePersistenceIgnoreState YES` and
     sends `reopen` to its own instance when it has no window after the settle, as gate 10's `one.sh`
     did (7450fea). It is the only repo tool that launches the variant; its live run is the 6-locale
