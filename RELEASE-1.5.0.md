@@ -588,3 +588,27 @@ was checked against the code by Claude before it was folded in.
     device) and the next commands ran anyway because they were chained with `;`. Stride 1.4.2 was
     installed and launched on that device for about two minutes before it was stopped; the lock is
     now always checked with `&&`.
+- 2026-11-30, **gate 4 (review end to end), local legs PASS, on the kit's iPhone 17 Pro** (1.5.0 (25)
+  Debug from 2e11624; the disk at 23 GB, so no other simulator was booted). The reference is
+  demo_check's own `printLastWeek` fed by `DemoData.populate(.pro)` in memory instead of the
+  production pull (`plan-1.5.0/gate4/reference_main.swift`; output in `reference.txt`). Evidence:
+  `~/Library/Caches/Stride-build/plan-1.5.0/gate4/`.
+  - **WR2, Tokyo (Monday 11-30):** ‹ once from this week lands on "Last week", Nov 23–29: overall 83 %,
+    Health 90 %, Mind 76 %; Run 85 (+1), Drink Water 85 (+22), Swim 100 (+1), Read 85 (+5), Yoga 100
+    (±0), Journal 42 (−11); most improved Read +43, slipped Journal −58; "1 perfect day". Every number
+    equals the reference. Yoga's and Swim's strips draw no ✕ in their met week. Two weeks back
+    (Nov 16–22) equals the reference's "previous" column.
+  - **At risk, Honolulu zone (`SIMCTL_CHILD_TZ`, Sunday 21:47):** "At risk this week" lists Drink
+    Water, Yoga, Journal (the reference's three); the review's rows carry names only (D7 puts the
+    words on Today). The Yoga tap closes the review and Today scrolls to Yoga, which reads
+    "1 more · today"; at-risk rows lead their sections; Swim reads "3/3 this week". VoiceOver focus
+    is not observable on the simulator: `@AccessibilityFocusState` (TodayView.swift:437) and the
+    hosted TodayRenderTests/ShellTests focus cases cover it.
+  - **WR3, free (`-demoScenario pro` without `-demoPro`):** the review opens the paywall with the
+    review trigger ("Look back at any week", Weekly Review first); after closing it Today keeps its
+    words ("Due today", "3/3 this week", "2/5 completed").
+  - **Seen, not a defect:** the first ‹ tapped 8 s after a cold Debug launch answered after more than
+    a second (the second tap queued behind it and went two weeks back); tapped 10 s after launch it
+    answered at once.
+  - **Open:** the production demo account's leg (`scripts/check_demo_account.sh`, read-only, in Tokyo
+    and with `TZ=America/Los_Angeles`). It reads DEMO_TOKEN from the server, so the owner runs it.
