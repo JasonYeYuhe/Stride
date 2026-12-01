@@ -788,3 +788,10 @@ was checked against the code by Claude before it was folded in.
     locales, `release.py show`. It checks that `build/store-screenshots/1.5.0` is a complete set
     before it writes anything (today it stops there), uploads no build and submits nothing.
     `--dry-run` runs the steps that have a dry run.
+- 2026-12-01 (night), **CI on `ae98a84`: one hosted failure, a test that meets the 1st of a month.**
+  `HabitHistoryTests.testAChangedNoteOverTheCapIsNeverDroppedWithoutAsking` timed out waiting for
+  the cap question after picking yesterday. Only on the 1st does it go to the previous month first
+  (CI runs in UTC; 11:18 UTC on 12-01): the pick made while the new month's grid was still coming
+  in was dropped on the runner. It passed here (Tokyo, also the 1st). The test now waits for the
+  page to settle after the month change and makes the pick again if no question came within 3 s.
+  The app's own behaviour is unchanged: a tap during the month's animation is UIKit's to drop.

@@ -257,9 +257,16 @@ final class HabitHistoryTests: XCTestCase {
         try await scrollHistoryToTop(in: window)
         if !sameMonth {
             // On the 1st, yesterday is in the month before; showing it writes and asks nothing.
+            // The month changes with an animation: on CI's runner a pick made while the new grid
+            // was still coming in was dropped (12-01, the first run on a 1st), so the pick waits
+            // for the page to settle and is made again if no question came.
             try await activate(identified: "history.previousMonth", in: window)
+            try await scrollHistoryToTop(in: window)
         }
         try await activate(identified: yesterdayCell, in: window)
+        if !sameMonth, !(try await alertAppears(titled: capQuestion, within: .seconds(3))) {
+            try await activate(identified: yesterdayCell, in: window)
+        }
         let atDay = try await alert(titled: capQuestion)
         if sameMonth {
             XCTAssertTrue(isSelected(todayCell, in: window), "today stays selected while it asks")
@@ -816,6 +823,20 @@ final class HabitHistoryTests: XCTestCase {
     }
 
     /// The alert up over History, once its title is `title` and it has finished coming up.
+    /// Whether an alert with `title` is up within `limit`, without failing the test when not.
+    private func alertAppears(titled title: String, within limit: Duration) async throws -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while ContinuousClock.now < deadline {
+            var controller = window?.rootViewController?.presentedViewController
+            while let presented = controller {
+                if let alert = presented as? UIAlertController, alert.title == title { return true }
+                controller = presented.presentedViewController
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
     private func alert(titled title: String) async throws -> UIAlertController {
         var found: UIAlertController?
         try await waitUntil("an alert “\(title)”") {
