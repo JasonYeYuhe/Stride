@@ -813,3 +813,10 @@ was checked against the code by Claude before it was folded in.
   same commit passed both, as they pass here (37 / 0, Tokyo and UTC). Both suites' waits are now
   15 s (a pass still returns as soon as its condition holds). If either fails again on CI with
   15 s, it is not a slow runner and gets a real look before the freeze.
+  **Follow-up (17a969b):** both hosted suites passed on both runs with 15 s. The push run failed
+  on a third test instead, `DayKeyRepairTests.testTheFirstPassOverARealisticStoreIsFast`:
+  3.32 s against a 3 s bound (6.11 s on `d01cbb1`'s failed run; 1.01 s on the run that passed;
+  0.38 s here). A wall-clock bound on a shared runner, like the warm read in `6cb09e2`. The
+  bound is now 15 s: the quadratic first build it guards against (W10-PERF-1) takes minutes at
+  10 × 200, so it is still caught by more than 10×. The other timed tests have not failed on
+  this branch's CI since `6cb09e2`.
