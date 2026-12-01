@@ -642,6 +642,13 @@ was checked against the code by Claude before it was folded in.
     Also the app-wide tint as text: Cancel/Save, Browse Templates, Settings' Restore Purchases and
     other `.tint(.green)` buttons draw #34C759 text on white (about 2.2:1). Changing the tint touches
     every screen; decide at the freeze review (the paywall's links already use #217F39).
+    **Decided 2026-12-01:** the chips are fixed (a selected day's letter is the label colour; the
+    tint and the stroke say "selected"). The app-wide tint stays the system green in 1.5.0: it is
+    the app's colour on every screen, in the tab bar and in the store's frames, it is what the
+    system draws for a green tint, and no capture of the whole app can be retaken before the
+    freeze (the disk, the owner's screen). `NSColor.systemGreen` is the same #34C759 under
+    Increase Contrast on the Mac (measured), so that setting does not cover it either. For the
+    owner at 1.5.1, with a before/after of a darker text green (#23863C in light only).
   - **Mac variant:** `capture.sh --sweep` launches with `-ApplePersistenceIgnoreState YES` and
     sends `reopen` to its own instance when it has no window after the settle, as gate 10's `one.sh`
     did (7450fea). It is the only repo tool that launches the variant; its live run is the 6-locale

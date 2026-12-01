@@ -493,7 +493,9 @@ struct AddHabitView: View {
                     RoundedRectangle(cornerRadius: 8)
                         .stroke(on ? Color.green : Color.clear, lineWidth: 1.5)
                 )
-                .foregroundStyle(on ? Color.green : Color.secondary)
+                // The label colour: green text on the 25 % green tint read below 4.5:1 (X4). The tint and
+                // the stroke say "selected".
+                .foregroundStyle(on ? Color.primary : Color.secondary)
                 // The pill still looks 34pt tall; only the tap area reaches the 44pt minimum.
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
