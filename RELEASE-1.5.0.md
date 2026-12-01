@@ -795,3 +795,15 @@ was checked against the code by Claude before it was folded in.
   in was dropped on the runner. It passed here (Tokyo, also the 1st). The test now waits for the
   page to settle after the month change and makes the pick again if no question came within 3 s.
   The app's own behaviour is unchanged: a tap during the month's animation is UIKit's to drop.
+- 2026-12-01 (night), **an early gate 5 at AX5 on the iPhone 17 Pro Max** (`d01cbb1`, `a11y_sweep.sh
+  --pro`, `final/promax-ax5/`), run when the disk read 31 GB free. Read: the review on this week
+  (the at-risk rows Drink Water, Journal; the date range wraps under "This week so far"), last week
+  (83 %, "1 perfect day"; each row stacked: name, strip, rate, chip, nothing past the edge) and two
+  weeks back (Nov 16–22, 82 %); Today's rows at AX5. Pass 2's stacking holds at AX5.
+  **Incomplete:** 20-odd frames failed the blank check after their retake (most of the paywall
+  fixtures, 21_today_card_pro, 25_review_this, 27_today_missed_free): the device's first boot in
+  days, the frames taken before the app had drawn, as 1.4.2's first store run did; not an app
+  fault (the same screens drew on the retakes that passed). **The boot cost 8 GB** (the device's
+  logs and assets): the disk is at 23 GB, so no second simulator is booted until it is back over
+  30. The full sweep (default and AX5, both devices) stays for 12-12..14 with
+  `STRIDE_A11Y_SETTLE=20`.
