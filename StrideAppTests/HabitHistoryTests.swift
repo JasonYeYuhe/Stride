@@ -264,7 +264,7 @@ final class HabitHistoryTests: XCTestCase {
             try await scrollHistoryToTop(in: window)
         }
         try await activate(identified: yesterdayCell, in: window)
-        if !sameMonth, !(try await alertAppears(titled: capQuestion, within: .seconds(3))) {
+        if !sameMonth, !(try await alertAppears(titled: capQuestion, within: .seconds(8))) {
             try await activate(identified: yesterdayCell, in: window)
         }
         let atDay = try await alert(titled: capQuestion)
@@ -905,9 +905,11 @@ final class HabitHistoryTests: XCTestCase {
         }
     }
 
-    /// Lets SwiftUI and UIKit run until `condition` holds, or fails after five seconds.
+    /// Lets SwiftUI and UIKit run until `condition` holds, or fails after 15 seconds. A pass
+    /// returns as soon as it holds; the limit is for CI's runner, where an alert or a month's
+    /// grid took longer than 5 s twice on 12-01 with the same code passing in the other run.
     private func waitUntil(_ what: String, _ condition: () throws -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(15)
         while !(try condition()) {
             guard ContinuousClock.now < deadline else {
                 XCTFail("timed out waiting: \(what)")

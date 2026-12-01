@@ -807,3 +807,9 @@ was checked against the code by Claude before it was folded in.
   logs and assets): the disk is at 23 GB, so no second simulator is booted until it is back over
   30. The full sweep (default and AX5, both devices) stays for 12-12..14 with
   `STRIDE_A11Y_SETTLE=20`.
+  **Follow-up:** the retry was not enough. `d01cbb1`'s push run failed the same test again (the
+  retry ran, no question in 8 s) and `BackgroundSyncTests.testTheResubmitGoesInBeforeTheRun…`
+  (the resubmit, a detached `.utility` task, not seen within 5 s); its pull_request run on the
+  same commit passed both, as they pass here (37 / 0, Tokyo and UTC). Both suites' waits are now
+  15 s (a pass still returns as soon as its condition holds). If either fails again on CI with
+  15 s, it is not a slow runner and gets a real look before the freeze.

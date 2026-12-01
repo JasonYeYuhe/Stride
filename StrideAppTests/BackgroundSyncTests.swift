@@ -150,7 +150,9 @@ final class BackgroundSyncTests: XCTestCase {
     }
 
     /// Polls `condition` on the main actor for up to `limit`.
-    private func waitUntil(_ what: String, upTo limit: Duration = .seconds(5), _ condition: () -> Bool) async throws {
+    /// 15 s by default: the resubmit is a detached `.utility` task, which CI's loaded runner left
+    /// unscheduled for over 5 s once (12-01) while the same commit passed in the other run.
+    private func waitUntil(_ what: String, upTo limit: Duration = .seconds(15), _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + limit
         while !condition() {
             guard ContinuousClock.now < deadline else { return XCTFail("timed out waiting for \(what)") }
