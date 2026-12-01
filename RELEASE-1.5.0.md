@@ -820,3 +820,12 @@ was checked against the code by Claude before it was folded in.
   bound is now 15 s: the quadratic first build it guards against (W10-PERF-1) takes minutes at
   10 × 200, so it is still caught by more than 10×. The other timed tests have not failed on
   this branch's CI since `6cb09e2`.
+- 2026-12-02 00:01, **gate 3, the in-process day change: half run.** The fixture (Read, reminder
+  23:58, done Tue 12-01) was gone at 23:53: the hosted History runs on the same iPhone 17 Pro that
+  evening (Tokyo and UTC, for the CI flake above) reinstalled the app and replaced its data, and
+  `app.sh reminders` listed no request (`gate3c/r5-before-midnight.*`: an empty Today, Tue 1).
+  What could still be seen did pass: the app left in the foreground across midnight moved Today
+  to Wed 2 by itself at 00:01:31 (`r6-after-midnight.png`). The reminder half (the bare repeating
+  id back after midnight, `.n3` and the weekday ids gone) runs on 12-02 → 12-03 with the fixture
+  rebuilt by day and its store copied out (`app.sh store`) first, and no hosted run on that device
+  in between.
