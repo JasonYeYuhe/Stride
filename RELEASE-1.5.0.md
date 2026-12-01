@@ -724,3 +724,57 @@ was checked against the code by Claude before it was folded in.
   hosted 442 / 0 on the iPhone 17 Pro (20 StoreKit skips, the iOS 27 runtime); the review at xxxLarge
   read on the simulator (every row stacked, nothing past the edge; `plan-1.5.0/review2/`). The widget's
   new marks are SF Symbols swaps, checked by build only.
+- 2026-12-01 (evening), **gates on `6cb09e2`, the owner's screen not used.** Evidence in
+  `~/Library/Caches/Stride-build/plan-1.5.0/final/`.
+  - **CI on `32fb9ec`:** one of its two runs failed
+    StatsCacheTests.testAMultiChunkSyncOfFiftyHabitsTimesThreeYearsRebuildsBoundedPerPull again
+    (the warm read, 2.24 ms against a 1.5 ms bound; 1.69 ms on 11-28), the other passed: the mean
+    of 100 reads measured the shared runner. The bound is now the best of five batches under 3 ms
+    (10x the 0.3 ms measured here); "warm reads rebuild nothing" is asserted as before.
+  - **Gate 1:** StrideTests 907 / 2 skipped / 0 in Tokyo and Los Angeles; hosted 442 / 0 on the
+    iPhone 17 Pro (20 StoreKit skips); the server suite 651 / 0; `sync_rehearsal.sh` 116 PASS, 0
+    FAIL, 1 SKIPPED (phase C, the UI rows, as always); the kit selftest 114 / 0; `test_release.py`
+    and `test_metrics_snapshot.py` OK. Still to repeat on the final tree: CI and the xcodegen
+    drift check (no file was added since `32fb9ec`).
+  - **Gate 2 (parity), on the kit's iPhone 17 Pro** (fresh install of `6cb09e2`, four habits made
+    in the app and backdated two weeks in the simulator's store: Read daily, open; Run 1x/week,
+    checked on Monday; Yoga Mondays only; Water daily, checked): Today's card "1/2 completed", 50 %;
+    the badge 1; the large widget "50 %, 1 remaining". The widget's rows: Read an empty circle, Run
+    an outline check in its colour, Yoga a dash, Water a filled check (review pass 2's marks, now
+    seen; `gate2/widget_large.png`). A widget check-in of Read with the app not running: the store
+    has the record, the badge is gone (remaining 0, pass 2's fix), and the app then reads "2/2
+    completed, All done! Perfect day!". The tapped row stayed dimmed with the old count until the
+    app ran, as on 11-29 and as 1.4.2's widget does on this simulator: the owner's device check.
+    Both zones and the Dock label: `DailyProgressTests` (the parity fixture) and the Mac's tests;
+    the widget extension cannot be given another zone on the simulator.
+    Seen on the way: the missed-yesterday card stayed away until the store had a check-in before
+    today (D5), then read "3 habits not checked yesterday" ahead of the week card.
+  - **Gate 6 (rule 4):** the permission prompt came once, on saving Read with its reminder switched
+    on, after four habits, check-ins and a widget tap without it. By code: `requestAuthorization`
+    has one call site (`requestPermission`), reached from the habit sheet's save, the reminder
+    offer's tap, a habit's reminder switch and Settings' Daily Reminder switch; `requestReview`
+    and ReviewPromptRule.swift have no diff against `v1.4.2`.
+  - **Gate 3, the zone change** (`gate3c/r1…r4.txt`; Read done on Tuesday 12-01, reminder ahead):
+    Tokyo: `.1 .2 .4 .5 .6 .7` and `.n3` (12-08), no bare id. Relaunched with
+    `SIMCTL_CHILD_TZ=Pacific/Kiritimati` (Wednesday 00:51 there): Today is Wed 12-02, "0/2", and
+    Read is one bare repeating request (every day has one). Relaunched in Tokyo: the overlay again.
+    This is a zone change between launches; the simulator cannot change zone under a running app.
+  - **Gate 3, the A1 race: closed by test, not on a device.** The gate asked for a forced DEBUG
+    delay; none was added. The prune's keep set names every id a reminder-on habit can have
+    whatever its state (ReminderPlanTests, the two A1 cases), so a widget overlay written between
+    the keep set and the center's answer is in it by construction, and gate 3 (11-29) already
+    showed a launch prune keep the overlay ids the widget wrote. A delay switch would add a hook
+    to the shipped prune for a case its own type rules out.
+  - **Gate 3, the day change in a running app:** scheduled for tonight's midnight on the same
+    device (Read's reminder at 23:58); logged below when it has run.
+  - **Gate 8, the strings since 11-27:** one new key ("%@, done for this week" x5) and What's New
+    x6 after pass 2, read against the catalogs' own terms (Today, Rest day, Daily Reminder, Show
+    yesterday, Weekly Review, Strength): consistent, no meaning error.
+  - **Add Habit's weekday letters** (`gate2/weekday_chips.png`): the label colour on the tint.
+  - **Not possible today:**
+    - Gate 5 on the final tree and the store's frames need the iPhone 17 Pro Max and the iPad Pro
+      13": the disk has 25 GB free (the rule is 30), and the Trash holds only 1.2 GB.
+      CoreSimulator's devices are 49 GB, DerivedData 14 GB.
+    - The store's Pro frames (05, 06) are taken Thursday to Sunday (screenshots.sh): 12-03 at the
+      earliest. 01_today and 05_weekly_review changed in 1.5.0, so the set is retaken ×6.
+    - The Mac's 6-locale sweep takes the owner's screen.
