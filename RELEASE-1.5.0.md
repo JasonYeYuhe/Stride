@@ -829,3 +829,7 @@ was checked against the code by Claude before it was folded in.
   id back after midnight, `.n3` and the weekday ids gone) runs on 12-02 → 12-03 with the fixture
   rebuilt by day and its store copied out (`app.sh store`) first, and no hosted run on that device
   in between.
+  **Fixture rebuilt 00:12** (kit build reinstalled; Read daily with a reminder, done Wed 12-02
+  from Today; Water daily, not done; both backdated 14 days; Read's reminder moved to 23:58 in
+  the store and the next launch re-planned it): `.1 .2 .3 .5 .6 .7` + `.n4` (12-09), no bare id
+  (`gate3c/r7-fixture-1202-0012.txt`); store copied to `gate3c/fixture-1202`.
