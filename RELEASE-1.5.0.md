@@ -778,3 +778,13 @@ was checked against the code by Claude before it was folded in.
     - The store's Pro frames (05, 06) are taken Thursday to Sunday (screenshots.sh): 12-03 at the
       earliest. 01_today and 05_weekly_review changed in 1.5.0, so the set is retaken ×6.
     - The Mac's 6-locale sweep takes the owner's screen.
+  - **Release configuration, compiled now rather than first at the archive** (CI and the pre-push
+    hook build Debug only): `Stride` for generic iOS and `StrideMac`, `-configuration Release`,
+    unsigned: both BUILD SUCCEEDED. Neither product (the widget included) holds the DEBUG
+    sentinel `[StrideDebugLaunchFlags]` or the Shared probe string. Gate 10's signed archive and
+    `verify_archive --exported` are still the owner's sitting.
+  - **`scripts/asc_writes_1_5_0.sh`** (new, owner-run, as 1.4.1's): `release.py prepare`,
+    `push_metadata.py`, `review_notes.py --yes`, `iap_copy.py --yes`, the iOS screenshots ×6
+    locales, `release.py show`. It checks that `build/store-screenshots/1.5.0` is a complete set
+    before it writes anything (today it stops there), uploads no build and submits nothing.
+    `--dry-run` runs the steps that have a dry run.
