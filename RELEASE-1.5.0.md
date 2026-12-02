@@ -853,3 +853,17 @@ was checked against the code by Claude before it was folded in.
   `sync_rehearsal.sh` 116 PASS / 0 FAIL; kit selftest 114 / 0; xcodegen drift clean (on a
   `git archive` copy: the checkout's iCloud "X 2.swift" duplicates would pollute it); CI green on
   both runs. (`042ee7a`'s failed pull_request run was CI's xcodegen download, curl 618.)
+- 2026-12-02, **gate 5 on `fa95e27`, iOS half: green** (`a11y_sweep.sh --pro`, `STRIDE_A11Y_SETTLE=20`,
+  iPhone 17 Pro Max and iPad Pro 13", default and AX5). Afternoon (`final/gate5/`, 13:00–14:22)
+  and evening (`final/gate5-evening/`, 18:07–19:28): 214 frames each, all past the blank check.
+  A review lens (a subagent, 56 frames) read the afternoon set: the review on three weeks, the
+  cards, Today's rows, the free review paywall; no clipping, overlap, bad value or raw key. The
+  afternoon's "this week" had no "At risk this week" section, as D10 says it should not: a daily
+  habit is at risk only from its evening time (18:00 by default), Yoga (3×/week) only Friday to
+  Sunday. The evening retake, read here: "At risk this week" with Drink Water and Journal on all
+  four sets, rows stacked at AX5; Today's rows put Drink Water first with "Due today" in the
+  at-risk colour. Free over the Pro data shows the same Today words (X0 free), so `27_*_free`/
+  `_pro` and `28_*_free`/`_pro` are the same picture by design.
+  **Minor, for 1.5.1:** at AX5 the review paywall's clock badge touches the "A" of "Any week at a
+  glance"; on the iPad at AX5 Today's week strip cuts its leftmost day at the edge (it scrolls).
+  The Mac half (`mac_variant` ×6 locales, full and minimum width) waits for the owner's screen.
