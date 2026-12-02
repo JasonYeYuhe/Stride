@@ -361,7 +361,15 @@ if [[ -n "$SWEEP_DIR" ]]; then
     # launch_variant <args...>: `open` the Debug variant by path; sets `pid` to the NEW instance's.
     # Refuses when an instance already runs, or when the one found has a pid an earlier launch had.
     launch_variant() {
-        found="$(sweep_found)"
+        # An instance stopped a moment ago can still be listed by NSRunningApplication after its
+        # pid is gone (2026-12-02: the 29th launch of a sweep refused on the 28th's pid), so give
+        # it up to 5 s to leave the list before refusing.
+        local wait
+        for wait in $(seq 1 20); do
+            found="$(sweep_found)"
+            [[ "$(sweep_value "$found" instances)" == "0" ]] && break
+            sleep 0.25
+        done
         if [[ "$(sweep_value "$found" instances)" != "0" ]]; then
             echo "✗ an instance (pid $(sweep_value "$found" pid)) runs before this launch: stopping the sweep"
             exit 4
