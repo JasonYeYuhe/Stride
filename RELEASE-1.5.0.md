@@ -867,3 +867,20 @@ was checked against the code by Claude before it was folded in.
   **Minor, for 1.5.1:** at AX5 the review paywall's clock badge touches the "A" of "Any week at a
   glance"; on the iPad at AX5 Today's week strip cuts its leftmost day at the edge (it scrolls).
   The Mac half (`mac_variant` ×6 locales, full and minimum width) waits for the owner's screen.
+- 2026-12-02 (evening), **gate 5's Mac half: most of it** (`final/gate5-mac/`, `capture.sh --sweep
+  --set all --width both --activate`, the owner away from the screen). The sweep's session guard
+  refused first: the variant's defaults still hold `stride_session_account` (demo@stride-review.com,
+  last sync 11-02). Run with `--force` after checking it is harmless: no Keychain item for the
+  variant (deleted 11-21), and the Debug variant's API is `localhost:3002`, where nothing listens,
+  so `-demo` can push nothing to production. The real App Group store is unchanged (Sep 9).
+  A sweep refused its 29th launch on the 28th's pid, gone by `kill -0` but still listed:
+  `00f7ea8` waits up to 5 s for it to leave. The rerun took 258 frames (full width ×6 locales,
+  minimum width en and half of es) and stopped at 20:29 when Safari came to the front (the owner
+  back at the Mac). A review lens read 39 frames: every locale translated, nothing clipped, the yen
+  paywall in yen, at minimum width every sheet ends inside the 700 pt window with the purchase
+  button and Restore/Terms/Privacy visible. **Left:** the minimum width for es (part), ja, ko,
+  zh-Hans, zh-Hant (~10 min of the owner's screen), and `full-ja/25_review_this.png` again (a
+  Window menu was open over it, naming a device).
+  **Notes for 1.5.1:** the paywall's Lifetime row sits under the footer's top edge in en, es and ja
+  (the list scrolls, a scroll bar shows); the purchase-error line says "tap Restore Purchases" on
+  the Mac in every locale ("click" on a Mac).
