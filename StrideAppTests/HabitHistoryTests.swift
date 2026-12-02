@@ -822,21 +822,22 @@ final class HabitHistoryTests: XCTestCase {
         }
     }
 
-    /// The alert up over History, once its title is `title` and it has finished coming up.
     /// Whether an alert with `title` is up within `limit`, without failing the test when not.
     private func alertAppears(titled title: String, within limit: Duration) async throws -> Bool {
         let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
+        while true {
+            // Checked once more after the last sleep: an alert up by the deadline counts.
             var controller = window?.rootViewController?.presentedViewController
             while let presented = controller {
                 if let alert = presented as? UIAlertController, alert.title == title { return true }
                 controller = presented.presentedViewController
             }
+            guard ContinuousClock.now < deadline else { return false }
             try await Task.sleep(for: .milliseconds(50))
         }
-        return false
     }
 
+    /// The alert up over History, once its title is `title` and it has finished coming up.
     private func alert(titled title: String) async throws -> UIAlertController {
         var found: UIAlertController?
         try await waitUntil("an alert “\(title)”") {
