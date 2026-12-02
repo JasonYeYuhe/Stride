@@ -833,3 +833,23 @@ was checked against the code by Claude before it was folded in.
   from Today; Water daily, not done; both backdated 14 days; Read's reminder moved to 23:58 in
   the store and the next launch re-planned it): `.1 .2 .3 .5 .6 .7` + `.n4` (12-09), no bare id
   (`gate3c/r7-fixture-1202-0012.txt`); store copied to `gate3c/fixture-1202`.
+- 2026-12-02 (afternoon), **the owner handed over the release steps** ("你做吧 你全权负责 不要管磁盘"):
+  the ASC writes, signing, upload and submission are the agent's, and the 30 GB simulator rule is
+  lifted for 1.5.0. Production tokens stay the owner's (`check_demo_account.sh` reads one over
+  SSH: the owner runs it the day before submission). The feature work is done, so the freeze is
+  now rather than 12-11, and submission follows the gates instead of waiting for 12-15 (Risk 7).
+  Signing preflight: console unlocked, login keychain `no-timeout`, the 1-second codesign probe
+  with Apple Distribution passes.
+- 2026-12-02, **freeze review, pass 3** (the diff after `32fb9ec`: one app line, test waits and
+  bounds). Gemini 4 Neon High via agy, the diff in the prompt (Argon is no longer offered by agy).
+  Folded in `fa95e27`: Add Habit's weekday chips (the selected outline `filledGreen`, system green
+  read 2.2:1 on white; unselected letters `.primary` at 75 %, `.secondary` read 3.3:1 on the grey
+  fill); `HabitHistoryTests.alertAppears` looks once more at its deadline, so a late alert draws no
+  second tap. Not taken: "inject a clock into the 1st-of-month History test" (1.5.1; the test
+  passes in both zones), "drop the retry tap" (the poller fix covers the race it named).
+- 2026-12-02, **gate 1 on `fa95e27`: green** (`final/gate1/`). StrideTests Tokyo and
+  `TEST_RUNNER_TZ=America/Los_Angeles` 907 / 0 (2 skipped) each; hosted on the iPhone 17 (not the
+  kit's Pro, which holds tonight's fixture) 442 / 0, 20 StoreKit skips (FB22774836); server 651 / 0;
+  `sync_rehearsal.sh` 116 PASS / 0 FAIL; kit selftest 114 / 0; xcodegen drift clean (on a
+  `git archive` copy: the checkout's iCloud "X 2.swift" duplicates would pollute it); CI green on
+  both runs. (`042ee7a`'s failed pull_request run was CI's xcodegen download, curl 618.)
