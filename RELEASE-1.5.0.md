@@ -884,3 +884,9 @@ was checked against the code by Claude before it was folded in.
   **Notes for 1.5.1:** the paywall's Lifetime row sits under the footer's top edge in en, es and ja
   (the list scrolls, a scroll bar shows); the purchase-error line says "tap Restore Purchases" on
   the Mac in every locale ("click" on a Mac).
+- 2026-12-03 00:01, **gate 3, the day change in a running app: PASS** (iPhone 17 Pro, the kit build
+  1.5.0 (25), Tokyo, headless). 22:37: the fixture intact (same 7 requests as `r7`). 23:53, the app
+  launched and left in the foreground (`gate3c/r7-before-midnight-1202.txt`): Read's overlay
+  `.1 .2 .3 .5 .6 .7` + `.n4` (12-09), 23:58, no bare id. 00:01:37 (`r8-after-midnight-1203.*`):
+  one bare `stride.habit.reminder.<id>` hour=23 minute=58 repeats, no `.n4`, no weekday ids; Today
+  on Thu 3, 0/2, and "1 habit not checked yesterday" (Water). Every gate 3 item is now run.
