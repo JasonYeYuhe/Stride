@@ -890,3 +890,18 @@ was checked against the code by Claude before it was folded in.
   `.1 .2 .3 .5 .6 .7` + `.n4` (12-09), 23:58, no bare id. 00:01:37 (`r8-after-midnight-1203.*`):
   one bare `stride.habit.reminder.<id>` hour=23 minute=58 repeats, no `.n4`, no weekday ids; Today
   on Thu 3, 0/2, and "1 habit not checked yesterday" (Water). Every gate 3 item is now run.
+- 2026-12-03 (evening), **gate 5's Mac half: green; gate 5 is closed.** The minimum width for es, ja,
+  ko, zh-Hans and zh-Hant, and `full-ja`'s review again (`final/gate5-mac/shots-min`, `shots-ja`).
+  Another app's keychain prompt lay over the window's corner in every full capture, so the sheets
+  were read from their own captures (`*_sheet.png`, `screencapture -l`, which nothing covers): the
+  review on both weeks and six paywall states per locale, translated, unclipped, yen in yen.
+  At 18:41–18:56 "At risk this week" was not there: the variant's Daily Reminder is on at 20:00, and
+  D7 reads that before the 18:00 default. The 12-02 20:23 capture has it (Drink Water, Journal).
+- 2026-12-03 (Thursday evening), **the 1.5.0 store set** (`scripts/screenshots.sh --all-langs`,
+  `STRIDE_A11Y_SETTLE=20`, `build/store-screenshots/1.5.0`): 6 locales × 4 display types × 6 frames =
+  144, sizes checked. Every captured frame read here on contact sheets. Two had `05_weekly_review`
+  taken while the sheet was still coming up (ja iPhone, es iPad): both sets retaken and read again.
+- 2026-12-03, **CI on `ff528d3`:** the pull_request run failed `AuthServiceTests.testALaunchCheck…
+  KeepsTheUser` on a 5 s wait (the test took 34.6 s there); the push run passed. The code under test
+  is unchanged since 1.4.1, and the suite passed here with `-test-iterations 30`. Its waits are 15 s
+  (`1d80a84`), as the other two suites'.
