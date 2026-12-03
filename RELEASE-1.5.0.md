@@ -905,3 +905,20 @@ was checked against the code by Claude before it was folded in.
   KeepsTheUser` on a 5 s wait (the test took 34.6 s there); the push run passed. The code under test
   is unchanged since 1.4.1, and the suite passed here with `-test-iterations 30`. Its waits are 15 s
   (`1d80a84`), as the other two suites'.
+- 2026-12-03 (night), **the 1.5.0 records are written and build 25 is VALID on both platforms. Not
+  submitted.**
+  - **ASC writes** (`asc_writes_1_5_0.sh`, run by the agent on the owner's go of 12-02,
+    `final/asc-writes.log`): both version records (MANUAL), What's New ×6, the store metadata, both
+    platforms' review notes, the three in-app purchase notes, 144 screenshots COMPLETE. Read back:
+    the notes and the IAP copy already match; both records have the demo sign-in required, with a
+    name and a password (carried over from 1.4.2; its value was not looked at).
+  - **Build 25** (`final/build-upload.log`): `build-appstore.sh all --upload` from a clean clone at
+    `b169ca0` (`~/Library/Caches/Stride-build/release-1.5.0`, `scripts/.env` a symlink; app code =
+    `fa95e27`). Both archives and both exports passed `verify_archive.sh`; dSYMs went to Sentry;
+    processed as VALID on both platforms, `usesNonExemptEncryption` false. Keep the clone and its
+    `build/` until 1.5.0 is live.
+  - **Weekday chips on `fa95e27`** (`final/gate2/weekday_chips_fa95e27.png`): the darker outline and
+    the unselected letters read clearly.
+  - **Left before `release.py finish 1.5.0 25` (IOS, then MAC_OS):** gate 10's demo account check,
+    which reads the production demo token over SSH, so the owner runs it, from the clone:
+    `cd ~/Library/Caches/Stride-build/release-1.5.0 && scripts/check_demo_account.sh`.
