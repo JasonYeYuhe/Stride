@@ -283,9 +283,11 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(tokens.read(), "sess-abc")
     }
 
-    /// Polls `condition` on the main actor for up to 5 s.
+    /// Polls `condition` on the main actor for up to 15 s, as the History and BackgroundSync suites
+    /// do: CI's runner took 34.6 s over a test here whose own waits are under 1 s (2026-12-02), with
+    /// the same commit passing in the other run. A pass returns as soon as the condition holds.
     private func waitUntil(_ what: String, _ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(15)
         while !condition() {
             guard ContinuousClock.now < deadline else { return XCTFail("timed out waiting for \(what)") }
             try await Task.sleep(for: .milliseconds(10))
