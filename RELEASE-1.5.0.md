@@ -922,3 +922,13 @@ was checked against the code by Claude before it was folded in.
   - **Left before `release.py finish 1.5.0 25` (IOS, then MAC_OS):** gate 10's demo account check,
     which reads the production demo token over SSH, so the owner runs it, from the clone:
     `cd ~/Library/Caches/Stride-build/release-1.5.0 && scripts/check_demo_account.sh`.
+- 2026-12-04, 23:01 JST, **1.5.0 (25) is submitted on iOS and Mac: both WAITING_FOR_REVIEW, MANUAL
+  release** (`final/gate10/submit.log`). Eleven days ahead of the 12-15 date.
+  - **Gate 10's demo account check: PASS, gate 10 is closed** (`final/gate10/demo-check.log`, exit 0).
+    The owner let the agent run it this once; the token was not printed. 8 habits, 660 entries, all
+    with history and a live streak, 0 rejected rows; the review opens on this week, 88 %, +9.
+  - CI is green on `b169ca0` (what build 25 was made from) and on `a482c7e`, push and pull_request.
+  - `release.py finish 1.5.0 25`, IOS (submission `4c51026d`), then MAC_OS (`0903b107`).
+  - **After approval** (PENDING_DEVELOPER_RELEASE): `release.py release 1.5.0`, merge PR #13 to `main`
+    with `--no-ff`, tag `v1.5.0`, cut `release/1.5.1`. Gate 9 (the owner's Mac checks) stays open and
+    does not hold the review.
