@@ -932,3 +932,8 @@ was checked against the code by Claude before it was folded in.
   - **After approval** (PENDING_DEVELOPER_RELEASE): `release.py release 1.5.0`, merge PR #13 to `main`
     with `--no-ff`, tag `v1.5.0`, cut `release/1.5.1`. Gate 9 (the owner's Mac checks) stays open and
     does not hold the review.
+- 2026-12-05, 08:56 JST, **1.5.0 (25) is LIVE on iOS and Mac** (`final/gate10/release.log`). In review
+  from 02:45 (Mac) and 06:25 (iOS); approved 06:35 (iOS) and 08:55 (Mac), no questions from Apple.
+  `release.py release 1.5.0` on the owner's go of 12-05; both read back READY_FOR_SALE. PR #13 merges
+  to `main`, tag `v1.5.0` on this tip, `release/1.5.1` cut from it. Gate 9 (the owner's Mac checks)
+  carries to 1.5.1.
