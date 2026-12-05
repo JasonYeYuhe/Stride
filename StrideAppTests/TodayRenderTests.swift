@@ -18,6 +18,9 @@ import UserNotifications
 ///   focus and is consumed.
 /// - Data safety 1 and 4: no card tap and no focus writes to the store (row counts and every
 ///   `updatedAt` unchanged); Pro off, Today reads the same.
+/// - RELEASE-1.5.1.md D2: each group header's "2/3" is its section's `DailyProgress`, the headers
+///   add up to the card, a folded group still says it; D3: a header's Edit… and Delete… (asked
+///   first); D8.6: a habit added while Today is open is ordered by its own words.
 ///
 /// Every day is in June 2026: 06-01 is a Monday. The clock is a local instant in the runner's zone
 /// (`TEST_RUNNER_TZ`); records and creation days are day-keys, so the same cases hold in Tokyo and
@@ -469,12 +472,22 @@ final class TodayRenderTests: XCTestCase {
         XCTAssertEqual(rowOrder(["Alpha", "Bravo", "Charlie"], in: window), ["Bravo", "Charlie", "Alpha"],
                        "a check-in never moves a row in the same pass")
 
-        try habit("Delta")
+        // A habit added in the pass is ordered by its own words at once (RELEASE-1.5.1.md D8.6,
+        // Argon 5 of 1.5.0: it used to wait at the bottom for the next pass), then latched: its
+        // own check-in does not move it either.
+        let delta = try habit("Delta")
         try await waitUntil("Delta appears") { self.row("Delta", in: window) != nil }
         context.delete(charlie)
         try context.save()
         try await waitUntil("Charlie goes") { self.row("Charlie", in: window) == nil }
-        XCTAssertEqual(rowOrder(["Alpha", "Bravo", "Delta"], in: window), ["Bravo", "Alpha", "Delta"])
+        try await waitUntil("Delta admitted") {
+            self.rowOrder(["Alpha", "Bravo", "Delta"], in: window) == ["Bravo", "Delta", "Alpha"]
+        }
+        checkIn(delta, on: clock)
+        try await waitUntil("Delta done") { self.row("Delta", in: window)?.accessibilityLabel == self.rowLabel("Delta", done: true) }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(rowOrder(["Alpha", "Bravo", "Delta"], in: window), ["Bravo", "Delta", "Alpha"],
+                       "the admitted habit is latched with the rest")
 
         // Thursday 19:00, as ContentView re-anchors after midnight: all three at risk, their order.
         clock = Self.local(6, 4, 19)
@@ -500,7 +513,9 @@ final class TodayRenderTests: XCTestCase {
         let shell = ShellState(launchArguments: [], now: now)
         let before = try storeSnapshot()
         let window = try show(now: now, shell: shell)
-        try await waitUntil("the folded group") { self.has(appLocalized("\("Morning"), \(30) habits"), in: window) }
+        try await waitUntil("the folded group") {
+            self.has(TodayView.groupHeaderLabel("Morning", progress: DailyProgress(done: 0, due: 30)), in: window)
+        }
         XCTAssertNil(row("H29", in: window), "folded")
 
         shell.focusOnToday(habitID: last.id, now: now)
@@ -519,6 +534,133 @@ final class TodayRenderTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertFalse(context.hasChanges)
         XCTAssertEqual(try storeSnapshot(), before, "row counts and every updatedAt unchanged")
+    }
+
+    // MARK: - RELEASE-1.5.1.md D2: the group headers' "2/3"
+
+    /// The groups of D2's cases, on Wednesday 2026-06-03: Health 1 of 3 (Run done, Read and the
+    /// Mon/Wed/Fri Gym open), Work perfect (1 of 1), Rest with nothing due (a Tuesday-only habit),
+    /// and the ungrouped Walk 0 of 1. Health folded when `foldHealth`.
+    @discardableResult
+    private func groupedWednesday(foldHealth: Bool = false) throws -> (health: HabitGroup, work: HabitGroup, rest: HabitGroup) {
+        let health = HabitGroup(name: "Health", sortOrder: 0)
+        let work = HabitGroup(name: "Work", sortOrder: 1)
+        let rest = HabitGroup(name: "Rest", sortOrder: 2)
+        for group in [health, work, rest] { context.insert(group) }
+        try context.save()
+        try habit("Run", checkedIn: [Self.key(6, 3)], group: health)
+        try habit("Read", group: health)
+        try habit("Gym", schedule: .specificDays, activeDays: mwf, group: health)
+        try habit("Mail", checkedIn: [Self.key(6, 3)], group: work)
+        try habit("Yoga", schedule: .specificDays, activeDays: 1 << 2, group: rest)
+        try habit("Walk")
+        if foldHealth {
+            appStorage.defaults.set(TodayView.storage(ofCollapsedGroups: [health.id]),
+                                    forKey: "stride_today_collapsed_groups")
+        }
+        return (health, work, rest)
+    }
+
+    /// Each header speaks its section's `DailyProgress` ("Health, 1 of 3 done"); a group with
+    /// nothing due speaks its name alone; the Ungrouped header counts too and stays a title, not
+    /// a control. The sections add up to the card (the 1.5.0 parity, D2).
+    func testTheGroupHeadersAddUpToTheCard() async throws {
+        try groupedWednesday()
+        let now = Self.local(6, 3, 9)
+        let window = try show(now: now, shell: ShellState(launchArguments: [], now: now))
+        let card = try expectedProgress(on: now, now: now)
+        XCTAssertEqual(card, DailyProgress(done: 2, due: 5))
+        try await waitUntil("the card") { self.cardLabel(in: window) == self.cardWords(card) }
+
+        let sections = [DailyProgress(done: 1, due: 3), DailyProgress(done: 1, due: 1), DailyProgress(done: 0, due: 0),
+                        DailyProgress(done: 0, due: 1)]
+        XCTAssertEqual(DailyProgress(summing: sections), card, "the headers add up to the card")
+        let health = try XCTUnwrap(header(TodayView.groupHeaderLabel("Health", progress: sections[0]), in: window),
+                                   "\(labels(in: window))")
+        XCTAssertEqual(health.accessibilityLabel, appLocalized("\("Health"), \(1) of \(3) done"))
+        XCTAssertEqual(health.accessibilityValue, appLocalized("Expanded"))
+        XCTAssertTrue(sections[1].isPerfect)
+        XCTAssertNotNil(header(TodayView.groupHeaderLabel("Work", progress: sections[1]), in: window), "\(labels(in: window))")
+        XCTAssertNotNil(header("Rest", in: window), "nothing due: the name alone. \(labels(in: window))")
+        let ungrouped = try XCTUnwrap(header(TodayView.groupHeaderLabel(appLocalized("Ungrouped"), progress: sections[3]),
+                                             in: window), "\(labels(in: window))")
+        XCTAssertFalse(ungrouped.accessibilityTraits.contains(.button), "a title, not a control")
+        XCTAssertTrue(ungrouped.accessibilityCustomActions?.isEmpty ?? true, "no Edit… or Delete… for Ungrouped")
+        XCTAssertFalse(labels(in: window).contains { $0.hasSuffix(appLocalized("\(3) habits")) }, "the member count is gone")
+    }
+
+    /// A folded group still says how it stands: "Health, 1 of 3 done", collapsed — and its rows
+    /// are not drawn.
+    func testACollapsedGroupStillShowsItsNumbers() async throws {
+        try groupedWednesday(foldHealth: true)
+        let now = Self.local(6, 3, 9)
+        let window = try show(now: now, shell: ShellState(launchArguments: [], now: now))
+        let label = TodayView.groupHeaderLabel("Health", progress: DailyProgress(done: 1, due: 3))
+        try await waitUntil("the folded header") { self.header(label, in: window) != nil }
+        XCTAssertEqual(header(label, in: window)?.accessibilityValue, appLocalized("Collapsed"))
+        XCTAssertNil(row("Read", in: window), "folded")
+        XCTAssertNotNil(row("Mail", in: window), "another group is open")
+    }
+
+    // MARK: - RELEASE-1.5.1.md D3: a header's Edit… and Delete…
+
+    /// A group's header carries Edit… and Delete… as accessibility actions (the context menu's
+    /// items, the Mac's right-click). Delete… asks first — "Delete “Health”? Its 3 habits stay,
+    /// without a group." — and writes nothing until answered; Edit… opens the editor. Its tap
+    /// still folds.
+    func testAHeadersEditAndDeleteAreOfferedAndDeleteAsksFirst() async throws {
+        let groups = try groupedWednesday()
+        let now = Self.local(6, 3, 9)
+        let before = try storeSnapshot()
+        let window = try show(now: now, shell: ShellState(launchArguments: [], now: now))
+        let label = TodayView.groupHeaderLabel("Health", progress: DailyProgress(done: 1, due: 3))
+        try await waitUntil("Health's header") { self.header(label, in: window) != nil }
+        let health = try XCTUnwrap(header(label, in: window))
+        let names = (health.accessibilityCustomActions ?? []).map(\.name)
+        XCTAssertTrue(names.contains(appLocalized("Edit…")), "\(names)")
+        XCTAssertTrue(names.contains(appLocalized("Delete…")), "\(names)")
+
+        try perform(appLocalized("Delete…"), of: health)
+        try await waitUntil("asked") { window.rootViewController?.presentedViewController is UIAlertController }
+        let dialog = try XCTUnwrap(window.rootViewController?.presentedViewController as? UIAlertController)
+        XCTAssertEqual(dialog.title, GroupEditing.deletionQuestion(title: "Health", memberCount: 3))
+        XCTAssertEqual(try storeSnapshot(), before, "nothing deleted before the answer")
+        XCTAssertEqual(try context.fetch(FetchDescriptor<HabitGroup>()).count, 3)
+        window.rootViewController?.dismiss(animated: false)
+        try await waitUntil("dismissed") { window.rootViewController?.presentedViewController == nil }
+
+        try perform(appLocalized("Edit…"), of: try XCTUnwrap(header(label, in: window)))
+        try await waitUntil("the editor") {
+            guard let presented = window.rootViewController?.presentedViewController else { return false }
+            return !(presented is UIAlertController)
+        }
+        window.rootViewController?.dismiss(animated: false)
+        try await waitUntil("dismissed") { window.rootViewController?.presentedViewController == nil }
+
+        XCTAssertTrue(try XCTUnwrap(header(label, in: window)).accessibilityActivate(), "the tap folds")
+        try await waitUntil("folded") {
+            TodayView.collapsedGroups(from: self.appStorage.defaults.string(forKey: "stride_today_collapsed_groups") ?? "")
+                .contains(groups.health.id)
+        }
+        XCTAssertEqual(try storeSnapshot(), before, "folding is this device's, never the store's")
+    }
+
+    /// Pro off, a lapsed user's Today reads the same headers ("2/3" is free, D2) and offers the
+    /// same Edit… and Delete… (data safety 3).
+    func testALapsedUserKeepsTheHeadersAndTheirActions() async throws {
+        try groupedWednesday()
+        let now = Self.local(6, 3, 9)
+        let label = TodayView.groupHeaderLabel("Health", progress: DailyProgress(done: 1, due: 3))
+        var window = try show(now: now, shell: ShellState(launchArguments: [], now: now), isPro: true)
+        try await waitUntil("Health's header") { self.header(label, in: window) != nil }
+        try await Task.sleep(for: .milliseconds(200))
+        let pro = allText(in: window)
+        let proActions = (header(label, in: window)?.accessibilityCustomActions ?? []).map(\.name)
+        window = try show(now: now, shell: ShellState(launchArguments: [], now: now), isPro: false)
+        try await waitUntil("Health's header") { self.header(label, in: window) != nil }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(allText(in: window), pro)
+        XCTAssertEqual((header(label, in: window)?.accessibilityCustomActions ?? []).map(\.name), proActions)
     }
 
     // MARK: - Data safety 4: Pro off
@@ -614,6 +756,24 @@ final class TodayRenderTests: XCTestCase {
         for r in records { stamps[r.persistentModelID] = r.updatedAt }
         for g in groups { stamps[g.persistentModelID] = g.updatedAt }
         return StoreSnapshot(counts: [habits.count, records.count, groups.count], stamps: stamps)
+    }
+
+    /// The header whose spoken label is `label` (D2).
+    private func header(_ label: String, in window: UIWindow) -> NSObject? {
+        elements(in: window) { $0.accessibilityLabel == label && $0.accessibilityTraits.contains(.header) }.first
+    }
+
+    /// Performs the custom action named `name` of `element`, as VoiceOver's rotor does.
+    private func perform(_ name: String, of element: NSObject, file: StaticString = #filePath, line: UInt = #line) throws {
+        let actions = element.accessibilityCustomActions ?? []
+        let action = try XCTUnwrap(actions.first { $0.name == name }, "\(name) among \(actions.map(\.name))",
+                                   file: file, line: line)
+        if let handler = action.actionHandler {
+            XCTAssertTrue(handler(action), name, file: file, line: line)
+        } else {
+            let target = try XCTUnwrap(action.target as? NSObject, "the action's target", file: file, line: line)
+            _ = target.perform(action.selector, with: action)
+        }
     }
 
     // MARK: - Hosting
