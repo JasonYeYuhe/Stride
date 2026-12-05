@@ -1,0 +1,452 @@
+# Stride 1.5.1 — Groups worth paying for, and the Monday review
+
+App ID `6761262334`, bundle `yyh.stride.habittracker`. **Plan dated 2026-12-05.** Every code
+citation is at `2e99f1a`, the tip of `release/1.5.0` = tag `v1.5.0`, from which `release/1.5.1` was
+cut on 2026-12-05 after 1.5.0 (25) went live on iOS and Mac. The specs this builds on are
+RELEASE-1.4.2.md (X1 and X3, `:1215-1243`; D9's notes and share, `:686-713`) and RELEASE-1.5.0.md
+(the 1.5.1 sketch, `:411-435`, and the items its progress log handed on). Where this file and those
+disagree, this file wins.
+
+- **Branch:** `release/1.5.1`, cut from `2e99f1a`. `main` is at `26ebfdb` (the merge of #13).
+- **Version:** **1.5.1 (26)**. project.yml still says 1.5.0 (25); G0 bumps it.
+- **Submitted by 2027-02-12** (fixed at 1.5.0's split, P1). Freeze **2027-01-22**.
+- **No `@Model` change, no wire change, no server deploy.** The one production write is O18's demo
+  group (an ops script, add-only, with the owner's go).
+- **Process (unchanged):** no TestFlight and no owner device checks (the agent tests: hosted,
+  `scripts/sim_e2e`, the a11y sweep, `scripts/mac_variant`); MANUAL releases; six locales for every
+  string; worktree implementers, then review lenses, then an adversarial verify; Gemini only through
+  agy on a throwaway `git archive` copy.
+- **Release authority is back with the owner.** The 12-02 delegation ended with 1.5.0. ASC writes,
+  signing, upload, submission, release and production steps each need the owner's go again (Q7).
+
+## Where things stand on 2026-12-05
+
+- **1.5.0 (25)** is live on iOS and Mac (released 12-05 08:56 JST, approved without questions). PR
+  #13 merged, tag `v1.5.0`.
+- **Weekly snapshot, 2026-12-05** (`metrics_snapshot.py`, kept in
+  `~/Library/Caches/Stride-build/plan-1.5.1/snapshot-2026-12-05.txt`): 8 weeks, 88 devices,
+  747 sessions, 100 % crash-free. First downloads 29, re-downloads 3, updates 63. No Pro unit, no
+  subscription event, 0 active subscriptions or trials. 1.5.0+25: 5 devices on day one. Written
+  reviews: 1. As before, these decide breakage and existence only, never an order of work.
+- **M6 (skip days)** keeps its gate: checked at this cut and **not met**. There is still no 426
+  floor for old clients (the only 426s are payload-shape refusals, server/routes/sync.js:612-640),
+  and the gate needs both the floor and eight quiet weeks.
+- **Disk:** about 9 GB free on 12-05 (12 GB in the Trash). No simulator is booted below 30 GB; the
+  owner empties the Trash before G7.
+
+## Scope
+
+| X | 1.5.1 scope | Free or Pro |
+|---|---|---|
+| **X1** Groups worth paying for | Statistics chips: All, then groups, then habits; an Overview card for All and for each group (D1). Today's group header shows "2/3" (D2). New Group as a sheet with a name and a colour, also in Settings; recolour, reorder, a confirmation before delete, a context menu and accessibility actions (D3). O18 | Overview of All: Advanced Analytics. Overview of a group and creating groups: Habit Groups. "2/3", editing, recolouring, reordering and deleting existing groups: free |
+| **X3** the Monday review notification (O16) | An opt-in switch in Settings; the permission prompt only on turning it on; Mondays 09:00 local; a tap opens last week's review; removed when Pro lapses; re-titled on a language change (D4) | Pro |
+| **X6** the review's notes and share image (moved from 1.5.0, Gemini A8 of 11-27) | Notes of the week from each day's kept record; the heatmap dot means the same thing; share the week as an image, notes off by default (D5, D6) | Pro (inside the review) |
+| **X4** carried | The items 1.5.0 handed on (D8), and gate 9 (the owner's Mac checks) | — |
+
+Out of 1.5.1: X5 (P4: "often together", two-column Pro cards, alternate icons, O17's group widget,
+offer codes); M6; everything in RELEASE-1.4.2.md's "Out of scope", which still holds (no Swift
+Charts, no macOS widgets, nothing free moves behind Pro).
+
+## Spec corrections (the sketches against `2e99f1a`)
+
+| Spec says | Now |
+|---|---|
+| X1: chips at StatsView.swift:108-129 | :110-131 (`HabitChip` :366). Selection is `ShellState.statsHabitID` (ShellState.swift:51), resolved at StatsView.swift:18-19 |
+| X1: Today's group header at TodayView.swift:268-281 | `groupHeader(for:count:)` :643-691; the count is `Text("\(count)")` :663, the habits shown that day; label :676. Sections from `groupedSections` :162-173, drawn :391-436 |
+| X1: "one cache read per render" | Two today: OverallStatsCard :269 and the detail :137. D1 makes it one read that feeds both |
+| X1: New Group "becomes a small sheet" | It is an alert with a text field (AddHabitView.swift:318-324), `createGroup` :340-356, which takes **the habit's colour** (:344). Settings has a Groups section with rename (alert :721-727) and swipe-to-delete with **no confirmation** (SettingsView.swift:410-440, `deleteGroup` :1258-1272); no colour, no reorder, no New Group |
+| X1: "a Mac context menu" | The only `.contextMenu` in the app is on Today's habit row (TodayView.swift:1013) |
+| X1: the Pro gate on groups | The only gate is New Group (AddHabitView.swift:521-528, paywall `.groups` :332, continues into the alert :325-330). `ProFeature` (ProPaywallView.swift:492-494) orders paywall rows; it is not a gate |
+| X1: a second ProLockedCard breaks the pin | `testProClaimsNameExactlyD11sSet`, LocalizationSourceScanTests.swift:213, requires exactly one call `[["Advanced Analytics", …]]` (:226-227). D1 adds one; the pin changes in D7's commit |
+| X1: the rehearsal digest | `name|sortOrder` only (scripts/sync_rehearsal/Harness.swift:335, :364, :379). `colorHex` joins it before the recolour scenario |
+| X3: "budget 64 − 3 − 4" | `requestBudget = 64 - 2 - snoozeRoom` (ReminderPlan.swift:55, `snoozeRoom` :49), pinned at 58 by ReminderPlanTests.swift:138-146 and used at :520-532, :546-554, :569, :587. The widget plans with the same constant (StrideWidget.swift:244) |
+| X3: "a tap opens last week" | No tap reaches any screen today: `NotificationRouter.route` (Shared/NotificationRouter.swift:64-82) acts on the two habit categories only and returns `.none` otherwise; `NotificationActionHandler.didReceive` (NotificationActionHandler.swift:152-163) returns at :160 and has no `ShellState`. The nearest pattern is `StrideApp.present(_:in:presenting:)` (:523-527) used by `openURL` (:378-390) |
+| X3: "removed on lapse" | Nothing reacts to a lapse outside Settings and the paywall (SettingsView.swift:159-161, ProPaywallView.swift:310). `isPro` is `!purchasedProductIDs.isEmpty` (StoreService.swift:49-55), **false at every cold launch** until `refreshPurchasedProducts` (:414-450) finishes (StrideApp.swift:205, :301, :753; `Transaction.updates` :593-602) |
+| X3: re-titled on a language change, NotificationService.swift:356-360 | `languageDidChange` :390-394, called from LanguageManager.swift:44-45 |
+| X6: the dot "any live record has a note" | HabitStats.swift:76-78, filled at :168, read by `hasNote(on:)` :399-404; on only where `readsNotesAndStamps` (:84) |
+| X6: notes open History on the day, `ShellRequest.history` ShellState.swift:145 | `ShellRequest.history(habitID:day:)` is at :278, `.weeklyReview(week:)` at :266 |
+| 1.5.0's "iPad AX5 week strip cuts its leftmost day" | It is **Today's** `WeekStripView` (TodayView.swift:695-770; the AX `ScrollView` :713-720 has no inner padding, :732), not the review's |
+| 1.5.0's "the paywall's clock badge" | The row's icon, `calendar.badge.clock` (ProPaywallView.swift:526), in `ProFeatureRow`'s fixed 36×36 frame (:1031-1056) |
+
+## Design decisions
+
+**D1 — Statistics: All, groups, habits; one Overview.**
+- **Selection.** `ShellState.statsHabitID` (ShellState.swift:51) becomes
+  `statsScope: StatsScope` = `.all | .group(UUID) | .habit(UUID)`. Launch anchors, `-openStats`
+  and the menu keep working through a `statsHabitID` shim that reads and writes `.habit`. The chip
+  row (StatsView.swift:110-131) shows **All**, then each group that has a live member (in
+  `sortOrder`, then `id`, D3), with its colour dot, then each habit. With no groups, only All and
+  the habits. A group whose last member leaves falls back to All.
+- **One read.** `cache.stats(for: habits, today:)` is read once per render (the key from
+  `DailyProgress.today`, as Today keys it, not the raw instant: this also closes 1.5.0's "Today tile
+  keys the raw instant"). OverallStatsCard and the Overview take that array; the habit detail takes
+  its element. StatsPerformanceTests gains "one store fetch per Statistics render".
+- **One rate, defined once (review R5).** No "counted 30-day rate" exists today: Statistics' rows
+  show `completionRate(days: 30)` (StatsView.swift:538, :279), which counts an open today as missed
+  and returns 0 when nothing was due (HabitStats.swift:613-615); the review's sections average
+  weekly `countedRate`s (WeeklyReviewMath.swift:326, :662-665). G1 adds
+  `HabitStats.countedRate(days:)`: the due days of the window that the habit had begun, through
+  today if today is done, else through yesterday; `nil` when none was due. The Overview uses only
+  this.
+- **The Overview** (pure `Shared/OverviewMath.swift`, a view `Views/OverviewCard.swift`), for a
+  set of habits (All = every active habit; a group = its active members):
+  - **30-day rate:** the mean of the members' non-nil `countedRate(days: 30)`. **Its change** is
+    against the 30 days before, over the members whose two windows are both non-nil only; when
+    fewer than two members qualify, no change is shown. A member younger than 60 days therefore
+    never inflates the change.
+  - **Mean strength** now; **its change** over members at least 30 days old only (`strengthDelta30`
+    reports everything a younger habit has gained, HabitScore.swift:62-66).
+  - **Members ranked by strength**, highest first, each with **its own `countedRate(days: 30)`**,
+    so the Overview's mean is the mean of the numbers printed under it (gate 2 checks exactly that).
+    Ties by name, then `id`. A tap selects that habit's chip.
+  - **An 8-week combined trend:** the members' mean weekly `countedRate` (the review's rule) for
+    each of the last 8 Monday weeks, drawn with the bars the trend card already uses (no Swift
+    Charts). A week with no counted member is not drawn.
+  - A set with no counted day yet shows one line instead of numbers (a new key, ×6).
+  - The habit rows' own 30-day figure (`completionRate`) is **not** changed in 1.5.1 (Q10).
+- **Gates.** All's Overview is Advanced Analytics; a group's Overview is Habit Groups. A free or
+  lapsed user who taps a group chip or All sees the free OverallStatsCard and a `ProLockedCard`
+  for the Overview (Habit Groups' card for a group, Advanced Analytics' for All) with a blurred
+  preview of the real shape and no numbers (O6). The pin becomes two calls (D7).
+- **Mac and iPad:** the chips scroll horizontally as today; ⌘1…⌘9 are not added.
+
+**D2 — Today's group header: "2/3", free.**
+- Each section's header shows `DailyProgress(of: members' stats, on: selectedKey)` from the render's
+  own `Pass.stats` (TodayView.swift:239; no new read): "2/3" when `due > 0`; a checkmark and
+  "3/3" in `Color.readableText` green when `isPerfect`; nothing when nothing is due ("Rest day" is
+  the card's word, not repeated per section). The member count (:663) goes.
+- A **collapsed** group still shows it: that is the point (a folded "Health 2/3").
+- VoiceOver: "Health, 2 of 3 done, collapsed". The Ungrouped header shows it too and stays a title,
+  not a control (:679-685).
+- The parity test of 1.5.0 (D2 there) gains: the section numbers add up to the card's.
+
+**D3 — Managing groups.**
+- **One sheet, `Views/GroupEditorSheet.swift`,** for New and Edit: a name (required, trimmed, as
+  `createGroup` does today, AddHabitView.swift:341-342; it has no length limit, and the sheet adds
+  none) and a
+  colour from `HabitColor.all` (ColorExtension.swift:177-193) with the swatch grid AddHabitView
+  uses (:161-189). New defaults to the first colour no group uses yet. A sheet, opened by a tap:
+  rule 4 holds.
+- **New Group** (Pro, Habit Groups): from AddHabitView's picker (replacing the alert; the paywall
+  continuation :325-330 now continues into the sheet) and from a **New Group** row in Settings'
+  Groups section. Free: the crown and the paywall `.groups`, as today.
+- **Edit (free):** Settings' row tap opens the sheet (rename and recolour); the rename alert
+  (:721-727) goes. Recolour is `colorHex` plus `touch()`.
+- **Reorder (free), one row per move (review R6):** `.onMove` on Settings' Groups section writes
+  **only the moved group**, at the midpoint of its new neighbours' `sortOrder` (first: the first's
+  − 1000; last: the last's + 1000), plus `touch()`. When two neighbours are closer than 0.001, every
+  group is renumbered `index × 1000` once. A move therefore pushes one row and cannot overwrite a
+  recolour or rename of another group made on another device. **Every group sort** (SettingsView.
+  swift:15, TodayView.swift:12, WeeklyReviewView.swift:17, Statistics' chips) adds `id` as a
+  tie-break, so two groups created offline with the same `max + 1` (AddHabitView.swift:343) sort
+  the same way on every device.
+- **Delete (free), with a confirmation:** "Delete “Health”? Its 3 habits stay, without a group."
+  (`confirmationDialog`, destructive). `deleteGroup` (:1258-1272) is unchanged: it ungroups and
+  touches each member, deletes, queues the tombstone.
+- **Context menu and actions:** Settings' group row and Today's group header get a context menu
+  (Edit…, Delete…) and the same as `accessibilityActions`; Today's header keeps its tap = fold.
+  On the Mac this is the right-click menu the 1.4.2 spec asked for.
+- **Sync:** no wire change (`wireGroup` sends `colorHex` and `sortOrder`, SyncPushPlanner.swift:
+  500-509; the reconciler applies both, SyncReconciler.swift:481-485; the server keeps them,
+  sync.js:778-792). The rehearsal adds `colorHex` to its digest and a scenario: recolour and
+  reorder on A arrive on B; a delete on A ungroups on B.
+- **A dangling `groupId` (review R7).** A pulled group tombstone does not clear members' `groupId`
+  (SyncReconciler.swift:1067-1076), and editing such a habit writes the dangling id straight back
+  (AddHabitView.swift:294 loads it, :557 saves it; the picker has no tag for it). Every surface shows
+  the habit as Ungrouped (TodayView.swift:170, WeeklyReviewMath.swift:322-335), and the server nulls
+  it on the habit's next push (sync.js:173). Fixed in 1.5.1: AddHabitView's load maps an id with no
+  live group to nil, and `removeGroup`'s tombstone apply clears its members' `groupId` locally
+  (without `touch()`: the server already holds them ungrouped). Tests pin both.
+- **Whole-row last-write-wins stays.** The wire carries a group as one row (SyncReconciler.swift:
+  476-485, sync.js:778-792), so a recolour on B and a rename of **the same group** on A, both
+  offline, keep only the later one. No field-level merge without a wire change; the rehearsal
+  scenario documents it.
+
+**D4 — The Monday review notification (X3, O16).**
+- **The switch:** its own section in Settings, **"Weekly Review"**, after Reminders, with the row
+  "Weekly Review on Mondays" and its own footer "Mondays at 9:00. Opens last week's review." Not
+  inside the Reminders section, whose rows below the Daily Reminder exist only while it is on
+  (SettingsView.swift:270-296) and whose single footer is taken (:300-316) (review R10). Pro. Free
+  or lapsed: the row shows the crown and opens the paywall `.weeklyReview`; a purchase continues
+  into turning it on. Independent of the Daily Reminder. It reads its state back on appear and
+  bounces off on a denied permission, as `refreshReminderSettings` / `handleReminderToggle` do
+  (:1300-1314, :1065-1094).
+- **Turning it on** calls `ensureReminderPermission` (NotificationService.swift:218-230): the
+  system prompt appears on the tap (rule 4's own exception); `.denied` leaves it off and the
+  section's footer says notifications are off in Settings.
+- **The request:** id `stride.review.weekly`, a repeating `UNCalendarNotificationTrigger` for
+  weekday 2, 09:00, no time zone (floating, like every other trigger). Generic text, no numbers:
+  "Your Weekly Review is ready" / "See how last week went." Category `stride.review`; `userInfo`
+  carries nothing personal.
+- **Budget, only while it exists (review R1).** Over budget the planner does not drop a request: it
+  turns **every** specific-days habit into a daily trigger (ReminderPlan.swift:420-426). So the
+  budget is **58 when there is no review request and 57 when there is**, through `plan`'s existing
+  `budget:` parameter; nothing changes for anyone who leaves the switch off. The widget's write
+  (StrideWidget.swift:244) reads the same rule from the pending store (it already reads it: the
+  review id present → 57). The pins stay at 58 for the default and gain a 57 case. A user whose
+  base plan is exactly 58 who turns the switch on gets the existing over-budget fallback, as a
+  59th habit would; the switch's footer does not promise otherwise. `isHabitRequest`
+  (ReminderPlan.swift:277-280) ignores global ids, and nothing in the app or the widget calls
+  `removeAllPendingNotificationRequests` (checked), so neither the prune nor the widget touches it.
+- **Knowing Pro (review R4).** `refreshPurchasedProducts` (StoreService.swift:414-450) cannot fail
+  today: its loop does not throw and drops unverified entitlements (:606-611), so "none" and "could
+  not tell" look the same. It now returns an outcome, `.entitled | .none | .unverified`, and
+  publishes a refresh generation (`entitlementsLoaded`). The notification's rule runs after each
+  refresh through an injected hook (hosted tests pass a fake center, never the host app's):
+  - `.entitled` (or DEBUG `-demoPro`) and switch on and authorized → add (or keep) the request;
+  - `.none` → remove it; the switch's stored value stays on, so a renewal brings it back;
+  - `.unverified` → change nothing.
+  Never from the cold `isPro == false` before the first refresh.
+- **Language:** `languageDidChange` (:390-394) re-adds it with the new text when it exists.
+- **The tap (reviews R2, R3, R9):**
+  - `NotificationRouter.route` gains `.weeklyReview(delivered: Date)` for category `stride.review`,
+    carrying `response.notification.date`. The week opened is **the week before the delivery
+    day's week**, as a day-key `WeekRange.monday` (WeeklyReviewMath.swift:84-89), so last Monday's
+    banner tapped a week late opens the week it announced.
+  - The handler cannot reach a window, so it hands the route to a main-actor `ShellInbox` that
+    holds **one** entry, stamped when received, **valid for 10 seconds**.
+  - The **active** window's ContentView observes the inbox (not "on activation"), waits for the
+    first `entitlementsLoaded` (at most 5 seconds, still inside the 10), then: Pro → `shell.issue(
+    .weeklyReview(week:))`; not Pro → nothing (never the paywall from a notification: rule 4). If a
+    sheet is up, `issue` refuses (ShellState.swift:91-97) and the entry is dropped. An expired
+    entry is dropped. So nothing ever opens later than the tap.
+  - Cold launch from the tap: the inbox is filled before the window exists, the window's observer
+    takes it once the refresh lands.
+  - **Mac:** a click with no main window open activates the app and the entry expires (no window is
+    created for it). With Stride frontmost at 09:00 there is no banner today (no `willPresent`,
+    NotificationActionHandler.swift:16); the handler gains `willPresent` returning `.banner` and
+    `.list` **for the review category only**, so a frontmost Mac still shows it and every other
+    notification behaves as now.
+- The switch's value lives in `UserDefaults.standard`: not synced, not in Stride's JSON backup
+  (a device backup restores it, which is fine).
+- **Never** a badge, a sound beyond the default, or an extra request if the user has no habits;
+  the text stays generic so it is never wrong.
+
+**D5 — Notes of the week (X6).**
+- **One fetch, grouped here (review R8).** `Shared/WeeklyReviewNotes.swift` takes the week's
+  `HabitRecord`s from **one** `FetchDescriptor` with a date-range predicate on the week's seven
+  day-keys, keeps those of the review's live habits, and groups them by habit and day itself.
+  `HabitCheckIn.liveRecords(of:onDays:)` is not used: it takes a `Habit`, walks all of
+  `habit.records` and counts the store per habit (HabitCheckIn.swift:379-388, HabitStats.swift:
+  308-325). Ghosts are excluded by the same rule HabitStats uses (HabitStats.swift:14-17).
+- **Every live note is shown, the kept record's first.** Two live records on one day can carry
+  different notes until a setter merges them (HabitCheckIn.swift:29-36, :213-236). The list shows
+  the kept record's note (`outranks`, Habit.swift:330-334) and, under it, any other live note of
+  that day that differs, so no note a user wrote is hidden. Identical texts are shown once.
+- **The dot is unchanged.** History's dot keeps meaning "a live record that day has a note"
+  (HabitStats.swift:76-78, :168, :399-404), which is now exactly the days the review lists. The
+  1.5.0 sketch's "align the dot to the kept record" is dropped: it would hide a losing note.
+- **The list:** under the breakdown, "Notes" with the day (`HabitCalendar.utc` formatting), the
+  habit and the first two lines; a tap dismisses the review and opens History on that day
+  (`ShellRequest.history(habitID:day:)`, ShellState.swift:278). Hidden when the week has none.
+  Any week, Pro (it is inside the review).
+- **Performance:** StatsPerformanceTests' review bounds (:209, :254) gain the notes read (their
+  comments at :206, :251-252 reserve it); the bound is 5× its first measurement, as the others.
+
+**D6 — Share the week as an image (X6, cut first).**
+- A share button in the review's toolbar (‹ › header :234-261 keeps its place). The image is
+  rendered **once per week and setting** with `ImageRenderer`, as ShareStreakView does
+  (:213-238: scale 2, a fixed 380-pt width, `.environment(\.locale)`, the macOS branch), and handed
+  to `ShareLink` with `SharePreview`.
+- **Contents:** the week's title, the ring and rate, the change in points, the perfect days, and
+  each habit's name, strip and rate, by section. **Notes are off by default**; a toggle in the
+  share sheet's preview turns them on. No account, no URL, nothing uploaded.
+- At AX sizes the image is still drawn at the default size (it is a picture, not the UI).
+- Cut first at the freeze if it is not green.
+
+**D7 — Pro claims (D11 lockstep), one commit.**
+- **Habit Groups:** the paywall row (ProPaywallView.swift:497-507) "Organize habits into
+  collapsible groups" becomes "Groups with their own colour, and an Overview of each in
+  Statistics". **Advanced Analytics** gains "and an Overview of all your habits". **Weekly
+  Review** gains "and your notes" (1.5.0's D8 deferred it) and "a Monday reminder if you want one".
+- The six STRIDE PRO description blocks, the review notes, the IAP review notes (`iap_copy.py`,
+  owner's go) and the test pins (LocalizationSourceScanTests.swift:213-231) change in the same
+  commit, in all 6 locales. The wording above is a draft for the owner (Q8).
+- Today's "2/3" and every edit of an existing group are free and are not claimed as Pro anywhere.
+
+**D8 — Carried from 1.5.0 (X4), each with its own small test or capture.**
+1. **Paywall row icon at AX5** touches the text: `ProFeatureRow`'s frame (ProPaywallView.swift:
+   1031-1056) becomes `@ScaledMetric`, capped at AX2 like the strip.
+2. **Today's week strip on iPad at AX5** cuts its leftmost day: inner `.contentMargins(.horizontal)`
+   on the AX `ScrollView` (TodayView.swift:713-720, :732), the outer padding (:279) unchanged.
+3. **Mac paywall:** the Lifetime row sits under the pinned bar's top edge (ProPaywallView.swift:
+   255-265, :535-565, :697-777): the plans' scroll content gets a bottom inset of the bar's
+   measured height; a minimum-width capture in en, es and ja proves it.
+4. **"Tap" on the Mac:** "…tap Restore Purchases…" (StoreService.swift:34) and "…then tap Try
+   Again…" (AppStoreLaunch.swift:183) get Mac keys that say "click" (×6; StoreLaunchTests.swift:129
+   follows). VoiceOver hints ("Double tap…") stay: they are VoiceOver's own gesture on iOS and are
+   not shown on the Mac.
+5. **The 1st-of-month History test** (`testAChangedNoteOverTheCapIsNeverDroppedWithoutAsking`,
+   StrideAppTests/HabitHistoryTests.swift:231-289) gets an injected clock fixed mid-month, so CI's
+   UTC 1st no longer takes the retry path.
+6. **Argon 5–7 of 1.5.0:** the at-risk latch admits a habit added while Today is open; a
+   times-per-week habit whose start is in the future reads no "more" words; a Mac Settings window
+   re-reads the Daily Reminder when Today's offer turns it on (the service posts a change it
+   observes).
+7. **Green as text** and **the perfect-day rules** are owner calls (Q4, Q5); nothing changes
+   without the answer.
+
+**D9 — DEBUG seams.** `-openStats all|group:<name>` for the sweep; `-reviewNotification` posts the
+review request's content into the inbox so the tap path can be driven without waiting for a Monday;
+`-shareReview` renders the image to a file for the capture. None reaches a Release build
+(`verify_archive.sh` probes the sentinel).
+
+## Data safety (each has a test)
+
+1. **A deleted group loses no habit:** every member is ungrouped and touched, synced, and shown as
+   Ungrouped on the other device (rehearsal).
+2. **Recolour and reorder sync:** the rehearsal's digest includes `colorHex`; a recolour and a
+   reorder on A arrive on B.
+3. **A lapsed user keeps every group** and can rename, recolour, reorder and delete them; Today's
+   "2/3" stays; only the Overview and New Group show the lock (hosted, Pro off).
+4. **The review notification exists only for a confirmed Pro user who switched it on**, and a cold
+   launch never removes it (ReminderPlan / hosted, with a fake store that answers late).
+5. **Notes, the Overview and the share image write nothing:** row counts and every `updatedAt`
+   unchanged (hosted); the share image is never written outside the share sheet.
+6. **Upgrade from 1.5.0** keeps every reminder and the evening overlay unchanged while the switch
+   is off: `upgrade.sh --reminders` from 1.5.0 (25) sees the same ids, the budget still 58. With the
+   switch on and a base plan of exactly 58, the plan is the existing over-budget fallback (a test).
+7. **A dangling `groupId` never comes back:** editing a habit whose group was deleted elsewhere
+   saves it ungrouped (hosted).
+
+## Workstreams (exclusive files while running; `Shared/*.lproj` belongs to the integrator)
+
+| G | Scope | Files | Tests | Size |
+|---|---|---|---|---|
+| **G0** scaffold | 1.5.1 (26) in project.yml; baselines (StrideTests in both zones, hosted, a11y); this file; the draft PR into `main` | project.yml, RELEASE-1.5.1.md | baselines recorded | S |
+| **G1** pure rules | `OverviewMath`; per-section `DailyProgress`; `WeeklyReviewNotes`; `HabitStats.countedRate(days:)`; the review request in `ReminderPlan` (id, trigger, 57 only while it exists); `NotificationRouter`'s `.weeklyReview(delivered:)` | Shared/OverviewMath.swift (new), Shared/WeeklyReviewNotes.swift (new), Shared/ReminderPlan.swift, Shared/NotificationRouter.swift, Shared/HabitStats.swift, their tests | Overview = its members' cached stats; young members; the 8 weeks; `countedRate` nil and young cases; notes kept first, losing notes shown, ghosts out; budget 58/57 by the review id; router's week from the delivery date | M, first |
+| **G2** Statistics | D1: `StatsScope`, chips, one read, the Overview card, the second ProLockedCard | StatsView.swift, Views/OverviewCard.swift (new), ShellState.swift, StatsPerformanceTests | chips order and fallback; one fetch per render; Pro off shows the lock with no numbers; launch anchors still land | M, after G1 |
+| **G3** groups and Today | D2 and D3; D8.2 and D8.6 (TodayView) | TodayView.swift, Views/GroupEditorSheet.swift (new), AddHabitView.swift, SettingsView.swift, WeeklyReviewView.swift's group sort (one line, before G5 starts), Shared/SyncReconciler.swift (`removeGroup` clears members), TodayRenderTests, a new GroupEditorTests, SyncReconcileTests | header numbers = card; collapsed shows it; sheet validation; a move writes and touches one row; the `id` tie-break; delete asks and ungroups; a dangling id saves as nil; context menu and actions; lapsed user can edit | M–L, after G1 |
+| **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled`; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
+| **G5** the review | D5's list and D6; D8.1, D8.3 and D8.4 (ProPaywallView, StoreService string, AppStoreLaunch) | WeeklyReviewView.swift, ProPaywallView.swift, AppStoreLaunch.swift, WeeklyReviewRenderTests, StoreLaunchTests, StatsPerformanceTests (notes bound, after G2 lands) | notes list and tap; share renders once and leaves notes out by default; icon frame scales; Mac bar inset | M, after G1 |
+| **G6** verification | DemoData: groups with colours and a Mac-sized set; `-openStats`, `-shareReview`; the a11y sweep's new frames (Statistics All and a group, Today's headers, the editor sheet, the review's notes, at default and AX5); `mac_variant` in 6 locales; the rehearsal's `colorHex` digest and the group scenario; D8.5's clock; O18 rehearsed on a production copy | Shared/DemoData.swift, scripts/a11y_sweep.sh, scripts/mac_variant/*, scripts/sync_rehearsal/*, StrideAppTests/HabitHistoryTests.swift, server/ops/demo-add-group.js (new) | free baselines unchanged; blank-frame check; rehearsal green with the new scenario | M, after G2–G5 |
+| **G7** release | D7 lockstep; strings ×6 (integrator); What's New ×6; metadata; review notes; store frames (an Overview frame replaces one Pro frame, Q9); progress log | ProPaywallView.swift (claims only, after G5), metadata/, scripts/release.py, docs/review-notes-1.5.1.md, LocalizationSourceScanTests, this file | gates | M |
+
+- **Critical path:** G0 → G1 → G3 (the hot file, TodayView and SettingsView) → G6 → G7. G2, G4 and
+  G5 run beside G3 (no shared file; G4's row is placed by G3).
+- **Cut order at the 01-22 freeze:** D6 (the share image); then D1's 8-week trend (the Overview keeps
+  its numbers and ranking); then the Mac context menus (the accessibility actions stay). X3, D2,
+  D3's sheet, recolour, reorder and the delete confirmation are not cut: they are the release.
+- **Reviews:** this plan by Gemini via agy on a throwaway copy before G1; a whole-branch review at
+  the freeze (two agy models, two lenses each), then Claude lenses: "a number a user can disprove"
+  (Overview, "2/3", notes), sync of recolour/reorder/delete, rule 4 and the notification's
+  conditions, D11 drift, l10n.
+- **Builds and simulators:** one derived-data root per session in
+  `~/Library/Caches/Stride-build/`; devices by UDID from the global table with their locks; below
+  30 GB free no device is booted.
+
+## Release gates (1.5.1)
+
+1. **Tests:** StrideTests in Tokyo and `TEST_RUNNER_TZ=America/Los_Angeles`; hosted; the server
+   suite and `sync_rehearsal.sh` (with the group scenario) green; kit selftest; CI green; xcodegen
+   drift clean; the performance bounds hold.
+2. **Numbers a user can check:** for the demo-Pro scenario, each Overview's rate is the mean of the
+   member rates printed under it, and its changes leave out the members D1 excludes; Today's section numbers add up to the card; the review's notes are
+   exactly the kept records' notes (a hosted fixture with a losing note).
+3. **The notification end to end** (iOS simulator, `notifications.py` on the pending store): on
+   with Pro → `stride.review.weekly` present, weekday 2, 09:00; a cold launch keeps it; a lapse
+   (StoreKit test session, subscription expired) removes it; a renewal restores it; the tap
+   (`-reviewNotification`) opens last week's review; with Pro off nothing opens; `upgrade.sh
+   --reminders` from 1.5.0 (25).
+4. **Groups end to end:** create (Pro), recolour, reorder, delete with its confirmation, on iOS and
+   the Mac variant; synced to a second simulator through the local server.
+5. **Captures:** a11y sweep (default and AX5) on iPhone 17 Pro Max and iPad Pro 13" for D1, D2, D3,
+   D5 and D8.1–2; `mac_variant` in 6 locales at full and minimum width (the paywall, D8.3). A review
+   lens reads the PNGs.
+6. **Rule 4:** nothing opens unasked; the permission prompt only on the switch's tap; a
+   notification tap never shows the paywall; no `requestReview` change.
+7. **D7:** the pins in 6 locales; ProLockedCard calls exactly two.
+8. **l10n:** every new key ×6 with plurals; a back-translation lens on the Overview, header and
+   notification strings in ja and ko.
+9. **[owner] Mac, carried:** Badges off by hand once; `banner_check.sh`'s app-quit half. Not
+   blocking.
+10. **Release mechanics:** signing preflight; `verify_archive --exported`; demo account check (the
+    owner runs it, or lets the agent run it for that submission).
+
+## Submission checklist (1.5.1)
+
+- [ ] Gates 1–8 and 10 green on the final tree.
+- [ ] `WHATS_NEW_BY_VERSION["1.5.1"]` ×6, then `release.py prepare 1.5.1` (owner's go).
+- [ ] `push_metadata.py 1.5.1` (D7's description blocks), review notes, IAP notes (owner's go each).
+- [ ] O18's demo group on production, rehearsed, while no review is open (owner's go).
+- [ ] Screenshots: the frames that changed (Q9).
+- [ ] `build-appstore.sh all --upload`. **Never `ship.sh`.**
+- [ ] `release.py finish 1.5.1 26 --platform IOS` and `--platform MAC_OS` (owner's go).
+- [ ] After approval: `release.py release 1.5.1`, merge to `main` with `--no-ff`, tag `v1.5.1`.
+
+## Calendar
+
+| Date | Step |
+|---|---|
+| 12-05 to 12-07 | This plan; its Gemini review; owner Q1–Q9; G0 |
+| 12-08 to 12-14 | G1 |
+| 12-15 to 2027-01-15 | G2, G3, G4, G5 (late December is slow: Apple's holidays and the owner's) |
+| 01-12 to 01-21 | G6 captures and rehearsal; G7 strings |
+| **01-22** | Freeze; whole-branch review |
+| 01-23 to 02-04 | Fixes; gates 1–10; ASC writes |
+| **02-05** | Submit iOS and Mac (fallback **02-12**) |
+| Approval | Release, merge, tag; 1.5.2 or M6 decided then |
+
+## Risks
+
+1. **The notification's Pro check races the cold launch.** D4: only a refresh that returns
+   `.entitled` or `.none` adds or removes it; the tap waits for the first refresh (5 s) inside a
+   10-second window. An unverified or missing answer leaves it as it was.
+2. **The budget is 57 while the review notification exists.** Over budget, the planner turns every
+   specific-days habit into a daily trigger (ReminderPlan.swift:420-426), it never drops one. Only
+   a user with a base plan of exactly 58 who turns the switch on meets it; nobody near that count
+   is known (the demo has 8).
+3. **TodayView.swift and SettingsView.swift are hot files** (G3 alone). G4's row is a separate view.
+4. **The Overview is a number a user can disprove.** Its rule is the review's section rule, and
+   gate 2 compares it with the rows.
+5. **A notification tap can arrive while a sheet is up.** It is dropped (`issue` refuses), never
+   queued into a later surprise.
+6. **The notes read is a new fetch in the review.** One date-range fetch per week page, bounded by
+   the performance test; HabitStats is not changed.
+7. **The freeze sits after the holidays.** Estimates ran 35–50 % low before; the cut order protects
+   02-12. If G3 is late, D6 and the trend go first.
+8. **Disk.** Nothing simulator-based runs below 30 GB; G6 needs the Trash emptied.
+
+## Owner decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Scope: X1 + X3 + X6 (notes, share) + the carried list, freeze 01-22, submit 02-05 (fallback 02-12) | Yes |
+| Q2 | Gates: Overview of a group = Habit Groups, of All = Advanced Analytics; "2/3" and every edit of existing groups free; New Group stays the only Pro action on groups | Yes |
+| Q3 | X3's slot while the switch is on: budget 57 (only then; a base plan of exactly 58 falls back to daily triggers) or the snooze room from 4 to 3 (budget stays 58) | 57 only while on: the snooze room is sized for four habits snoozed at once, which happens |
+| Q4 | Green used as text (labels, links, the change chip in green): the darker #23863C in light mode only, the tint and every filled green unchanged; decided on a before/after capture in G6 | Yes, decide on the capture |
+| Q5 | Perfect days: (a) a check-in on a rest day counts as done and due; (b) a times-per-week habit counts as due until its week is met. Keep both (as Today's card showed it) or change | Keep both |
+| Q6 | O18: one demo group ("Health": Morning Run, Stretch, Water) added on production by a new ops script, add-only, rehearsed on a production copy first, while no review is open | Yes, at G6 |
+| Q7 | Release authority for 1.5.1: the per-step go as before 12-02, or the same delegation as 1.5.0 from the freeze | Ask at the freeze |
+| Q8 | D7's three sentences (draft above) | Approve or edit at G7 |
+| Q9 | Store frames: replace the Weekly Review frame's position 6 with the Overview, or add it as 7th (iPhone allows 10) | Add as the 7th, in all 6 locales |
+| Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. Leave the rows as they are in 1.5.1, or move them to `countedRate` too (every Stats frame and its tests change) | Leave them in 1.5.1; decide for 1.5.2 |
+
+## Review log
+
+**Claude adversarial review (read-only subagent, code at `2e99f1a`, 2026-12-05).** Gemini via agy
+could not run: "Individual quota reached", resets about 12-08 09:00 JST. Gemini 4 Neon High and
+Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, before G1.
+
+| # | Finding | Verdict | Where it went |
+|---|---|---|---|
+| R1 | Budget 57 does not drop the 58th request: over budget every specific-days habit turns daily (ReminderPlan.swift:420-426), for everyone | **Accepted, confirmed in code** | D4 Budget (57 only while the review id exists); risk 2; data safety 6 |
+| R2 | A cold launch from the tap opens nothing for Pro: the refresh runs in StrideApp's `.task`, nothing says it finished | Accepted | D4 Knowing Pro (refresh generation) and The tap (wait ≤ 5 s) |
+| R3 | The inbox has no expiry: the review could open hours later; a frontmost Mac shows no banner | Accepted | D4 The tap (10 s, active window observes; `willPresent` for the review only) |
+| R4 | `refreshPurchasedProducts` cannot fail, so "failed refresh changes nothing" was unbuildable; `-demoPro`; hosted tests would hit the real center | **Accepted, confirmed in code** | D4 Knowing Pro (outcome enum, injected hook) |
+| R5 | "Counted 30-day rate" does not exist; rows use `completionRate`; young members fake a change; `strengthDelta30` of a young habit is its whole gain | Accepted | D1 One rate and the Overview; gate 2; Q10 |
+| R6 | `index × 1000` reorder touches every row and can undo a recolour elsewhere; equal `sortOrder`s sort differently per device | Accepted | D3 Reorder (one row, midpoint; `id` tie-break) |
+| R7 | "The next edit clears a dangling groupId" is false (AddHabitView.swift:294, :557) | **Accepted, confirmed in code** | D3 dangling `groupId`; data safety 7 |
+| R8 | `liveRecords(of:onDays:)` walks every record of every habit; moving the dot to the kept record hides a losing note | Accepted | D5 (own grouping; every live note shown; dot unchanged) |
+| R9 | The week opened should come from the delivery date, not the tap | Accepted | D4 The tap |
+| R10 | "Below Morning Motivation" is inside `if reminderEnabled` (SettingsView.swift:270) | **Accepted, confirmed in code** | D4 The switch (own section) |
+| — | Citations: `reorderHabits` touches every habit; "UserDefaults not in a backup" | Accepted | D3 no longer cites it as the model; D4 wording |
+
+
+## Progress log
+
+- 2026-12-05, **the plan.** Cut `release/1.5.1` at `2e99f1a` after 1.5.0 went live. Code surveyed by
+  three read-only agents (groups; notifications and routing; notes, share and the carried list),
+  each citation checked against `2e99f1a`. Weekly snapshot taken. M6's gate checked: not met.
+  An adversarial Claude review found ten defects, all accepted (Review log); four were checked in
+  the code here before folding. Gemini's review waits for agy's quota (about 12-08).
