@@ -78,7 +78,43 @@ struct StrideApp: App {
         // Instantiate StoreService now so its Transaction.updates listener is running before any
         // network work. It used to be created lazily, and on macOS the default Today tab never
         // touches it, so the listener waited until the launch sync had finished.
-        _ = StoreService.shared
+        //
+        // And give it the Monday review notification's rule (RELEASE-1.5.1.md D4, review R4),
+        // before any refresh can run: after each one, `.entitled` keeps or adds the request (switch
+        // on, notifications allowed), `.none` removes it and leaves the switch on, `.unverified`
+        // changes nothing. Never before the first refresh, so a cold launch's `isPro == false`
+        // never removes it (data safety 4). Here and not on a window: a background launch with no
+        // scene refreshes on `Transaction.updates` too.
+        StoreService.shared.onEntitlementsRefreshed = { outcome in
+            Self.applyReviewNotificationRule(after: outcome)
+        }
+        #if DEBUG
+        // `-reviewNotification` (D9): the review notification's tap, delivered now, posted into the
+        // inbox before any window exists — the cold launch from the tap, without waiting for a
+        // Monday. The window then takes it as it would a real one (`ReviewTapDelivery`).
+        if CommandLine.arguments.contains("-reviewNotification") {
+            ShellInbox.shared.post(.weeklyReview(delivered: Date()))
+        }
+        #endif
+    }
+
+    /// The hook StoreService calls after each entitlements refresh (D4). `-demoPro` counts as
+    /// entitled in DEBUG, as it unlocks every other Pro surface for the sweep.
+    @MainActor
+    private static func applyReviewNotificationRule(after outcome: EntitlementRefreshOutcome) {
+        var entitled: Bool?
+        switch outcome {
+        case .entitled: entitled = true
+        case .none: entitled = false
+        case .unverified: entitled = nil
+        }
+        #if DEBUG
+        if StrideDebugLaunchFlags.current.demoPro { entitled = true }
+        #endif
+        Task { @MainActor in
+            await NotificationService.shared.applyReviewRule(entitled: entitled,
+                                                             modelContainer: SharedModelContainer.opened)
+        }
     }
 
     /// The launch's data work, once, on the real store and before anything syncs — so only after
