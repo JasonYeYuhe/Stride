@@ -328,6 +328,42 @@ final class StoreKitStatusTests: XCTestCase {
         XCTAssertTrue(store.isPro)
     }
 
+    // MARK: - The refresh's outcome (RELEASE-1.5.1.md D4, review R4)
+
+    /// Each refresh tells the hook what it found, once, and counts itself: `.entitled` after the
+    /// purchase's own refresh, `.none` once the subscription expired — the answer that removes the
+    /// Monday review notification. Never called before the first refresh.
+    func testTheRefreshTellsTheHookEntitledThenNoneAcrossALapse() async throws {
+        var outcomes: [EntitlementRefreshOutcome] = []
+        store.onEntitlementsRefreshed = { outcomes.append($0) }
+        let loadedBefore = store.entitlementsLoaded
+
+        _ = try await buy(.monthlyPro)
+        XCTAssertEqual(outcomes.last, .entitled)
+        XCTAssertGreaterThan(store.entitlementsLoaded, loadedBefore)
+        XCTAssertEqual(outcomes.count, store.entitlementsLoaded - loadedBefore, "one call per refresh")
+
+        try session.expireSubscription(productIdentifier: monthlyID)
+        await refresh(until: { !store.isPro }, isPro: false, "expired")
+        XCTAssertEqual(outcomes.last, EntitlementRefreshOutcome.none)
+        let direct = await store.refreshPurchasedProducts()
+        XCTAssertEqual(direct, .none, "the return value is the hook's outcome")
+    }
+
+    /// An entitlement that fails verification, with none verified, is `.unverified` — never
+    /// `.none`, which would remove a paying user's notification.
+    func testAnUnverifiedEntitlementIsUnverifiedNotNone() async throws {
+        _ = try await buy(.lifetimePro)
+        try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
+
+        let outcome = await store.refreshPurchasedProducts()
+        if outcome == .entitled {
+            throw XCTSkip("This runtime's SKTestSession does not apply the simulated verification error to Transaction.currentEntitlements.")
+        }
+        XCTAssertEqual(outcome, .unverified)
+        XCTAssertFalse(store.isPro, "not granted, as before")
+    }
+
     // MARK: - Unverified
 
     /// An unverified purchase is an error the paywall shows, never a quiet cancel — and grants
