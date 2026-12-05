@@ -222,9 +222,12 @@ final class LocalizationSourceScanTests: XCTestCase {
             ["Weekly Review", Self.weeklyReview],
         ], "the paywall's feature rows (ProPaywallView)")
 
-        // Advanced Analytics only: Weekly Review is Pro, but Stats' toolbar button sells it.
+        // Statistics' two locked cards (RELEASE-1.5.1.md D1): a group's Overview is Habit Groups,
+        // All's Overview and a habit's Pro cards are Advanced Analytics. Weekly Review is Pro, but
+        // Stats' toolbar button sells it. Both messages change with D7's claims, in one commit (G7).
         let lockedCards = try Self.captures(#"ProLockedCard\(\s*title: "([^"]*)",\s*message: "([^"]*)""#, in: app)
-        XCTAssertEqual(lockedCards, [["Advanced Analytics", Self.advancedAnalytics]], "Statistics' ProLockedCard")
+        XCTAssertEqual(lockedCards, [["Habit Groups", "Organize habits into collapsible groups"],
+                                     ["Advanced Analytics", Self.advancedAnalytics]], "Statistics' ProLockedCards")
 
         // The paywall's three rows in one line, under "Upgrade to Pro".
         let upsell = try Self.captures(#"Text\("Upgrade to Pro"\)[\s\S]*?Text\("([^"]*)"\)"#, in: app)

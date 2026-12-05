@@ -765,5 +765,21 @@
 			<string>%lld 個習慣</string>
 		</dict>
 	</dict>
+	<key>Delete “%@”? Its %lld habits stay, without a group.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>刪除「%1$@」？%2$#@habits@</string>
+		<key>habits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>其中沒有習慣。</string>
+			<key>other</key>
+			<string>其中的 %lld 個習慣會保留，不再屬於任何分組。</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

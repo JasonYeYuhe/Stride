@@ -692,3 +692,25 @@
 "Not now" = "以後再說";
 "Get a reminder each evening" = "每天晚上提醒我";
 "Turn on" = "開啟";
+
+/* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */
+"All" = "全部";
+"Overview" = "概覽";
+"vs the 30 days before" = "較前30日";
+"vs 30 days ago" = "較30日前";
+"Strength %lld, 30-day rate %lld%%" = "習慣強度 %lld，30日完成率 %lld%%";
+"Strength %lld, no 30-day rate yet" = "習慣強度 %lld，暫無30日完成率";
+"Shows this habit's statistics" = "顯示此習慣的統計";
+"Nothing to count yet: the Overview starts with the first day a habit is due" = "暫無可統計的資料：概覽從習慣第一個應打卡的日子開始";
+"Edit Group" = "編輯分組";
+"Edit…" = "編輯…";
+"Delete…" = "刪除…";
+"%@, %lld of %lld done" = "%1$@，已完成 %2$lld/%3$lld";
+"See how last week went." = "看看上週過得怎麼樣。";
+"Weekly Review on Mondays" = "每週一推送每週回顧";
+"Mondays at 9:00. Opens last week's review." = "每週一 9:00。開啟上週的回顧。";
+"Notes" = "備註";
+"Share Week" = "分享本週";
+"Include notes" = "包含備註";
+"Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride 無法在此裝置上驗證這筆購買。如果你已被扣款，請按一下「恢復購買」——恢復不會再次扣款。";
+"Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "你的裝置儲存空間可能不足。請釋放一些空間，然後按一下「重試」。（錯誤 %@ %lld）";
