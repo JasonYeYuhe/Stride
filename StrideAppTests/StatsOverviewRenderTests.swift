@@ -98,14 +98,16 @@ final class StatsOverviewRenderTests: XCTestCase {
         let shell = ShellState(launchArguments: [])
         shell.statsScope = .group(mind.id)
         let window = try host(StatsView(shell: shell, isPro: true))
-        let expected = [appLocalized("All"), "Body", appLocalized("\("Mind"), selected"), "Jog", "Yoga", "Nap"]
+        // Groups by `sortOrder`: Empty (0) has no live member, Mind (1), Body (2), Shelf (3) only an
+        // archived one.
+        let expected = [appLocalized("All"), appLocalized("\("Mind"), selected"), "Body", "Jog", "Yoga", "Nap"]
         var chips: [NSObject] = []
         try await waitUntil("the chips in order") {
             chips = self.chips(expected, in: window)
             return chips.compactMap(\.accessibilityLabel) == expected
         }
         XCTAssertTrue(chips.allSatisfy { $0.accessibilityTraits.contains(.button) }, "each chip is a button")
-        XCTAssertEqual(chips.map { $0.accessibilityTraits.contains(.selected) }, [false, false, true, false, false, false],
+        XCTAssertEqual(chips.map { $0.accessibilityTraits.contains(.selected) }, [false, true, false, false, false, false],
                        "only the pick carries the selected trait")
         XCTAssertTrue(elements(in: window) { ($0.accessibilityLabel ?? "").hasPrefix("Empty") || $0.accessibilityLabel == "Shelf" }
             .isEmpty, "no chip for a group without a live member")
