@@ -54,6 +54,39 @@ enum ReminderPlan {
     /// this budget (D4, Gemini A0).
     static let requestBudget = 64 - 2 - snoozeRoom
 
+    // MARK: The Monday review request (RELEASE-1.5.1.md D4)
+
+    /// The Weekly Review's Monday notification: one repeating request, outside `reminderPrefix` and
+    /// `snoozePrefix`, so `isHabitRequest` never takes it and the launch prune never removes it.
+    static let reviewIdentifier = "stride.review.weekly"
+
+    /// The slot the review request takes while it exists: the third global request beside
+    /// `stride.daily.evening` and `stride.daily.morning` (64 − 3 − `snoozeRoom` = 57).
+    static let reviewSlot = 1
+
+    /// The review request: Mondays (weekday 2, `DateComponents`' numbering, 1 = Sunday) at 09:00,
+    /// repeating, with no time zone and no calendar (floating, like every other trigger here), so it
+    /// fires at 09:00 wherever the device is. No habit. NotificationService turns it into a
+    /// `UNCalendarNotificationTrigger` with the category `NotificationRouter.reviewCategory`.
+    static let reviewRequest = Request(identifier: reviewIdentifier, habitID: nil,
+                                       dateComponents: DateComponents(hour: 9, minute: 0, weekday: 2))
+
+    /// The per-habit budget to plan with (D4, review R1): `requestBudget` (58) while no review
+    /// request exists, one less (57) while one does. Over the budget the planner turns EVERY
+    /// specific-days habit into a daily trigger (`plan`), it never drops a request, so the slot is
+    /// taken only from those who switched the review on: nothing changes for anyone else. Passed
+    /// to `plan`'s existing `budget:`.
+    static func budget(reviewRequestExists: Bool) -> Int {
+        requestBudget - (reviewRequestExists ? reviewSlot : 0)
+    }
+
+    /// `budget(reviewRequestExists:)` read from the pending store: the review id among the
+    /// pending requests' identifiers. The widget's write reads it this way (it holds the pending
+    /// list already, and cannot read the app's switch).
+    static func budget<S: Sequence>(pendingIdentifiers: S) -> Int where S.Element == String {
+        budget(reviewRequestExists: pendingIdentifiers.contains(reviewIdentifier))
+    }
+
     /// One habit's reminder as the planner reads it: a value, so the planner runs without a store.
     struct Settings: Equatable, Sendable {
         var habitID: UUID

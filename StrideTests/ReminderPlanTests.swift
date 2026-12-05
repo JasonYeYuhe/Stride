@@ -168,6 +168,82 @@ final class ReminderPlanTests: XCTestCase {
         XCTAssertFalse(ReminderPlan.plan([], budget: 0).fellBackToDaily)
     }
 
+    // MARK: - The Monday review request (RELEASE-1.5.1.md D4)
+
+    /// The review request is a format: its id, its trigger (Mondays 09:00, repeating, floating) and
+    /// no habit. Pending requests carry it across app updates.
+    func testTheReviewRequestIsPinned() {
+        XCTAssertEqual(ReminderPlan.reviewIdentifier, "stride.review.weekly")
+        let review = ReminderPlan.reviewRequest
+        XCTAssertEqual(review.identifier, "stride.review.weekly")
+        XCTAssertNil(review.habitID)
+        XCTAssertTrue(review.repeats)
+        XCTAssertEqual(review.dateComponents, DateComponents(hour: 9, minute: 0, weekday: 2))
+        XCTAssertNil(review.dateComponents.timeZone, "floating: 09:00 wherever the device is")
+        XCTAssertNil(review.dateComponents.calendar)
+        XCTAssertEqual(review.fire, ReminderPlan.Fire(DateComponents(hour: 9, minute: 0, weekday: 2), repeats: true))
+    }
+
+    /// 58 with no review request, 57 with one (64 − 3 globals − 4 snoozes); read from a flag or from
+    /// the pending store's identifiers (the widget's read). The default stays 58.
+    func testTheBudgetIsFiftySevenOnlyWhileTheReviewRequestExists() {
+        XCTAssertEqual(ReminderPlan.requestBudget, 58, "unchanged")
+        XCTAssertEqual(ReminderPlan.reviewSlot, 1)
+        XCTAssertEqual(ReminderPlan.budget(reviewRequestExists: false), 58)
+        XCTAssertEqual(ReminderPlan.budget(reviewRequestExists: true), 57)
+        XCTAssertEqual(ReminderPlan.budget(reviewRequestExists: true), 64 - 3 - ReminderPlan.snoozeRoom)
+        let habitID = UUID()
+        let pending = ["stride.daily.evening", "stride.daily.morning", ReminderPlan.legacyIdentifier(for: habitID),
+                       ReminderPlan.snoozeIdentifier(for: habitID)]
+        XCTAssertEqual(ReminderPlan.budget(pendingIdentifiers: pending), 58)
+        XCTAssertEqual(ReminderPlan.budget(pendingIdentifiers: pending + ["stride.review.weekly"]), 57)
+        XCTAssertEqual(ReminderPlan.budget(pendingIdentifiers: [String]()), 58)
+        XCTAssertEqual(ReminderPlan.budget(pendingIdentifiers: ["stride.review.weekly.old", "stride.review"]), 58,
+                       "only the exact id")
+    }
+
+    /// A base plan of exactly 58 fits with the switch off; with it on (57) it gets the existing
+    /// over-budget fallback, exactly as a 59th request does today: every specific-days habit on its
+    /// one daily trigger, nothing dropped, nothing overlaid (review R1, Data safety 6).
+    func testABasePlanOfFiftyEightFallsBackWhileTheReviewExists() {
+        let sixDays = (0..<9).map { _ in habit(.specificDays, mask: 0b111_1110) }   // 54
+        let daily = (0..<4).map { _ in habit(.daily) }                               // 58
+        let habits = sixDays + daily
+
+        let off = ReminderPlan.plan(habits, budget: ReminderPlan.budget(reviewRequestExists: false))
+        XCTAssertFalse(off.fellBackToDaily)
+        XCTAssertEqual(off.requests.count, 58)
+        XCTAssertEqual(off, ReminderPlan.plan(habits), "off: the plan of 1.5.0, unchanged")
+
+        let on = ReminderPlan.plan(habits, budget: ReminderPlan.budget(reviewRequestExists: true))
+        XCTAssertTrue(on.fellBackToDaily)
+        XCTAssertEqual(on.requests.map(\.identifier), habits.map(legacy), "one daily trigger each, in order")
+        XCTAssertTrue(on.requests.allSatisfy { $0.weekday == nil && $0.repeats })
+        // The same fallback a 59th request gets with the switch off.
+        let fiftyNine = ReminderPlan.plan(habits + [habit(.daily)])
+        XCTAssertTrue(fiftyNine.fellBackToDaily)
+        XCTAssertEqual(Array(fiftyNine.requests.prefix(habits.count)).map(\.identifier), on.requests.map(\.identifier))
+
+        // 57 base requests still fit with it on.
+        let fiftySeven = ReminderPlan.plan(Array(habits.dropLast()), budget: ReminderPlan.budget(reviewRequestExists: true))
+        XCTAssertFalse(fiftySeven.fellBackToDaily)
+        XCTAssertEqual(fiftySeven.requests.count, 57)
+    }
+
+    /// The review id is not a habit request: the launch prune never removes it, and no habit's
+    /// identifiers (or the Daily Reminder's) can collide with it.
+    func testThePruneNeverTouchesTheReviewRequest() {
+        XCTAssertFalse(ReminderPlan.isHabitRequest(ReminderPlan.reviewIdentifier))
+        let mwf = habit(.specificDays, mask: 0b010_1010)
+        let plan = ReminderPlan.plan([mwf])
+        let pending = [ReminderPlan.reviewIdentifier, "stride.daily.evening"] + ReminderPlan.allIdentifiers(for: UUID())
+        XCTAssertFalse(ReminderPlan.prune(pending, keep: plan.keep).contains(ReminderPlan.reviewIdentifier))
+        XCTAssertFalse(ReminderPlan.prune([ReminderPlan.reviewIdentifier], keep: []).contains(ReminderPlan.reviewIdentifier))
+        XCTAssertFalse(plan.keep.contains(ReminderPlan.reviewIdentifier))
+        XCTAssertFalse(ReminderPlan.allEveningIdentifiers.contains(ReminderPlan.reviewIdentifier))
+        XCTAssertFalse(ReminderPlan.allIdentifiers(for: mwf.habitID).contains(ReminderPlan.reviewIdentifier))
+    }
+
     // MARK: - The prune
 
     /// The launch prune removes every per-habit request of a habit that is not planned, and
