@@ -491,9 +491,13 @@ struct AddHabitView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(on ? Color.green : Color.clear, lineWidth: 1.5)
+                        // filledGreen (#23863C): system green read 2.2:1 on white, under 1.4.11's 3:1
+                        // for the one line that marks the state.
+                        .stroke(on ? Color.filledGreen : Color.clear, lineWidth: 1.5)
                 )
-                .foregroundStyle(on ? Color.green : Color.secondary)
+                // The label colour: green text on the 25 % green tint read below 4.5:1 (X4), and
+                // .secondary on the grey fill 3.3:1. The tint and the stroke say "selected".
+                .foregroundStyle(on ? Color.primary : Color.primary.opacity(0.75))
                 // The pill still looks 34pt tall; only the tap area reaches the 44pt minimum.
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

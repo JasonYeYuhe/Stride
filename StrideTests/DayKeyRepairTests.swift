@@ -574,7 +574,10 @@ final class DayKeyRepairTests: XCTestCase {
     /// the launch opens it — is fast: 0.59 s in a Debug build on an M-series Mac, and 3.0 s for
     /// 40 × 250 (10,000 stray records), linear (W10-PERF-1: the first build asked the store once
     /// per day while holding every move pending, and took 45 s at -O for 5 × 200 and more than ten
-    /// minutes for 20 × 200, past the launch watchdog). The bound leaves room for a slow CI runner.
+    /// minutes for 20 × 200, past the launch watchdog). The bound is 15 s: GitHub's shared macOS
+    /// runners took 1.0, 3.3 and 6.1 s for this same pass on 2026-12-01 (the 3 s bound it had
+    /// failed twice), and the quadratic build it guards against takes minutes at this size, so
+    /// 15 s still catches it by more than 10× and no longer measures the runner's load.
     func testTheFirstPassOverARealisticStoreIsFast() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DayKeyRepairTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -620,7 +623,7 @@ final class DayKeyRepairTests: XCTestCase {
         XCTAssertEqual(outcome.replaced + outcome.rekeyed, 2_000)
         XCTAssertEqual(outcome.mergedDays, 200)
         XCTAssertEqual(queue.pending().entries.count, outcome.replaced)
-        XCTAssertLessThan(elapsed, 3, "the first pass took \(elapsed) s")
+        XCTAssertLessThan(elapsed, 15, "the first pass took \(elapsed) s")
         let reader = ModelContext(disk)
         let records = try reader.fetch(FetchDescriptor<HabitRecord>())
         XCTAssertEqual(records.count, 2_000)

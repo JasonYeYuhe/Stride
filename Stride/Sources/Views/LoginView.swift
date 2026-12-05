@@ -161,7 +161,7 @@ struct LoginView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(Color.filledGreen)
             .disabled(email.isEmpty || auth.isLoading)
             // While loading, the label is a bare ProgressView, so this is the button's
             // only name rather than a restatement of a visible one.
@@ -206,7 +206,7 @@ struct LoginView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(Color.filledGreen)
             .disabled(verificationToken.isEmpty || auth.isLoading)
             .accessibilityLabel(Text("Verify"))
             .accessibilityValue(auth.isLoading ? Text("In progress") : Text(verbatim: ""))
@@ -250,7 +250,7 @@ struct LoginView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(Color.filledGreen)
             .disabled(verificationToken.isEmpty || auth.isLoading)
             .accessibilityLabel(Text("Log In"))
             .accessibilityValue(auth.isLoading ? Text("In progress") : Text(verbatim: ""))

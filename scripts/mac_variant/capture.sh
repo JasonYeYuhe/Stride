@@ -63,6 +63,11 @@
 # STRIDE_MAC_SETTLE seconds (default 5), captures, and stops it with `kill <its pid>` — never by
 # name. `-inlineCard none` comes first on every launch (the app reads only the first): no capture
 # here wants Today's card, and none writes its free-cap state.
+# A variant stopped by pid leaves window-restoration state behind, and the next launch can come up
+# with no window (RELEASE-1.4.2.md, 2026-11-21: gate 10's `-tab 1` and `-paywall` launches). So every
+# launch passes `-ApplePersistenceIgnoreState YES`, and an instance that still has no window after
+# the settle is sent `reopen` by bundle id (only once it is checked to be this launch's one
+# instance) and looked at again: what gate 10's one.sh did by hand (RELEASE-1.5.0.md X4).
 #   --set paywall  every PaywallFixture (`-paywall -paywallFixture <name>`; the variant has no
 #                  products, so the fixtures are the paywall's evidence), in every --lang;
 #   --set review   the Weekly Review on last week and this week (`-demoPro -openReview last|this`,
@@ -356,12 +361,20 @@ if [[ -n "$SWEEP_DIR" ]]; then
     # launch_variant <args...>: `open` the Debug variant by path; sets `pid` to the NEW instance's.
     # Refuses when an instance already runs, or when the one found has a pid an earlier launch had.
     launch_variant() {
-        found="$(sweep_found)"
+        # An instance stopped a moment ago can still be listed by NSRunningApplication after its
+        # pid is gone (2026-12-02: the 29th launch of a sweep refused on the 28th's pid), so give
+        # it up to 5 s to leave the list before refusing.
+        local wait
+        for wait in $(seq 1 20); do
+            found="$(sweep_found)"
+            [[ "$(sweep_value "$found" instances)" == "0" ]] && break
+            sleep 0.25
+        done
         if [[ "$(sweep_value "$found" instances)" != "0" ]]; then
             echo "✗ an instance (pid $(sweep_value "$found" pid)) runs before this launch: stopping the sweep"
             exit 4
         fi
-        open "$DEBUG_APP" --args "$@"
+        open "$DEBUG_APP" --args -ApplePersistenceIgnoreState YES "$@"
         pid=""
         for _ in $(seq 1 40); do
             found="$(sweep_found)"
@@ -415,6 +428,18 @@ if [[ -n "$SWEEP_DIR" ]]; then
                 echo "✗ the instance changed under the capture (pid $(sweep_value "$found" pid), launched $pid): stopping"
                 stop_variant "$pid"
                 exit 4
+            fi
+            if ! grep -q '^window=' <<<"$found"; then
+                # Windowless (header): `reopen` this launch's instance, the one checked just above.
+                osascript -e "tell application id \"$VARIANT_ID\" to reopen" >/dev/null 2>&1 || true
+                sleep 2
+                found="$(sweep_found)"
+                if [[ "$(sweep_value "$found" pid)" != "$pid" ]]; then
+                    echo "✗ the instance changed after reopen (pid $(sweep_value "$found" pid), launched $pid): stopping"
+                    stop_variant "$pid"
+                    exit 4
+                fi
+                grep -q '^window=' <<<"$found" && echo "    (no window after the settle: reopened)"
             fi
             if [[ "$(sweep_value "$found" frontmost_pid)" != "$pid" ]] || ! grep -q '^window=' <<<"$found"; then
                 stop_variant "$pid"

@@ -100,6 +100,12 @@ Never `open -a Stride`. Not `open -b yyh.stride.habittracker.mactest` either: on
 variant has been built, LaunchServices knows two bundles with that id, and it may start the
 Release one, a production client ([Release](#release---release)).
 
+A variant stopped by pid (`kill <pid>`) can leave window-restoration state behind, and its next
+launch may come up with no window. Launch with `--args -ApplePersistenceIgnoreState YES …`, and if
+no window appears, `osascript -e 'tell application id "yyh.stride.habittracker.mactest" to reopen'`
+once you have checked that the one running instance is the Debug one you launched.
+`capture.sh --sweep` does both on every launch.
+
 **Right after the first launch, before any UI action and before any `-demo`:**
 
 ```bash

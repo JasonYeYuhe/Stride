@@ -164,6 +164,7 @@ struct StoreUnavailableView: View {
             } else {
                 Button("Try Again", action: retry)
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.filledGreen)
             }
             if failure != nil, advice != .tryAgain {
                 Link("Contact Support", destination: Self.supportURL)

@@ -257,9 +257,16 @@ final class HabitHistoryTests: XCTestCase {
         try await scrollHistoryToTop(in: window)
         if !sameMonth {
             // On the 1st, yesterday is in the month before; showing it writes and asks nothing.
+            // The month changes with an animation: on CI's runner a pick made while the new grid
+            // was still coming in was dropped (12-01, the first run on a 1st), so the pick waits
+            // for the page to settle and is made again if no question came.
             try await activate(identified: "history.previousMonth", in: window)
+            try await scrollHistoryToTop(in: window)
         }
         try await activate(identified: yesterdayCell, in: window)
+        if !sameMonth, !(try await alertAppears(titled: capQuestion, within: .seconds(8))) {
+            try await activate(identified: yesterdayCell, in: window)
+        }
         let atDay = try await alert(titled: capQuestion)
         if sameMonth {
             XCTAssertTrue(isSelected(todayCell, in: window), "today stays selected while it asks")
@@ -267,6 +274,9 @@ final class HabitHistoryTests: XCTestCase {
 
         // Discard Changes: the stored note is back, untouched, and the picked day follows.
         try await answer(atDay, appLocalized("Discard Changes"))
+        // The note field got its focus back as the alert went, and the page may have scrolled to
+        // it, the picked day's row out of the tree: back to the grid, as before the pick.
+        try await scrollHistoryToTop(in: window)
         try await waitUntil("the picked day is selected") { self.isSelected(yesterdayCell, in: window) }
         XCTAssertEqual(saves, 0, "nothing written for the draft")
         XCTAssertEqual(try stored(water).first { $0.value == 2 }?.note, long, "the stored note, whole")
@@ -755,6 +765,15 @@ final class HabitHistoryTests: XCTestCase {
     /// the editor, and the grid is a LazyVGrid, whose rows scrolled off leave the accessibility
     /// tree. A VoiceOver user scrolls up to pick a day the same way. The failure message carries
     /// the offsets it found, in case the cause is another.
+    ///
+    /// A scroll still under way is let end first (2026-11-27): answering an alert gives the note
+    /// field its focus back (UIKit restores the first responder as the alert goes), and the page
+    /// then scrolls the field above the keyboard over a few hundred ms — measured 213 → 261 pt
+    /// after Cancel, -70 → 452 pt after Discard Changes. A scroll to the top made before that
+    /// ended was undone and the month's rows left the tree again. Reproduced on a loaded Mac
+    /// (1 run in 20): "the picked day is selected" timed out with the picked day in the editor
+    /// and 2 day cells in the tree; CI's "no alert after the pick" is most likely the same race
+    /// one step earlier (the day activated as its row scrolled away).
     private func scrollHistoryToTop(in window: UIWindow) async throws {
         let sheet = try XCTUnwrap(host?.presentedViewController?.view, "History is presented")
         var scrollViews: [UIScrollView] = []
@@ -763,6 +782,13 @@ final class HabitHistoryTests: XCTestCase {
             view.subviews.forEach(collect)
         }
         collect(sheet)
+        var last: [CGFloat] = []
+        var stillPolls = 0
+        try await waitUntil("the page stops scrolling") {
+            let now = scrollViews.map(\.contentOffset.y)
+            if now == last { stillPolls += 1 } else { stillPolls = 0; last = now }
+            return stillPolls >= 6   // 300 ms without a change
+        }
         let offsets = scrollViews.map { "\($0.contentOffset.y)" }.joined(separator: ", ")
         for scroll in scrollViews {
             scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: -scroll.adjustedContentInset.top), animated: false)
@@ -793,6 +819,21 @@ final class HabitHistoryTests: XCTestCase {
         } else if let field = field as? UITextField {
             field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
             field.insertText(text)
+        }
+    }
+
+    /// Whether an alert with `title` is up within `limit`, without failing the test when not.
+    private func alertAppears(titled title: String, within limit: Duration) async throws -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while true {
+            // Checked once more after the last sleep: an alert up by the deadline counts.
+            var controller = window?.rootViewController?.presentedViewController
+            while let presented = controller {
+                if let alert = presented as? UIAlertController, alert.title == title { return true }
+                controller = presented.presentedViewController
+            }
+            guard ContinuousClock.now < deadline else { return false }
+            try await Task.sleep(for: .milliseconds(50))
         }
     }
 
@@ -865,9 +906,11 @@ final class HabitHistoryTests: XCTestCase {
         }
     }
 
-    /// Lets SwiftUI and UIKit run until `condition` holds, or fails after five seconds.
+    /// Lets SwiftUI and UIKit run until `condition` holds, or fails after 15 seconds. A pass
+    /// returns as soon as it holds; the limit is for CI's runner, where an alert or a month's
+    /// grid took longer than 5 s twice on 12-01 with the same code passing in the other run.
     private func waitUntil(_ what: String, _ condition: () throws -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(15)
         while !(try condition()) {
             guard ContinuousClock.now < deadline else {
                 XCTFail("timed out waiting: \(what)")
