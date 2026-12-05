@@ -643,6 +643,224 @@ final class WeeklyReviewRenderTests: XCTestCase {
         XCTAssertFalse(has(appLocalized("At risk this week"), in: window))
     }
 
+    // MARK: - 1.5.1 D5: the notes of the week
+
+    /// D5's account, opened Monday 06-01 at 09:00 on last week (05-25 … 05-31):
+    /// - Run, daily, done every day from 05-18; on Wednesday 05-27 two live records, the kept one
+    ///   (the newer stamp, `outranks`) noted "Kept note" over three lines, the losing one noted
+    ///   "Losing note"; and a note on 05-20, the week before, which last week does not list;
+    /// - Read, daily, done every day from 05-18, a note on Friday 05-29;
+    /// - Swim, daily, done every day from 05-18, no note.
+    @discardableResult
+    private func notedAccount() throws -> (run: Habit, read: Habit) {
+        let run = try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)).filter { $0 != Self.key(5, 27) && $0 != Self.key(5, 20) })
+        let old = Date(timeIntervalSince1970: 1_780_000_000)
+        let losing = HabitRecord(date: Self.key(5, 27), note: "Losing note")
+        losing.updatedAt = old
+        let kept = HabitRecord(date: Self.key(5, 27), note: "Kept note\nsecond line\nthird line")
+        kept.updatedAt = old.addingTimeInterval(60)
+        run.records += [losing, kept, HabitRecord(date: Self.key(5, 20), note: "The week before")]
+        let read = try habit("Read", checkedIn: Self.keys((5, 18), (5, 31)).filter { $0 != Self.key(5, 29) })
+        read.records.append(HabitRecord(date: Self.key(5, 29), note: "  Finished the book  "))
+        try habit("Swim", checkedIn: Self.keys((5, 18), (5, 31)))
+        try context.save()
+        return (run, read)
+    }
+
+    private func noteID(_ habit: Habit, _ month: Int, _ day: Int) -> String {
+        "review.note.\(habit.id.uuidString).\(HabitStats.dayNumber(ofKey: Self.key(month, day)))"
+    }
+
+    /// The day as the notes list writes it, in the picked language.
+    private func noteDay(_ month: Int, _ day: Int) -> String {
+        WeeklyReviewView.noteDay(Self.key(month, day), locale: appLocale)
+    }
+
+    /// Gate 2's "the review's notes are exactly the kept records' notes", with a losing note: one
+    /// row per habit's day, by day; the kept record's note first, then the losing one (D5: no note
+    /// a user wrote is hidden); trimmed; the week before's note not listed; VoiceOver hears the
+    /// day and the habit, then every note whole (the screen shows two lines of each).
+    func testTheNotesListTheKeptNoteFirstThenTheLosingOne() async throws {
+        let (run, read) = try notedAccount()
+        let window = try show(now: Self.local(6, 1, 9))
+        try await waitUntil("the notes") { self.element(self.noteID(run, 5, 27), in: window) != nil }
+        XCTAssertTrue(has(appLocalized("Notes"), in: window), "the heading")
+
+        let ids = elements(in: window) { _ in true }.compactMap(identifier(of:)).filter { $0.hasPrefix("review.note.") }
+        XCTAssertEqual(ids, [noteID(run, 5, 27), noteID(read, 5, 29)], "by day; nothing from the week before, nothing for Swim")
+
+        let runRow = try XCTUnwrap(element(noteID(run, 5, 27), in: window))
+        XCTAssertEqual(runRow.accessibilityLabel, "\(noteDay(5, 27)), ⭐ Run")
+        XCTAssertEqual(runRow.accessibilityValue, "Kept note\nsecond line\nthird line\nLosing note")
+        XCTAssertEqual(runRow.accessibilityHint, appLocalized("Opens History"))
+        XCTAssertTrue(runRow.accessibilityTraits.contains(.button))
+        let readRow = try XCTUnwrap(element(noteID(read, 5, 29), in: window))
+        XCTAssertEqual(readRow.accessibilityLabel, "\(noteDay(5, 29)), ⭐ Read")
+        XCTAssertEqual(readRow.accessibilityValue, "Finished the book", "trimmed")
+
+        // Paging back to the week before reads that week's notes (once per page).
+        try page("previous", in: window)
+        try await waitUntil("the week before's note") { self.element(self.noteID(run, 5, 20), in: window) != nil }
+        XCTAssertNil(element(noteID(run, 5, 27), in: window))
+    }
+
+    /// A week without a note has no "Notes" heading and no row.
+    func testNoNotesHeadingWhenTheWeekHasNone() async throws {
+        try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)))
+        let window = try show(now: Self.local(6, 1, 9))
+        try await expectLastWeek(in: window, rows: ["Run": 100])
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(has(appLocalized("Notes"), in: window))
+        XCTAssertTrue(elements(in: window) { _ in true }.compactMap(identifier(of:))
+            .filter { $0.hasPrefix("review.note.") }.isEmpty)
+    }
+
+    /// A note's tap replaces the review with History on that day, for that habit: the shell's
+    /// request becomes `.history`, its day the note's day as a LOCAL instant (History's contract:
+    /// that day's noon here). Reading and tapping the notes writes nothing (Data safety 5): the
+    /// same rows, every `updatedAt` unchanged, nothing pending.
+    func testANoteTapOpensHistoryOnThatDayAndWritesNothing() async throws {
+        let (run, _) = try notedAccount()
+        let shell = ShellState(launchArguments: [], now: Self.local(6, 1, 9))
+        shell.request = .weeklyReview(week: nil)
+        let before = try storeSnapshot()
+
+        let window = try show(now: Self.local(6, 1, 9), shell: shell)
+        try await waitUntil("Run's note") { self.element(self.noteID(run, 5, 27), in: window) != nil }
+        XCTAssertFalse(context.hasChanges, "the notes read leaves nothing pending")
+        XCTAssertEqual(try storeSnapshot(), before, "the notes read: row counts and every updatedAt unchanged")
+
+        let row = try XCTUnwrap(element(noteID(run, 5, 27), in: window))
+        XCTAssertTrue(row.accessibilityActivate(), "the tap")
+        let day = HabitHistoryView.noon(ofDay: HabitStats.dayNumber(ofKey: Self.key(5, 27)), in: .current)
+        XCTAssertEqual(shell.request, .history(habitID: run.id, day: day))
+        XCTAssertEqual(HabitHistoryView.dayNumber(ofInstant: day, in: .current), HabitStats.dayNumber(ofKey: Self.key(5, 27)),
+                       "History opens on Wednesday 05-27 in this zone")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(context.hasChanges, "nothing pending")
+        XCTAssertEqual(try storeSnapshot(), before, "row counts and every updatedAt unchanged")
+    }
+
+    /// D3's tie-break in the review's sections: two groups with the same `sortOrder` (made offline
+    /// on two devices, each `max + 1`) are drawn in `id` order, so every device agrees.
+    func testGroupsWithOneSortOrderAreDrawnInIDOrder() async throws {
+        let ids = [UUID(), UUID()].sorted { $0.uuidString < $1.uuidString }
+        let second = HabitGroup(name: "Second"), first = HabitGroup(name: "First")
+        second.id = ids[1]
+        first.id = ids[0]
+        second.sortOrder = 1
+        first.sortOrder = 1
+        context.insert(second)
+        context.insert(first)
+        try context.save()
+        try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)), group: second) { _ in }
+        try habit("Read", checkedIn: Self.keys((5, 18), (5, 31)), group: first) { _ in }
+        let window = try show(now: Self.local(6, 1, 9))
+        try await waitUntil("both sections") { self.has(appLocalized("\("Second"), \(100) percent"), in: window) }
+        let headers = labels(in: window).filter {
+            $0 == appLocalized("\("First"), \(100) percent") || $0 == appLocalized("\("Second"), \(100) percent")
+        }
+        XCTAssertEqual(headers, [appLocalized("\("First"), \(100) percent"), appLocalized("\("Second"), \(100) percent")])
+    }
+
+    // MARK: - 1.5.1 D6: share the week as an image
+
+    /// The share picture of last week for the noted account, with the review's own stats and notes.
+    private func shareContent(now: Date) throws -> WeeklyReviewShare.Content {
+        let (habits, _, stats) = try expected(now: now)
+        let today = WeeklyReviewMath.today(now: now, calendar: .current)
+        let week = WeeklyReviewMath.weekRange(containing: today, in: .current).previous
+        let fetched = try context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))
+        return WeeklyReviewShare.content(habits: habits, groups: [], stats: stats, week: week, today: today,
+                                         calendar: .current,
+                                         notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week),
+                                         locale: appLocale)
+    }
+
+    /// The picture is drawn once per week and setting: asking again for the same week, with notes
+    /// off or on, draws nothing; another week draws once more.
+    func testTheShareImageIsDrawnOncePerWeekAndSetting() throws {
+        try notedAccount()
+        let content = try shareContent(now: Self.local(6, 1, 9))
+        let renderer = WeeklyReviewShare.Renderer()
+        _ = renderer.image(for: content, includeNotes: false, locale: appLocale)
+        _ = renderer.image(for: content, includeNotes: false, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 1)
+        _ = renderer.image(for: content, includeNotes: true, locale: appLocale)
+        _ = renderer.image(for: content, includeNotes: false, locale: appLocale)
+        _ = renderer.image(for: content, includeNotes: true, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 2, "one per setting")
+        let thursday = try shareContent(now: Self.local(6, 11, 9))
+        XCTAssertNotEqual(thursday.week, content.week)
+        _ = renderer.image(for: thursday, includeNotes: false, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 3, "another week")
+    }
+
+    /// The share button opens the share sheet, which draws the picture with notes OFF (D6's
+    /// default), offers "Include notes" because the week has notes, and draws once; the review's
+    /// renderer is the sheet's. The card itself leaves every note out unless asked: with notes
+    /// off none of their words is in it, with notes on the kept note and the losing one are.
+    func testTheShareSheetLeavesNotesOutByDefault() async throws {
+        try notedAccount()
+        let content = try shareContent(now: Self.local(6, 1, 9))
+        XCTAssertEqual(content.notes.count, 2)
+        XCTAssertEqual(content.relation, .lastWeek)
+
+        // The review's toolbar button.
+        let review = try show(now: Self.local(6, 1, 9))
+        try await waitUntil("the share button") { self.has(appLocalized("Share Week"), in: review) }
+
+        // The sheet, as the button presents it, over a renderer of the test's.
+        let renderer = WeeklyReviewShare.Renderer()
+        let sheet = try host(WeeklyReviewShareSheet(content: content, renderer: renderer))
+        try await waitUntil("the first picture") { renderer.renderCount == 1 }
+        XCTAssertEqual(renderer.lastIncludeNotes, false, "notes off by default")
+        XCTAssertNotNil(element("review.share.includeNotes", in: sheet), "offered: the week has notes")
+        XCTAssertNotNil(element("review.share.preview", in: sheet))
+        try await waitUntil("the share link") { self.element("review.share.link", in: sheet) != nil }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(renderer.renderCount, 1, "one picture, not one per render")
+
+        let off = try host(WeeklyReviewShare.renderedView(content, includeNotes: false, locale: appLocale))
+        try await waitUntil("the card") { self.has(appLocalized("Last week"), in: off) }
+        XCTAssertFalse(labels(in: off).contains { $0.contains("Kept note") || $0.contains("Losing note") || $0.contains("Finished") },
+                       "no note in the picture by default: \(labels(in: off))")
+        XCTAssertFalse(has(appLocalized("Notes"), in: off))
+
+        let on = try host(WeeklyReviewShare.renderedView(content, includeNotes: true, locale: appLocale))
+        try await waitUntil("the card with notes") { self.has(appLocalized("Notes"), in: on) }
+        XCTAssertTrue(labels(in: on).contains { $0.contains("Kept note") })
+        XCTAssertTrue(labels(in: on).contains { $0.contains("Losing note") })
+    }
+
+    /// A week without notes offers no "Include notes": there is nothing to include.
+    func testNoIncludeNotesForAWeekWithout() async throws {
+        try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)))
+        let content = try shareContent(now: Self.local(6, 1, 9))
+        XCTAssertTrue(content.notes.isEmpty)
+        let renderer = WeeklyReviewShare.Renderer()
+        let sheet = try host(WeeklyReviewShareSheet(content: content, renderer: renderer))
+        try await waitUntil("the picture") { renderer.renderCount == 1 }
+        XCTAssertNil(element("review.share.includeNotes", in: sheet))
+    }
+
+    /// `view` in a window of its own (replacing the review's, as `show` does), with the tree built.
+    private func host(_ view: some View) throws -> UIWindow {
+        closeWindow()
+        if automation == nil {
+            automation = try XCTUnwrap(AccessibilityAutomation.enable(), "the accessibility runtime's automation switch")
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: AnyView(
+            view
+                .modelContainer(container)
+                .environment(\.locale, LanguageManager.shared.locale ?? .current)))
+        window.makeKeyAndVisible()
+        self.window = window
+        return window
+    }
+
     /// Every row's updatedAt by its identity, and the row counts: what Data safety 1 compares.
     private struct StoreSnapshot: Equatable {
         let counts: [Int]
