@@ -261,6 +261,77 @@ final class SyncReconcileTests: XCTestCase {
         XCTAssertTrue(groups.isEmpty)
     }
 
+    // MARK: - A pulled group tombstone ungroups its members (RELEASE-1.5.1.md D3, review R7)
+
+    /// Another device deleted "Health": its members — an archived one too — lose the dangling
+    /// `groupId` here, without a `touch()` (the server already holds them ungrouped), so nothing
+    /// becomes pending because of it. A member of another group keeps its group.
+    func testAPulledGroupTombstoneUngroupsItsMembersWithoutTouchingThem() throws {
+        let health = HabitGroup(name: "Health", sortOrder: 0)
+        let work = HabitGroup(name: "Work", sortOrder: 1)
+        context.insert(health)
+        context.insert(work)
+        let run = Habit(name: "Run"); run.groupId = health.id
+        let read = Habit(name: "Read"); read.groupId = work.id
+        let old = Habit(name: "Old"); old.groupId = health.id; old.isArchived = true
+        for habit in [run, read, old] { context.insert(habit) }
+        try context.save()
+        for habit in [run, read, old] { delivered(habit) }
+        delivered(health)
+        delivered(work)
+        try context.save()
+        let stamps = [run, read, old].map(\.updatedAt)
+
+        try SyncReconciler.apply(pull(deletedGroups: [health.id.uuidString.lowercased()]), to: context,
+                                 isFullPull: false)
+
+        XCTAssertNil(run.groupId, "the member is ungrouped")
+        XCTAssertNil(old.groupId, "an archived member too")
+        XCTAssertEqual(read.groupId, work.id, "another group's member keeps it")
+        XCTAssertEqual([run, read, old].map(\.updatedAt), stamps, "no touch: the server holds them ungrouped")
+        XCTAssertFalse(run.isPending)
+        XCTAssertFalse(old.isPending)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<HabitGroup>()).map(\.name), ["Work"])
+        XCTAssertFalse(context.hasChanges, "applied and saved")
+    }
+
+    /// A member edited here meanwhile stays pending with its own stamp, and goes up ungrouped.
+    func testAPendingMemberStaysPendingAndUngrouped() throws {
+        let health = HabitGroup(name: "Health")
+        context.insert(health)
+        let run = Habit(name: "Run"); run.groupId = health.id
+        context.insert(run)
+        try context.save()
+        delivered(run)
+        delivered(health)
+        run.name = "Run 5k"
+        run.touch()
+        try context.save()
+        let stamp = run.updatedAt
+        XCTAssertTrue(run.isPending)
+
+        try SyncReconciler.apply(pull(deletedGroups: [health.id.uuidString]), to: context, isFullPull: false)
+
+        XCTAssertNil(run.groupId)
+        XCTAssertEqual(run.updatedAt, stamp)
+        XCTAssertTrue(run.isPending, "its own edit still goes up")
+    }
+
+    /// A group restored from a backup is held `tombstoned`, not deleted: its members keep it.
+    func testARestoredGroupHeldTombstonedKeepsItsMembers() throws {
+        let health = HabitGroup(name: "Health")
+        health.restoredAt = Date()
+        context.insert(health)
+        let run = Habit(name: "Run"); run.groupId = health.id
+        context.insert(run)
+        try context.save()
+
+        try SyncReconciler.apply(pull(deletedGroups: [health.id.uuidString]), to: context, isFullPull: false)
+
+        XCTAssertEqual(try context.fetch(FetchDescriptor<HabitGroup>()).count, 1, "held, not deleted")
+        XCTAssertEqual(run.groupId, health.id)
+    }
+
     // MARK: - Crash backstop
 
     /// `Habit.id` has no uniqueness constraint, so two rows can share an id. The lookup was built

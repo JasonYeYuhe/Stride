@@ -14,8 +14,13 @@ struct SettingsView: View {
     @Query(sort: \Habit.sortOrder) private var allHabits: [Habit]
     @Query(sort: \HabitGroup.sortOrder) private var allGroups: [HabitGroup]
 
-    @State private var groupToRename: HabitGroup?
-    @State private var groupNameText = ""
+    /// Managing groups (RELEASE-1.5.1.md D3): the editor sheet (New, or Edit — rename and
+    /// recolour — from a row's tap, its menu or its action), and the group a Delete… waits on.
+    @State private var groupEditor: GroupEditorTarget?
+    @State private var groupToDelete: HabitGroup?
+    /// New Group bought from the paywall continues into the editor once the paywall is gone
+    /// (its `onDismiss`), as AddHabitView's New Group does (RELEASE-1.4.2.md D4).
+    @State private var continuesToNewGroup = false
 
     @State private var showingDeleteAlert = false
     @State private var habitToDelete: Habit?
@@ -316,6 +321,11 @@ struct SettingsView: View {
                     }
                 }
 
+                // The Monday review notification's own section (RELEASE-1.5.1.md D4, review R10):
+                // after Reminders, never inside it, whose rows below the Daily Reminder exist only
+                // while it is on.
+                ReviewNotificationRow()
+
                 // Active habits
                 Section("Active Habits (\(activeHabits.count))") {
                     if activeHabits.isEmpty {
@@ -407,36 +417,19 @@ struct SettingsView: View {
                     }
                 }
 
-                // Groups
-                if !allGroups.isEmpty {
+                // Groups (RELEASE-1.5.1.md D3): edit, recolour, reorder and delete are free; New
+                // Group is Pro (crown and paywall for a free or lapsed user). Shown once a group
+                // exists, as before, or for Pro, who can make the first one here; a free user with
+                // no groups sees Settings as in 1.5.0 (New Group stays in the habit editor).
+                if !allGroups.isEmpty || store.isPro {
                     Section("Groups") {
-                        ForEach(allGroups) { group in
-                            let memberCount = allHabits.filter { $0.groupId == group.id && !$0.isArchived }.count
-                            HStack {
-                                Circle().fill(group.color).frame(width: 10, height: 10)
-                                Text(group.name)
-                                Spacer()
-                                Text("\(memberCount)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture { beginRename(group) }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(group.name), \(memberCount) habits")
-                            .accessibilityAddTraits(.isButton)
-                            // An assistive-technology activation does not go through onTapGesture,
-                            // so the rename has to be offered as an explicit action too.
-                            .accessibilityAction { beginRename(group) }
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) {
-                                    deleteGroup(group)
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                                .tint(.red)
-                            }
+                        ForEach(sortedGroups) { group in
+                            groupRow(group)
                         }
+                        .onMove { indices, destination in
+                            moveGroups(from: indices, to: destination)
+                        }
+                        newGroupRow
                     }
                 }
 
@@ -654,9 +647,24 @@ struct SettingsView: View {
             .sheet(item: $habitToEdit) { habit in
                 AddHabitView(editingHabit: habit)
             }
-            .sheet(item: $paywallTrigger) { trigger in
-                ProPaywallView(trigger: trigger)
+            .sheet(item: $paywallTrigger, onDismiss: {
+                // New Group bought here: the editor follows the paywall's dismissal (D3).
+                guard continuesToNewGroup else { return }
+                continuesToNewGroup = false
+                groupEditor = .new
+            }) { trigger in
+                if trigger == .groups {
+                    ProPaywallView(trigger: trigger, onUnlock: { continuesToNewGroup = true })
+                } else {
+                    ProPaywallView(trigger: trigger)
+                }
             }
+            .sheet(item: $groupEditor) { target in
+                GroupEditorSheet(target: target)
+            }
+            .groupDeletionDialog($groupToDelete,
+                                 memberCount: { GroupEditing.activeMemberCount(of: $0, in: allHabits) },
+                                 onDelete: deleteGroup)
             #if os(iOS)
             .manageSubscriptionsSheet(isPresented: $showingManageSubscriptions)
             #endif
@@ -718,14 +726,6 @@ struct SettingsView: View {
             } message: {
                 Text("Unable to save changes. Please try again.")
             }
-            .alert("Rename Group", isPresented: Binding(
-                get: { groupToRename != nil },
-                set: { if !$0 { groupToRename = nil } }
-            )) {
-                TextField("Group name", text: $groupNameText)
-                Button("Save") { renameGroup() }
-                Button("Cancel", role: .cancel) { groupToRename = nil }
-            }
             .fileImporter(isPresented: $showingBackupImporter, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url):
@@ -785,6 +785,13 @@ struct SettingsView: View {
                 sync.refreshRecoveredEdits()
                 await refreshReminderSettings()
                 await store.refreshPurchasedProducts()
+            }
+            // The Daily Reminder changed elsewhere — Today's reminder offer, above all — while this
+            // view stays up: the Mac's Settings window beside the main one, the iPad's kept tab
+            // (RELEASE-1.5.1.md D8.6, Argon 7 of 1.5.0). Read again; reading never writes back.
+            .onReceive(NotificationCenter.default.publisher(for: .strideDailyReminderDidChange)
+                .receive(on: DispatchQueue.main)) { _ in
+                Task { await refreshReminderSettings() }
             }
     }
 
@@ -1239,33 +1246,102 @@ struct SettingsView: View {
         isDeletingAccount = false
     }
 
-    private func beginRename(_ group: HabitGroup) {
-        groupToRename = group
-        groupNameText = group.name
+    // MARK: - Groups (RELEASE-1.5.1.md D3)
+
+    /// In the order every surface shows them: sortOrder, then id.
+    private var sortedGroups: [HabitGroup] {
+        GroupEditing.sorted(allGroups)
     }
 
-    private func renameGroup() {
-        guard let group = groupToRename else { return }
-        let trimmed = groupNameText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            group.name = trimmed
-            group.touch()
-            do { try modelContext.save() } catch { showSaveError = true }
+    /// One group: its colour, name and active members. A tap (or VoiceOver's activation) opens
+    /// the editor; the context menu (the Mac's right-click) and the accessibility actions offer
+    /// Edit… and Delete…; a trailing swipe deletes, asked first. Free, Pro or lapsed alike.
+    private func groupRow(_ group: HabitGroup) -> some View {
+        let memberCount = GroupEditing.activeMemberCount(of: group, in: allHabits)
+        return HStack {
+            Circle().fill(group.color).frame(width: 10, height: 10)
+            Text(group.name)
+            Spacer()
+            Text("\(memberCount)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        groupToRename = nil
+        .contentShape(Rectangle())
+        .onTapGesture { groupEditor = .edit(group) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(group.name), \(memberCount) habits")
+        .accessibilityAddTraits(.isButton)
+        // An assistive-technology activation does not go through onTapGesture, so the edit has
+        // to be offered as an explicit action too.
+        .accessibilityAction { groupEditor = .edit(group) }
+        .accessibilityActions {
+            Button("Edit…") { groupEditor = .edit(group) }
+            Button("Delete…") { groupToDelete = group }
+        }
+        .contextMenu {
+            Button {
+                groupEditor = .edit(group)
+            } label: {
+                Label("Edit…", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                groupToDelete = group
+            } label: {
+                Label("Delete…", systemImage: "trash")
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            // No destructive role: that role removes the row at once, before the confirmation
+            // has been answered. Red, as the other delete swipes here.
+            Button {
+                groupToDelete = group
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .tint(.red)
+        }
     }
 
-    private func deleteGroup(_ group: HabitGroup) {
-        // Detach member habits (they become ungrouped) before removing the group.
-        for habit in allHabits where habit.groupId == group.id {
-            habit.groupId = nil
-            habit.touch()
+    /// New Group: the editor for Pro; the crown and the paywall `.groups` otherwise, continuing
+    /// into the editor after a purchase.
+    private var newGroupRow: some View {
+        Button {
+            switch GroupEditing.newGroupStep(isPro: store.isPro) {
+            case .editor:
+                groupEditor = .new
+            case .paywall(let trigger):
+                continuesToNewGroup = false
+                paywallTrigger = trigger
+            }
+        } label: {
+            HStack {
+                Label("New Group", systemImage: "folder.badge.plus")
+                    .foregroundStyle(.green)
+                if !store.isPro {
+                    Spacer()
+                    Image(systemName: "crown.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                        .accessibilityHidden(true)
+                }
+            }
         }
-        let id = group.id.uuidString
-        modelContext.delete(group)
+    }
+
+    /// One row written per move, at the midpoint of its new neighbours (`GroupEditing.move`).
+    private func moveGroups(from source: IndexSet, to destination: Int) {
         do {
-            try modelContext.save()
-            sync.trackDeletedGroup(id)
+            try GroupEditing.move(sortedGroups, from: source, to: destination, in: modelContext)
+        } catch {
+            showSaveError = true
+        }
+    }
+
+    /// Deletes the group the confirmation named: every member ungrouped and touched, the group
+    /// deleted, saved, then the tombstone queued (`GroupEditing.delete`, 1.5.0's rule unchanged).
+    private func deleteGroup(_ group: HabitGroup) {
+        do {
+            try GroupEditing.delete(group, in: modelContext) { sync.trackDeletedGroup($0) }
         } catch {
             showSaveError = true
         }

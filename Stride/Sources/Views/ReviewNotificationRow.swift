@@ -1,0 +1,177 @@
+import SwiftUI
+import SwiftData
+
+/// Settings' "Weekly Review" section (RELEASE-1.5.1.md D4, review R10): the opt-in Monday
+/// notification, in a section of its own after Reminders — not inside Reminders, whose rows below
+/// the Daily Reminder exist only while it is on and whose one footer is taken.
+///
+/// Self-contained, so SettingsView places it with one line (`ReviewNotificationRow()`) and owns
+/// nothing of it:
+/// - **Pro:** a switch, "Weekly Review on Mondays", and the footer "Mondays at 9:00. Opens last
+///   week's review." Independent of the Daily Reminder.
+/// - **Free or lapsed:** the same words with the crown; a tap opens the paywall `.weeklyReview`,
+///   and a purchase there (or an entitlement the paywall finds) continues into turning it on.
+///   A lapsed user's stored "on" is kept; the request is gone until a renewal (the service's rule).
+/// - **Turning it on** asks for permission (`NotificationService.turnOnReviewNotification`): the
+///   system prompt only on that tap. Denied, the switch bounces off and the footer says
+///   notifications are off, as the Daily Reminder's does (`handleReminderToggle`).
+/// - **Read back each time Settings is shown** (`refresh`), as `refreshReminderSettings`: Settings
+///   is kept alive in the shell, and a change made in another window must reach this one.
+struct ReviewNotificationRow: View {
+    @Environment(\.modelContext) private var modelContext
+    /// False while the shell keeps Settings alive but hidden (`refresh` waits for it).
+    @Environment(\.shellTabIsActive) private var isActive
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var store = StoreService.shared
+
+    /// A copy of the service's switch (it is not observable), read back by `refresh`.
+    @State private var isOn = NotificationService.shared.isReviewNotificationOn
+    /// The switch is on, or was just refused, while notifications are denied: the footer says so.
+    @State private var notificationDenied = false
+    @State private var showingPaywall = false
+    /// The paywall unlocked Pro (or found it): turn the switch on once it is gone.
+    @State private var continuesToTurnOn = false
+
+    init() {}
+
+    var body: some View {
+        Section {
+            if store.isPro {
+                Toggle(isOn: $isOn) {
+                    title
+                }
+                .tint(.green)
+            } else {
+                lockedRow
+            }
+        } header: {
+            Text("Weekly Review")
+        } footer: {
+            footer
+        }
+        // On the Section, not the Toggle: the purchase's continuation sets `isOn` while the switch
+        // may not be drawn yet (the row turns from locked to the switch with the entitlement).
+        .onChange(of: isOn) { _, newValue in
+            // Only the user's change: `refresh` copies the service's value in, and that is no
+            // reason to ask for permission or to write it back.
+            guard newValue != NotificationService.shared.isReviewNotificationOn else { return }
+            toggle(newValue)
+        }
+        .sheet(isPresented: $showingPaywall, onDismiss: {
+            guard continuesToTurnOn else { return }
+            continuesToTurnOn = false
+            // After the paywall is gone, so the permission prompt (if iOS never asked) comes over
+            // Settings, where the user asked for it. Only for Pro: a paywall closed any other way
+            // sets nothing.
+            if store.isPro, !isOn { isOn = true }
+        }) {
+            // Continue dismisses the paywall, then calls this; the switch follows the dismissal.
+            ProPaywallView(trigger: .weeklyReview,
+                           onUnlock: { continuesToTurnOn = true },
+                           onEntitled: { continuesToTurnOn = true })
+        }
+        .task(id: isActive) {
+            guard isActive else { return }
+            await refresh()
+        }
+    }
+
+    private var title: some View {
+        Label {
+            Text("Weekly Review on Mondays")
+        } icon: {
+            Image(systemName: "calendar.badge.clock")
+        }
+    }
+
+    /// Free or lapsed: the row with the crown, a button to the paywall. At accessibility sizes the
+    /// crown goes above the words, which then get the row's width (the Upgrade row's rule, gate 8).
+    private var lockedRow: some View {
+        let crown = Image(systemName: "crown.fill")
+            .foregroundStyle(.yellow)
+            .accessibilityHidden(true)
+        return Button {
+            showingPaywall = true
+        } label: {
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        crown
+                        title
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: 12) {
+                        title
+                        Spacer(minLength: 0)
+                        crown
+                    }
+                }
+            }
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // VoiceOver: the row's words, and that it is Stride Pro's — the crown says it to the eye.
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Weekly Review on Mondays"))
+        .accessibilityValue(Text("Stride Pro"))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        // Under the switch only: a locked row has nothing that notifications being off would stop.
+        if notificationDenied, store.isPro {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+                    .accessibilityHidden(true)
+                Text("Notifications are disabled. Go to Settings → Stride to enable.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Text("Mondays at 9:00. Opens last week's review.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: - Actions
+
+    private func toggle(_ on: Bool) {
+        let container = modelContext.container
+        Task {
+            let service = NotificationService.shared
+            guard on else {
+                await service.turnOffReviewNotification(modelContainer: container)
+                notificationDenied = false
+                return
+            }
+            if await service.turnOnReviewNotification(modelContainer: container) == .allowed {
+                notificationDenied = false
+            } else {
+                // Bounces off; the service stored nothing. The footer says why, and VoiceOver
+                // hears it, since a switch flipping back says nothing by itself.
+                notificationDenied = true
+                isOn = false
+                AccessibilityNotification.Announcement(
+                    appLocalized("Notifications are disabled. Go to Settings → Stride to enable.")
+                ).post()
+            }
+        }
+    }
+
+    /// The switch and the warning, read again each time Settings is shown. Assigned only on a
+    /// change, and the switch's `onChange` writes back only what the service does not hold, so
+    /// reading never changes anything.
+    private func refresh() async {
+        let service = NotificationService.shared
+        if isOn != service.isReviewNotificationOn { isOn = service.isReviewNotificationOn }
+        let status = await service.checkPermission()
+        // Both ways: notifications allowed again clear the warning.
+        notificationDenied = status == .denied && isOn
+    }
+}

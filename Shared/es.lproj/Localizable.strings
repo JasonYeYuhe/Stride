@@ -692,3 +692,26 @@
 "Not now" = "Ahora no";
 "Get a reminder each evening" = "Recibe un recordatorio cada tarde";
 "Turn on" = "Activar";
+
+/* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */
+"All" = "Todos";
+"Overview" = "Visión general";
+"vs the 30 days before" = "frente a los 30 días anteriores";
+"vs 30 days ago" = "frente a hace 30 días";
+"Strength %lld, 30-day rate %lld%%" = "Fuerza %lld, tasa 30 días %lld%%";
+"Strength %lld, no 30-day rate yet" = "Fuerza %lld, aún sin tasa de 30 días";
+"Shows this habit's statistics" = "Muestra las estadísticas de este hábito";
+"Nothing to count yet: the Overview starts with the first day a habit is due" = "Aún no hay nada que contar: la visión general empieza con el primer día en que toca un hábito";
+"Edit Group" = "Editar grupo";
+"Edit…" = "Editar…";
+"Delete…" = "Eliminar…";
+"%@, %lld of %lld done" = "%1$@, %2$lld de %3$lld hechos";
+"See how last week went." = "Mira cómo te fue la semana pasada.";
+"Weekly Review on Mondays" = "Resumen semanal los lunes";
+"Mondays at 9:00. Opens last week's review." = "Los lunes a las 9:00. Abre el resumen de la semana pasada.";
+"Notes" = "Notas";
+"Share Week" = "Compartir semana";
+"Include notes" = "Incluir notas";
+"Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride no pudo verificar esta compra en tu dispositivo. Si se te cobró, haz clic en Restaurar compras; restaurar nunca vuelve a cobrarte.";
+"Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "Es posible que tu dispositivo se haya quedado sin espacio. Libera espacio y haz clic en Reintentar. (Error %@ %lld)";
+"Delete “%@”?" = "¿Eliminar «%@»?";

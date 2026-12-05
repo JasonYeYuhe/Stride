@@ -18,9 +18,14 @@ enum NotificationRoute: Equatable, Sendable {
     case checkIn(habitID: UUID, day: Date?)
     /// Snooze 1 Hour. `day` as above: a snooze of a snooze copies it forward.
     case snooze(habitID: UUID, day: Date?)
-    /// Not one of ours, or not something to write: the default tap (it only opens the app), a
-    /// dismiss, the evening and morning reminders, a 1.3.x request with no userInfo, an unknown
-    /// category, a missing, malformed or non-canonical habit id.
+    /// The default tap on the Monday review notification (RELEASE-1.5.1.md D4): open the review of
+    /// the week before the delivery day's week (`NotificationRouter.reviewedWeek(delivered:calendar:)`).
+    /// `delivered` is `response.notification.date`, never the time of the tap, so last Monday's
+    /// banner tapped a week late still opens the week it announced (review R9). Writes nothing.
+    case weeklyReview(delivered: Date)
+    /// Not one of ours, or not something to write: the default tap on a habit reminder (it only
+    /// opens the app), a dismiss, the evening and morning reminders, a 1.3.x request with no
+    /// userInfo, an unknown category, a missing, malformed or non-canonical habit id.
     case none
 }
 
@@ -32,7 +37,9 @@ enum NotificationRoute: Equatable, Sendable {
 /// of the three action identifiers below routes to `.none`, which is exactly what the default tap
 /// (`UNNotificationDefaultActionIdentifier`) and a dismiss (`UNNotificationDismissActionIdentifier`)
 /// must do. StrideTests imports the framework and feeds the real constants through, so a change
-/// in their values cannot turn them into a check-in.
+/// in their values cannot turn them into a check-in. The one exception (1.5.1, D4) is the review
+/// category, whose default tap opens the review: that identifier is spelled out
+/// (`defaultTapAction`) and pinned to the framework's constant by the tests.
 enum NotificationRouter {
     // MARK: Categories — one per habit kind at scheduling time (the button title differs)
 
@@ -40,6 +47,9 @@ enum NotificationRouter {
     static let binaryCategory = "stride.habit.binary"
     /// A count habit's reminder: Add 1, Snooze 1 Hour.
     static let countCategory = "stride.habit.count"
+    /// The Monday review notification (`ReminderPlan.reviewIdentifier`, RELEASE-1.5.1.md D4): no
+    /// action buttons; only its default tap routes, to `.weeklyReview`.
+    static let reviewCategory = "stride.review"
 
     // MARK: Actions
 
@@ -49,6 +59,10 @@ enum NotificationRouter {
     static let addOneAction = "stride.habit.action.addOne"
     /// "Snooze 1 Hour" (both categories).
     static let snoozeAction = "stride.habit.action.snooze"
+    /// The system's default tap (`UNNotificationDefaultActionIdentifier`), spelled out because this
+    /// file does not import UserNotifications; NotificationRouterTests pins it to the constant.
+    /// Only the review category acts on it: on a habit reminder it still only opens the app.
+    static let defaultTapAction = "com.apple.UNNotificationDefaultActionIdentifier"
 
     /// The keys of a habit reminder's `userInfo`.
     enum UserInfoKey {
@@ -61,9 +75,17 @@ enum NotificationRouter {
         static let day = "day"
     }
 
+    /// - Parameter delivered: `response.notification.date`. Only the review's route reads it; nil
+    ///   (a caller that has none) routes the review's tap to `.none`, never to a week guessed
+    ///   from the clock.
     static func route(actionIdentifier: String, categoryIdentifier: String,
-                      userInfo: [AnyHashable: Any]) -> NotificationRoute {
-        // Only our two categories. The evening and morning reminders have none (""); a category
+                      userInfo: [AnyHashable: Any], delivered: Date? = nil) -> NotificationRoute {
+        // The review: its default tap only. Its userInfo carries nothing (D4), so none is read.
+        if categoryIdentifier == reviewCategory {
+            guard actionIdentifier == defaultTapAction, let delivered else { return .none }
+            return .weeklyReview(delivered: delivered)
+        }
+        // Otherwise only our two habit categories. The evening and morning reminders have none (""); a category
         // a later build adds is not this build's to act on.
         guard categoryIdentifier == binaryCategory || categoryIdentifier == countCategory,
               let habitID = habitID(from: userInfo)
@@ -104,5 +126,23 @@ enum NotificationRouter {
     /// check-in goes to the delivered day or today, never to the stray key.
     static func day(from userInfo: [AnyHashable: Any]) -> Date? {
         (userInfo[UserInfoKey.day] as? String).flatMap(DataBackup.dayKey)
+    }
+
+    // MARK: The review's week (RELEASE-1.5.1.md D4)
+
+    /// The Monday day-key of the week the review notification delivered at `delivered` announces:
+    /// the week before the delivery day's Monday week, the delivery day being its local date in
+    /// `calendar` (the user's). Monday 09:00 opens the week that ended the night before; a banner
+    /// delivered on any other day (after a zone change, say) opens the last whole week before that
+    /// day's week.
+    ///
+    /// Keyed with `HabitCalendar.dayKey(forInstant:)` (`WeeklyReviewMath.today(now:calendar:)`),
+    /// never `dayKey(for:)` or `WeeklyReviewMath.weekRange(containing:in:)`, which keep an exact UTC
+    /// midnight as a day-key: Sunday 16:00 PST is 00:00Z of Monday, and would open the week it falls
+    /// in instead of the one before (WeeklyReviewMath.swift, `openingWeek`'s note). The result is a
+    /// day-key (a `WeekRange.monday`), what `ShellRequest.weeklyReview(week:)` takes.
+    static func reviewedWeek(delivered: Date, calendar: Calendar) -> Date {
+        let day = HabitStats.dayNumber(ofKey: WeeklyReviewMath.today(now: delivered, calendar: calendar))
+        return WeeklyReviewMath.WeekRange(containingDay: day).previous.monday
     }
 }

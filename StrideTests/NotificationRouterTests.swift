@@ -151,4 +151,120 @@ final class NotificationRouterTests: XCTestCase {
         }
         XCTAssertEqual(ReminderDay.string(for: key(2026, 7, 13)), "2026-07-13")
     }
+
+    // MARK: - The Monday review (RELEASE-1.5.1.md D4)
+
+    private static func calendar(_ zone: String) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: zone)!
+        return c
+    }
+
+    private let tokyo = calendar("Asia/Tokyo")
+    private let losAngeles = calendar("America/Los_Angeles")
+
+    /// A local wall-clock instant.
+    private func at(_ calendar: Calendar, _ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private let delivered = Date(timeIntervalSince1970: 1_780_000_000)
+
+    func testTheReviewIdentifiersArePinned() {
+        XCTAssertEqual(NotificationRouter.reviewCategory, "stride.review")
+        XCTAssertEqual(NotificationRouter.defaultTapAction, UNNotificationDefaultActionIdentifier)
+    }
+
+    /// Only the default tap on the review category opens the review, carrying the delivery date;
+    /// a dismiss, any of our habit actions, or an unknown action do nothing. Its userInfo is not
+    /// read (it carries nothing). With no delivery date there is no route: no week is guessed.
+    func testOnlyTheReviewsDefaultTapRoutesToTheReview() {
+        let review = NotificationRouter.reviewCategory
+        for userInfo in [[:], info] as [[AnyHashable: Any]] {
+            XCTAssertEqual(NotificationRouter.route(actionIdentifier: UNNotificationDefaultActionIdentifier,
+                                                    categoryIdentifier: review, userInfo: userInfo, delivered: delivered),
+                           .weeklyReview(delivered: delivered))
+        }
+        for action in [UNNotificationDismissActionIdentifier, markDone, addOne, snooze, "", "stride.review.open"] {
+            XCTAssertEqual(NotificationRouter.route(actionIdentifier: action, categoryIdentifier: review,
+                                                    userInfo: info, delivered: delivered), .none, action)
+        }
+        XCTAssertEqual(route(UNNotificationDefaultActionIdentifier, review), .none, "no delivery date")
+        // The habit categories are unchanged by a delivery date: their default tap still only opens the app.
+        for category in [binary, count, "", "STRIDE.REVIEW", "stride.review.weekly"] {
+            XCTAssertEqual(NotificationRouter.route(actionIdentifier: UNNotificationDefaultActionIdentifier,
+                                                    categoryIdentifier: category, userInfo: info, delivered: delivered),
+                           .none, category)
+        }
+        XCTAssertEqual(NotificationRouter.route(actionIdentifier: markDone, categoryIdentifier: binary,
+                                                userInfo: info, delivered: delivered),
+                       .checkIn(habitID: habitID, day: nil))
+    }
+
+    /// Monday 09:00 opens the week that ended the night before, in Tokyo and in Los Angeles, as a
+    /// day-key Monday. 2026-06-08 is a Monday; the week before starts 2026-06-01.
+    func testAMondayDeliveryOpensTheWeekBefore() {
+        for calendar in [tokyo, losAngeles, Self.calendar("UTC"), Self.calendar("Pacific/Apia")] {
+            let monday = at(calendar, 2026, 6, 8, 9)
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: monday, calendar: calendar), key(2026, 6, 1),
+                           calendar.timeZone.identifier)
+            // Any minute of the Monday, midnight included.
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: at(calendar, 2026, 6, 8, 0), calendar: calendar),
+                           key(2026, 6, 1), calendar.timeZone.identifier)
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: at(calendar, 2026, 6, 8, 23, 59), calendar: calendar),
+                           key(2026, 6, 1), calendar.timeZone.identifier)
+        }
+        // The same instant is Monday 09:00 in Tokyo and Sunday 17:00 in Los Angeles: each opens the
+        // week before its own local day's week.
+        let instant = at(tokyo, 2026, 6, 8, 9)
+        XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: instant, calendar: tokyo), key(2026, 6, 1))
+        XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: instant, calendar: losAngeles), key(2026, 5, 25))
+    }
+
+    /// A Sunday delivery (after a zone change, say) opens the last whole week before Sunday's week.
+    /// Sunday 17:00 PDT is exactly 00:00Z of Monday: keyed as a day-key it would read as Monday and
+    /// open the week ending that Sunday instead.
+    func testASundayDeliveryOpensTheWeekBeforeItsOwnWeek() {
+        for calendar in [tokyo, losAngeles] {
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: at(calendar, 2026, 6, 7, 9), calendar: calendar),
+                           key(2026, 5, 25), calendar.timeZone.identifier)
+        }
+        // 2026-06-07 17:00 PDT = 2026-06-08 00:00:00Z, an exact UTC midnight.
+        let trap = at(losAngeles, 2026, 6, 7, 17)
+        XCTAssertEqual(trap, key(2026, 6, 8), "the instant is Monday's day-key")
+        XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: trap, calendar: losAngeles), key(2026, 5, 25),
+                       "still Sunday in Los Angeles")
+    }
+
+    /// The week comes from the delivery date the route carries, never from the tap: last Monday's
+    /// banner tapped a week later (or a month later) still opens the week it announced.
+    func testABannerTappedAWeekLateOpensTheWeekItAnnounced() {
+        for calendar in [tokyo, losAngeles] {
+            let lastMonday = at(calendar, 2026, 6, 8, 9)
+            let route = NotificationRouter.route(actionIdentifier: UNNotificationDefaultActionIdentifier,
+                                                 categoryIdentifier: NotificationRouter.reviewCategory,
+                                                 userInfo: [:], delivered: lastMonday)
+            guard case .weeklyReview(let carried) = route else { return XCTFail("\(route)") }
+            XCTAssertEqual(carried, lastMonday)
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: carried, calendar: calendar), key(2026, 6, 1),
+                           calendar.timeZone.identifier)
+            // The next Monday's banner announces the next week.
+            XCTAssertEqual(NotificationRouter.reviewedWeek(delivered: at(calendar, 2026, 6, 15, 9), calendar: calendar),
+                           key(2026, 6, 8))
+        }
+    }
+
+    /// The result is always a day-key Monday (a `WeekRange.monday`), across a DST change and a
+    /// year boundary.
+    func testTheWeekIsAlwaysADayKeyMonday() {
+        let mondays = [(2026, 3, 9), (2026, 11, 2), (2027, 1, 4), (2026, 12, 28)]
+        for calendar in [tokyo, losAngeles] {
+            for (y, m, d) in mondays {
+                let week = NotificationRouter.reviewedWeek(delivered: at(calendar, y, m, d, 9), calendar: calendar)
+                XCTAssertTrue(HabitCalendar.isDayKey(week))
+                XCTAssertEqual(HabitCalendar.utc.component(.weekday, from: week), 2, "\(y)-\(m)-\(d)")
+                XCTAssertEqual(HabitCalendar.utc.date(byAdding: .day, value: 7, to: week), key(y, m, d))
+            }
+        }
+    }
 }

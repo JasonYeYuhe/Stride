@@ -27,12 +27,13 @@ struct AddHabitView: View {
     @State private var timesPerWeek = 3
     @State private var activeDays: Set<Int> = Set(0...6)   // 0=Sun … 6=Sat
     @State private var selectedGroupId: UUID?
+    /// New Group's sheet (RELEASE-1.5.1.md D3; 1.5.0 asked for a name in an alert and gave the
+    /// group the habit's colour).
     @State private var showingNewGroup = false
-    @State private var newGroupName = ""
     @State private var showingPaywall = false
-    /// Continue after buying from New Group (RELEASE-1.4.2.md D4, `onUnlock`): the New Group alert
-    /// opens once the paywall sheet is gone — from its `onDismiss`, because SwiftUI on iOS drops an
-    /// alert raised while a sheet is dismissing (G2-2).
+    /// Continue after buying from New Group (RELEASE-1.4.2.md D4, `onUnlock`): the New Group sheet
+    /// opens once the paywall sheet is gone — from its `onDismiss`, because SwiftUI on iOS drops a
+    /// presentation raised while a sheet is dismissing (G2-2).
     @State private var continuesToNewGroup = false
     /// Notifications are off for Stride, so a reminder switched on here would never fire.
     @State private var notificationsDenied = false
@@ -159,33 +160,12 @@ struct AddHabitView: View {
                 }
 
                 Section("Color") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 12) {
-                        ForEach(HabitColor.all) { color in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.15)) {
-                                    selectedColor = color
-                                }
-                            } label: {
-                                Circle()
-                                    .fill(color.color)
-                                    .frame(width: 32, height: 32)
-                                    .overlay(
-                                        Circle()
-                                            .stroke(Color.white, lineWidth: selectedColor.hex == color.hex ? 3 : 0)
-                                            .shadow(radius: 2)
-                                    )
-                                    .scaleEffect(selectedColor.hex == color.hex ? 1.15 : 1.0)
-                                    // Height only: eight flexible columns leave ~33pt each on a phone,
-                                    // so a 44pt minWidth would overflow the row.
-                                    .frame(minHeight: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(appLocalized(String.LocalizationValue(color.name)))
-                            .accessibilityAddTraits(selectedColor.hex == color.hex ? [.isButton, .isSelected] : .isButton)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    // The grid the group editor uses too (GroupEditorSheet.swift, D3).
+                    ColorSwatchGrid(selectedHex: Binding(
+                        get: { selectedColor.hex },
+                        set: { hex in
+                            if let match = HabitColor.all.first(where: { $0.hex == hex }) { selectedColor = match }
+                        }))
                 }
 
                 Section {
@@ -291,7 +271,10 @@ struct AddHabitView: View {
                     schedule = habit.schedule
                     timesPerWeek = max(1, habit.timesPerWeek)
                     activeDays = Self.daySet(from: habit.activeDaysMask)
-                    selectedGroupId = habit.groupId
+                    // A group deleted on another device may have left its id behind; the
+                    // picker has no tag for it, and saving would write it straight back
+                    // (RELEASE-1.5.1.md D3, review R7). It opens, and saves, as None.
+                    selectedGroupId = GroupEditing.liveGroupID(habit.groupId, in: groups)
                     if let match = HabitColor.all.first(where: { $0.hex == habit.colorHex }) {
                         selectedColor = match
                     }
@@ -315,43 +298,19 @@ struct AddHabitView: View {
         } message: {
             Text("Unable to save your habit. Please try again.")
         }
-        .alert("New Group", isPresented: $showingNewGroup) {
-            TextField("Group name", text: $newGroupName)
-            Button("Create") { createGroup() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Organize related habits together.")
+        // New Group (D3): a name and a colour. The sheet saves the group itself
+        // (`GroupEditing.create`: a failed save takes only it back out and says so); the habit
+        // picks it once saved.
+        .sheet(isPresented: $showingNewGroup) {
+            GroupEditorSheet(target: .new) { group in selectedGroupId = group.id }
         }
         .sheet(isPresented: $showingPaywall, onDismiss: {
             guard continuesToNewGroup else { return }
             continuesToNewGroup = false
-            newGroupName = ""
             showingNewGroup = true
         }) {
-            // Continue dismisses the paywall, then calls this: the alert follows the dismissal.
+            // Continue dismisses the paywall, then calls this: the sheet follows the dismissal.
             ProPaywallView(trigger: .groups, onUnlock: { continuesToNewGroup = true })
-        }
-    }
-
-    /// A failed save takes the new group back out — only it: `rollback()` would also throw away
-    /// whatever else mainContext holds unsaved — and says so, instead of a `try?` that left it
-    /// pending for mainContext's next autosave and picked for a habit that was then never saved
-    /// with it (RELEASE-1.4.1.md, 2026-10-15 consequences).
-    private func createGroup() {
-        let trimmed = newGroupName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let maxOrder = (groups.map(\.sortOrder).max() ?? -1) + 1
-        let group = HabitGroup(name: trimmed, colorHex: selectedColor.hex, sortOrder: maxOrder)
-        modelContext.insert(group)
-        do {
-            try modelContext.save()
-            selectedGroupId = group.id
-        } catch {
-            modelContext.delete(group)
-            showSaveError = true
-            #if DEBUG
-            print("Failed to save new group: \(error)")
-            #endif
         }
     }
 
@@ -514,15 +473,16 @@ struct AddHabitView: View {
         Section {
             Picker("Group", selection: $selectedGroupId) {
                 Text("None").tag(UUID?.none)
-                ForEach(groups) { group in
+                // In the order every surface shows groups: sortOrder, then id (D3).
+                ForEach(GroupEditing.sorted(groups)) { group in
                     Text(group.name).tag(Optional(group.id))
                 }
             }
             Button {
-                if store.isPro {
-                    newGroupName = ""
+                switch GroupEditing.newGroupStep(isPro: store.isPro) {
+                case .editor:
                     showingNewGroup = true
-                } else {
+                case .paywall:
                     continuesToNewGroup = false
                     showingPaywall = true
                 }

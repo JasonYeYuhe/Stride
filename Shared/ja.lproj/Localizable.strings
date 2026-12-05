@@ -692,3 +692,26 @@
 "Not now" = "今はしない";
 "Get a reminder each evening" = "毎晩リマインダーを受け取る";
 "Turn on" = "オンにする";
+
+/* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */
+"All" = "すべて";
+"Overview" = "概要";
+"vs the 30 days before" = "前の30日間と比べて";
+"vs 30 days ago" = "30日前と比べて";
+"Strength %lld, 30-day rate %lld%%" = "定着度 %lld、30日達成率 %lld%%";
+"Strength %lld, no 30-day rate yet" = "定着度 %lld、30日達成率はまだありません";
+"Shows this habit's statistics" = "この習慣の統計を表示します";
+"Nothing to count yet: the Overview starts with the first day a habit is due" = "まだ集計できる日がありません。習慣の最初の予定日から概要が始まります";
+"Edit Group" = "グループを編集";
+"Edit…" = "編集…";
+"Delete…" = "削除…";
+"%@, %lld of %lld done" = "%1$@、%3$lld件中%2$lld件完了";
+"See how last week went." = "先週の振り返りを見てみましょう。";
+"Weekly Review on Mondays" = "毎週月曜に週間レビュー";
+"Mondays at 9:00. Opens last week's review." = "毎週月曜 9:00。先週のレビューを開きます。";
+"Notes" = "メモ";
+"Share Week" = "週をシェア";
+"Include notes" = "メモを含める";
+"Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride はこのデバイスで購入を確認できませんでした。料金が請求されている場合は「購入を復元」をクリックしてください。復元で再度請求されることはありません。";
+"Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "デバイスのストレージが不足している可能性があります。空き容量を増やしてから「再試行」をクリックしてください。（エラー %@ %lld）";
+"Delete “%@”?" = "「%@」を削除しますか？";
