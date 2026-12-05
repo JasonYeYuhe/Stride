@@ -1,0 +1,23 @@
+{
+  "See how last week went.": {
+    "es": "Mira cómo te fue la semana pasada.",
+    "ja": "先週の振り返りを見てみましょう。",
+    "ko": "지난주를 어떻게 보냈는지 확인해 보세요.",
+    "zh-Hans": "看看上周过得怎么样。",
+    "zh-Hant": "看看上週過得怎麼樣。"
+  },
+  "Weekly Review on Mondays": {
+    "es": "Resumen semanal los lunes",
+    "ja": "毎週月曜に週間レビュー",
+    "ko": "매주 월요일 주간 리뷰",
+    "zh-Hans": "每周一推送每周回顾",
+    "zh-Hant": "每週一推送每週回顧"
+  },
+  "Mondays at 9:00. Opens last week's review.": {
+    "es": "Los lunes a las 9:00. Abre el resumen de la semana pasada.",
+    "ja": "毎週月曜 9:00。先週のレビューを開きます。",
+    "ko": "매주 월요일 9:00. 지난주 리뷰를 엽니다.",
+    "zh-Hans": "每周一 9:00。打开上周的回顾。",
+    "zh-Hant": "每週一 9:00。開啟上週的回顧。"
+  }
+}

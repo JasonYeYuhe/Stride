@@ -242,7 +242,8 @@ enum WidgetReminderWrite {
         }
         let snoozes = pending.filter { $0.identifier.hasPrefix(ReminderPlan.snoozePrefix) }.count
         let plan = ReminderPlan.plan(settings, evening: .storedInAppGroup(isPerfectToday: progress.isPerfect || (progress.isRestDay && !ordered.isEmpty)),
-                                     today: today, pendingSnoozes: snoozes)
+                                     today: today, budget: ReminderPlan.budget(pendingIdentifiers: pending.map(\.identifier)),
+                                     pendingSnoozes: snoozes)
         let byID = Dictionary(pending.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
         var writes: [Write] = []
         for habit in settings {
