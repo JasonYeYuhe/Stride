@@ -1064,6 +1064,11 @@ struct SyncLocalRemoval {
         deleted.entries += 1
     }
 
+    /// A group the server says is gone. Its members are ungrouped in `commit` (RELEASE-1.5.1.md
+    /// D3, review R7): a pulled tombstone used to leave their `groupId` pointing at nothing, and
+    /// editing such a habit wrote the dangling id straight back. Without `touch()`: the server
+    /// already holds them ungrouped (sync.js nulls a deleted group's members), so nothing is
+    /// pending because of it, and a member edited here meanwhile stays pending with its own stamp.
     mutating func removeGroup(_ group: HabitGroup, archivingEveryRow: Bool = false) {
         guard seen.insert(group.persistentModelID).inserted else { return }
         if group.restoredAt != nil {
@@ -1083,6 +1088,22 @@ struct SyncLocalRemoval {
         for record in records { context.delete(record) }
         for habit in habits { context.delete(habit) }   // `.cascade` takes its records
         for group in groups { context.delete(group) }
+        ungroupMembers(in: context)
+    }
+
+    /// `removeGroup`'s members, ungrouped locally and not touched (see there). A group held
+    /// `tombstoned` (restored) is not deleted, so its members do not move; a habit being deleted
+    /// is left alone. A
+    /// fetch that fails leaves the ids dangling, as before 1.5.1: every surface shows such a
+    /// habit as Ungrouped, and the editor no longer saves the id back.
+    private func ungroupMembers(in context: ModelContext) {
+        guard !groups.isEmpty else { return }
+        let kept = Set(holds.compactMap { ($0 as? HabitGroup)?.id })
+        let gone = Set(groups.map(\.id)).subtracting(kept)
+        guard !gone.isEmpty, let habits = try? context.fetch(FetchDescriptor<Habit>()) else { return }
+        for habit in habits where !removingHabits.contains(habit.persistentModelID) {
+            if let id = habit.groupId, gone.contains(id) { habit.groupId = nil }
+        }
     }
 
     private mutating func hold(_ row: any SyncDeliverable, ref: SyncRowRef) {
