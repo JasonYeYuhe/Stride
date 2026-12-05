@@ -135,9 +135,9 @@ final class NotificationService {
     }
 
     /// Posted on the main actor each time the Daily Reminder is switched on or off
-    /// (`isReminderEnabled`). The string is the one G3's Mac Settings observes; a constant here,
-    /// not a `Notification.Name` extension member, so two workstreams naming it cannot clash.
-    static let dailyReminderDidChange = Notification.Name("StrideDailyReminderDidChange")
+    /// (`isReminderEnabled`) or its time moves (`reminderTime`): Settings observes it
+    /// (`Notification.Name.strideDailyReminderDidChange`, Shared/StrideNotifications.swift).
+    static let dailyReminderDidChange = Notification.Name.strideDailyReminderDidChange
 
     // MARK: - The Monday review notification (RELEASE-1.5.1.md D4)
 
@@ -182,6 +182,7 @@ final class NotificationService {
             let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
             reminderHour = components.hour ?? 20
             reminderMinute = components.minute ?? 0
+            NotificationCenter.default.post(name: Self.dailyReminderDidChange, object: self)
         }
     }
 

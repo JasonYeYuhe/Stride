@@ -321,7 +321,10 @@ struct SettingsView: View {
                     }
                 }
 
-                // 1.5.1 D4: ReviewNotificationRow (G4) goes here
+                // The Monday review notification's own section (RELEASE-1.5.1.md D4, review R10):
+                // after Reminders, never inside it, whose rows below the Daily Reminder exist only
+                // while it is on.
+                ReviewNotificationRow()
 
                 // Active habits
                 Section("Active Habits (\(activeHabits.count))") {
