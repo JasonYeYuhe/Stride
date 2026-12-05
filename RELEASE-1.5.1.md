@@ -84,7 +84,8 @@ Charts, no macOS widgets, nothing free moves behind Pro).
 - **One rate, defined once (review R5).** No "counted 30-day rate" exists today: Statistics' rows
   show `completionRate(days: 30)` (StatsView.swift:538, :279), which counts an open today as missed
   and returns 0 when nothing was due (HabitStats.swift:613-615); the review's sections average
-  weekly `countedRate`s (WeeklyReviewMath.swift:326, :662-665). G1 adds
+  weekly `countedRate`s (WeeklyReviewMath.swift:326; the weekly rate is HabitStats.swift:650-667,
+  WeeklyReviewMath.swift:662-665 is the `mean` helper). G1 adds
   `HabitStats.countedRate(days:)`: the due days of the window that the habit had begun, through
   today if today is done, else through yesterday; `nil` when none was due. The Overview uses only
   this.
@@ -317,7 +318,7 @@ review request's content into the inbox so the tap path can be driven without wa
 | **G1** pure rules | `OverviewMath`; per-section `DailyProgress`; `WeeklyReviewNotes`; `HabitStats.countedRate(days:)`; the review request in `ReminderPlan` (id, trigger, 57 only while it exists); `NotificationRouter`'s `.weeklyReview(delivered:)` | Shared/OverviewMath.swift (new), Shared/WeeklyReviewNotes.swift (new), Shared/ReminderPlan.swift, Shared/NotificationRouter.swift, Shared/HabitStats.swift, their tests | Overview = its members' cached stats; young members; the 8 weeks; `countedRate` nil and young cases; notes kept first, losing notes shown, ghosts out; budget 58/57 by the review id; router's week from the delivery date | M, first |
 | **G2** Statistics | D1: `StatsScope`, chips, one read, the Overview card, the second ProLockedCard | StatsView.swift, Views/OverviewCard.swift (new), ShellState.swift, StatsPerformanceTests | chips order and fallback; one fetch per render; Pro off shows the lock with no numbers; launch anchors still land | M, after G1 |
 | **G3** groups and Today | D2 and D3; D8.2 and D8.6 (TodayView) | TodayView.swift, Views/GroupEditorSheet.swift (new), AddHabitView.swift, SettingsView.swift, WeeklyReviewView.swift's group sort (one line, before G5 starts), Shared/SyncReconciler.swift (`removeGroup` clears members), TodayRenderTests, a new GroupEditorTests, SyncReconcileTests | header numbers = card; collapsed shows it; sheet validation; a move writes and touches one row; the `id` tie-break; delete asks and ungroups; a dangling id saves as nil; context menu and actions; lapsed user can edit | M–L, after G1 |
-| **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled`; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
+| **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only; replaces G1's placeholder `case .weeklyReview: return .ignored` and passes `response.notification.date` to `route`), StrideWidget/Sources/StrideWidget.swift (one line: `budget: ReminderPlan.budget(pendingIdentifiers:)` at :244), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled`; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
 | **G5** the review | D5's list and D6; D8.1, D8.3 and D8.4 (ProPaywallView, StoreService string, AppStoreLaunch) | WeeklyReviewView.swift, ProPaywallView.swift, AppStoreLaunch.swift, WeeklyReviewRenderTests, StoreLaunchTests, StatsPerformanceTests (notes bound, after G2 lands) | notes list and tap; share renders once and leaves notes out by default; icon frame scales; Mac bar inset | M, after G1 |
 | **G6** verification | DemoData: groups with colours and a Mac-sized set; `-openStats`, `-shareReview`; the a11y sweep's new frames (Statistics All and a group, Today's headers, the editor sheet, the review's notes, at default and AX5); `mac_variant` in 6 locales; the rehearsal's `colorHex` digest and the group scenario; D8.5's clock; O18 rehearsed on a production copy | Shared/DemoData.swift, scripts/a11y_sweep.sh, scripts/mac_variant/*, scripts/sync_rehearsal/*, StrideAppTests/HabitHistoryTests.swift, server/ops/demo-add-group.js (new) | free baselines unchanged; blank-frame check; rehearsal green with the new scenario | M, after G2–G5 |
 | **G7** release | D7 lockstep; strings ×6 (integrator); What's New ×6; metadata; review notes; store frames (an Overview frame replaces one Pro frame, Q9); progress log | ProPaywallView.swift (claims only, after G5), metadata/, scripts/release.py, docs/review-notes-1.5.1.md, LocalizationSourceScanTests, this file | gates | M |
@@ -457,3 +458,20 @@ Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, befor
   (`plan-1.5.0/final/gate1/`). Owner Q1–Q10: the owner said "继续吧" after reading the
   recommendations, so work proceeds on them; Q4 (green text) waits for G6's capture, Q7 (release
   authority) for the freeze, Q8 (claims wording) for G7.
+- 2026-12-05, **G1 merged** (worktree implementer, integrator review). `HabitStats.countedRate(days:
+  endingDaysAgo:)` (times per week: past weeks owe their share, the open week only what can no
+  longer be made up, as the review's weekly rate); `OverviewMath`; `DailyProgress.sections`;
+  `WeeklyReviewNotes`; `ReminderPlan.reviewIdentifier`, `reviewRequest`, `budget(reviewRequestExists:)`
+  and `budget(pendingIdentifiers:)`; `NotificationRouter`'s `.weeklyReview(delivered:)` and
+  `reviewedWeek(delivered:calendar:)`. StrideTests 944 / 0 (2 skipped) in Tokyo and Los Angeles.
+  **Changed in review:** the rate change needs one member with both windows, not two (a one-habit
+  group showed a strength change and never a rate change). **Spec corrections found by G1:**
+  - `HabitRecord` has no link to its habit (Habit.swift:289-334), so D5's one fetch is matched
+    against each habit's `records` by `persistentModelID`; the fetch decides which records are
+    live. The walk is in memory once Statistics' cache has built (it walks the same records); G5's
+    performance bound measures it.
+  - The widget's budget (StrideWidget.swift:244) belonged to no workstream: G4 owns the one line.
+  - The dot counts a whitespace-only note (HabitStats.swift:168; notes are not trimmed on save,
+    HabitCheckIn.swift:526-529); the review lists trimmed notes, so such a day has a dot and no note.
+  - For G2: the printed percents truncate (`StatsInsights.percent`, :383), so the Overview's rate can
+    differ by one point from the mean of the printed member rates; gate 2 compares raw values.
