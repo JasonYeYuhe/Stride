@@ -8,9 +8,9 @@ import Foundation
 ///   defined once"). Each ranked member carries its own, so the Overview's rate is the mean of the
 ///   numbers printed under it (gate 2).
 /// - **Its change:** against the 30 days before (`countedRate(days: 30, endingDaysAgo: 30)`), over
-///   only the members whose two windows both have a rate, and only when at least
-///   `minimumMembersForRateChange` do: a member with no previous window never makes the set look
-///   better (review R5).
+///   only the members whose two windows both have a rate (at least `minimumMembersForRateChange`,
+///   one, so a one-habit group shows its change as the strength change does): a member with no
+///   previous window never makes the set look better (review R5).
 /// - **Mean strength** now, and **its change** over 30 days (`strengthDelta30`) over only the
 ///   members old enough for that change to be a change: `strengthDelta30` of a habit younger than
 ///   its window is everything it has gained (HabitScore.swift, `Series.delta`).
@@ -64,7 +64,7 @@ enum OverviewMath {
         /// The mean of the members' non-nil 30-day counted rates, 0…1.
         let rate: Double
         /// The mean 30-day rate less the mean of the 30 days before, both over the members with
-        /// both windows only (−1…1); nil when fewer than `minimumMembersForRateChange` have both.
+        /// both windows only (−1…1); nil when fewer than `minimumMembersForRateChange` (one) have both.
         let rateChange: Double?
         /// The members' mean strength now, 0…1.
         let strength: Double
@@ -87,7 +87,9 @@ enum OverviewMath {
     /// The window of the rate and of its comparison (D1).
     static let rateDays = 30
     /// The change of the rate is shown only over at least this many members with both windows (D1).
-    static let minimumMembersForRateChange = 2
+    /// One, as the strength change: a group of one habit shows that habit's change (integrator
+    /// review of G1, 2026-12-05).
+    static let minimumMembersForRateChange = 1
     /// How far back the strength change looks (`HabitStats.strengthDelta30`).
     static let strengthChangeDays = 30
     /// The trend's length, as the Trend card's (`HabitStats.weeklyStrength`, 8 weeks).

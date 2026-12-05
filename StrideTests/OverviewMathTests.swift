@@ -130,8 +130,8 @@ final class OverviewMathTests: XCTestCase {
 
     // MARK: - Young members
 
-    /// The change of the rate is over the members with both windows only, and only with two of
-    /// them: a habit younger than 30 days never counts in it (review R5).
+    /// The change of the rate is over the members with both windows only: a habit younger than 30
+    /// days never counts in it (review R5). One such member is enough.
     func testTheRateChangeLeavesOutYoungMembers() throws {
         let steadyHabit = steady(), slip = slipping(), new = young()
         let o = try XCTUnwrap(overview([steadyHabit, slip, new]))
@@ -139,7 +139,8 @@ final class OverviewMathTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(o.rateChange), (1 + 14.0 / 29) / 2 - 1, accuracy: 1e-12)
 
         let one = try XCTUnwrap(overview([steadyHabit, new]))
-        XCTAssertNil(one.rateChange, "one member with both windows: no change")
+        XCTAssertEqual(try XCTUnwrap(one.rateChange), 0, accuracy: 1e-12,
+                       "one member with both windows: its own change (1 → 1)")
         XCTAssertEqual(one.rate, 1)
         XCTAssertNil(try XCTUnwrap(overview([new, young("Younger")])).rateChange, "none has a previous window")
     }
