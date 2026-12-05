@@ -182,6 +182,10 @@ final class NotificationActionHandler: NSObject, UNUserNotificationCenterDelegat
         switch route {
         case .none:
             return .ignored
+        case .weeklyReview:
+            // RELEASE-1.5.1.md D4: the review's tap writes nothing; opening the review is G4's
+            // (the inbox). Until then `didReceive` passes no delivery date, so it never routes here.
+            return .ignored
         case .checkIn(let id, let day), .snooze(let id, let day):
             habitID = id
             carriedDay = day
