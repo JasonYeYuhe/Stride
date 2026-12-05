@@ -450,3 +450,10 @@ Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, befor
   each citation checked against `2e99f1a`. Weekly snapshot taken. M6's gate checked: not met.
   An adversarial Claude review found ten defects, all accepted (Review log); four were checked in
   the code here before folding. Gemini's review waits for agy's quota (about 12-08).
+- 2026-12-05, **G0.** 1.5.1 (26) in project.yml; the project regenerated on a `git archive` copy (only
+  the four version lines move). **Baselines** are gate 1 of 1.5.0, run on `fa95e27`, whose app code
+  is unchanged at `2e99f1a`: StrideTests 907 / 0 (2 skipped) in Tokyo and Los Angeles, hosted 442 / 0
+  (20 StoreKit skips), server 651 / 0, `sync_rehearsal.sh` 116 / 0, kit selftest 114 / 0
+  (`plan-1.5.0/final/gate1/`). Owner Q1–Q10: the owner said "继续吧" after reading the
+  recommendations, so work proceeds on them; Q4 (green text) waits for G6's capture, Q7 (release
+  authority) for the freeze, Q8 (claims wording) for G7.
