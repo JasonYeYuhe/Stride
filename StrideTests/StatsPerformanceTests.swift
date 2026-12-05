@@ -506,3 +506,62 @@ final class StatsPerformanceTests: XCTestCase {
         return Store(container: container, context: context, habits: fetched, today: today)
     }
 }
+
+// MARK: - 1.5.1: one store fetch per Statistics render (RELEASE-1.5.1.md D1, G2)
+
+extension StatsPerformanceTests {
+
+    /// Statistics on All at the largest account, from ONE live-id fetch: what StatsView's one read
+    /// of the cache (`cache.stats(for: habits, today:)`, D1) costs after a clear-all — the one
+    /// fetch, one `HabitStats` per habit, then everything the render draws from that array: the
+    /// free OverallStatsCard (today's `DailyProgress`, the best streak, the 30-day average), All's
+    /// Overview (`OverviewMath.overview`, its 8 weeks included), and each group's Overview from
+    /// the same elements, as the chips switch between them.
+    ///
+    /// Host-less tests cannot see StatsCache, and SwiftData counts no fetch, so the fetch count is
+    /// held two ways: here every habit's strength is walked exactly once over every Overview
+    /// (`HabitScore.walkCount`: a second build of any habit's stats, a second read, would walk it
+    /// again), and the hosted StatsOverviewRenderTests count StatsView's cache reads per render.
+    /// First measured 1.845 s (Debug, M-series Mac, 2026-12-05; the same run's full build 1.931 s):
+    /// the fetch and the builds are nearly all of it. The bound is 5×.
+    func testOneStoreFetchPerStatisticsRenderOnFiftyHabitsTimesThreeYears() throws {
+        let store = try coldStore(habits: 50, days: 1_095)
+        let groups = [UUID(), UUID()]
+        // Habits 0, 3, 6, … in no group; the rest in two groups.
+        let groupOf: [UUID?] = store.habits.indices.map { $0 % 3 == 0 ? nil : groups[$0 % 3 - 1] }
+        let walks = HabitScore.walkCount
+
+        let ((stats, outcomes), seconds) = timed { () -> ([HabitStats], [OverviewMath.Outcome]) in
+            // The one fetch, and one build per habit (StatsCache.rebuild after a clear-all).
+            let live = HabitStats.liveRecordIDs(of: store.habits, in: store.context)
+            let stats = store.habits.map { HabitStats(habit: $0, liveRecordIDs: live, today: store.today) }
+            // OverallStatsCard.
+            let today = DailyProgress(of: stats, on: store.today)
+            _ = (today.done, stats.map(\.bestStreak).max(), stats.map { $0.completionRate(days: 30) })
+            // All's Overview, then each group's, from the same elements.
+            let members = zip(store.habits, stats).map { OverviewMath.Member(habit: $0, stats: $1) }
+            var outcomes = [OverviewMath.overview(of: members, today: store.today)]
+            for group in groups {
+                let inGroup = members.indices.filter { groupOf[$0] == group }.map { members[$0] }
+                outcomes.append(OverviewMath.overview(of: inGroup, today: store.today))
+            }
+            return (stats, outcomes)
+        }
+
+        XCTAssertEqual(stats.count, 50)
+        XCTAssertEqual(HabitScore.walkCount - walks, 50,
+                       "one build per habit for every card and every Overview: a second read would walk again")
+        guard case .overview(let all) = outcomes[0] else { return XCTFail("All's Overview: \(outcomes[0])") }
+        XCTAssertEqual(all.ranking.count, 50)
+        XCTAssertEqual(all.trend.count, OverviewMath.trendWeeks)
+        let rates = all.ranking.compactMap(\.rate)
+        XCTAssertEqual(all.rate, rates.reduce(0, +) / Double(rates.count), accuracy: 1e-12,
+                       "the rate is the mean of the rates listed under it (gate 2, raw values)")
+        for outcome in outcomes.dropFirst() {
+            guard case .overview(let group) = outcome else { return XCTFail("a group's Overview: \(outcome)") }
+            XCTAssertFalse(group.ranking.isEmpty)
+        }
+        print(String(format: "PERF statistics render of All 50x1095 (one fetch, cold store, 3 Overviews): %.3f s", seconds))
+        XCTAssertLessThan(seconds, 9.25)
+    }
+}

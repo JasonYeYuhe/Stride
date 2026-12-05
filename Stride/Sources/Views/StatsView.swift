@@ -5,37 +5,94 @@ struct StatsView: View {
     @Query(filter: #Predicate<Habit> { !$0.isArchived },
            sort: \Habit.sortOrder)
     private var habits: [Habit]
+    /// The groups, for the chips (RELEASE-1.5.1.md D1); ordered again with the `id` tie-break
+    /// (`StatsScope.chipGroupIDs`).
+    @Query(sort: \HabitGroup.sortOrder)
+    private var groups: [HabitGroup]
 
-    /// The habit shown is the window's shell's (`ShellState.statsHabitID`, an id resolved against
-    /// the live query below — see there why never a Habit): at regular width and on the Mac this
-    /// view is created on the first visit and kept, and a size-class crossing rebuilds it, so it
-    /// cannot own the pick (RELEASE-1.4.0.md D2).
+    /// What is shown is the window's shell's (`ShellState.statsScope`: All, a group or a habit,
+    /// ids resolved against the live queries above — see there why never a model): at regular
+    /// width and on the Mac this view is created on the first visit and kept, and a size-class
+    /// crossing rebuilds it, so it cannot own the pick (RELEASE-1.4.0.md D2).
     let shell: ShellState
     /// False while the shell keeps this tab hidden; its toolbar item is withdrawn then.
     @Environment(\.shellTabIsActive) private var isActive
     @Environment(\.shellUsesRegularLayout) private var regularLayout
 
-    private var selectedHabit: Habit? {
-        habits.first { $0.id == shell.statsHabitID } ?? habits.first
-    }
-    // No sheets of its own (RELEASE-1.4.2.md D8): the Weekly Review button and the locked card
+    // No sheets of its own (RELEASE-1.4.2.md D8): the Weekly Review button and the locked cards
     // issue the shell's request (`ShellState.issue`), decided from `isPro` at the tap, and the
     // shell presents it. A paywall presented from here was torn down with the locked card the
     // moment a purchase in it turned Statistics Pro.
     private var store = StoreService.shared
     /// Every number on this screen comes from here (RELEASE-1.4.1.md D3), read once per render
-    /// and handed down — never kept across renders.
+    /// (`readStats`) and handed down — never kept across renders.
     @Environment(\.statsCache) private var cache
     #if DEBUG
     /// Counts this view's creations for the hosted shell tests (`ShellTabLifetime`).
     @StateObject private var lifetime: ShellTabLifetime
+    /// A hosted test's entitlement (StatsOverviewRenderTests); nil reads the store, as in a
+    /// release build.
+    private let injectedIsPro: Bool?
     #endif
 
     init(shell: ShellState) {
         self.shell = shell
         #if DEBUG
         _lifetime = StateObject(wrappedValue: ShellTabLifetime(.stats, shell: shell))
+        injectedIsPro = nil
         #endif
+    }
+
+    #if DEBUG
+    /// Statistics as a free (`isPro: false`) or Pro user sees it (hosted tests only).
+    init(shell: ShellState, isPro: Bool?) {
+        self.shell = shell
+        _lifetime = StateObject(wrappedValue: ShellTabLifetime(.stats, shell: shell))
+        injectedIsPro = isPro
+    }
+
+    /// How many times Statistics drew its content and how many times it read the cache, for the
+    /// hosted test of D1's "one read per render" (StatsOverviewRenderTests). StatsCache keeps no
+    /// count of its reads, only of its rebuilds; these count at the one place this view reads it.
+    @MainActor static var contentRenders = 0
+    @MainActor static var cacheReads = 0
+    #endif
+
+    private var isPro: Bool {
+        #if DEBUG
+        injectedIsPro ?? store.isPro
+        #else
+        store.isPro
+        #endif
+    }
+
+    /// The groups with a chip: each with a live member, by `sortOrder`, then `id` (D1, D3).
+    private var chipGroups: [HabitGroup] {
+        let byID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ids = StatsScope.chipGroupIDs(groups: groups.map { (id: $0.id, sortOrder: $0.sortOrder) },
+                                          memberGroupIDs: Set(habits.compactMap(\.groupId)))
+        return ids.compactMap { byID[$0] }
+    }
+
+    /// The render's one read of the cache (D1): every listed habit's stats as of `today`, a
+    /// day-key (`DailyProgress.today(now:calendar:)`, as Today keys it, never the raw instant).
+    /// OverallStatsCard and the Overview take the array, a habit's cards their element.
+    private func readStats(today: Date) -> [HabitStats] {
+        #if DEBUG
+        Self.cacheReads += 1
+        #endif
+        return cache.stats(for: habits, today: today, calendar: .current)
+    }
+
+    #if DEBUG
+    private func countContentRender() -> Bool {
+        Self.contentRenders += 1
+        return true
+    }
+    #endif
+
+    private func pick(_ scope: StatsScope) {
+        withAnimation { shell.statsScope = scope }
     }
 
     var body: some View {
@@ -53,8 +110,8 @@ struct StatsView: View {
     #if DEBUG
     @State private var didScrollToLaunchAnchor = false
 
-    /// `-statsScrollTo detail|insights|trend|strength|beststreaks|weekday|heatmap` scrolls to that
-    /// card once, on launch, so scripts/a11y_sweep.sh can capture what sits below the fold.
+    /// `-statsScrollTo detail|insights|trend|strength|beststreaks|weekday|heatmap|overview` scrolls
+    /// to that card once, on launch, so scripts/a11y_sweep.sh can capture what sits below the fold.
     /// `simctl` has no touch input, and at accessibility-XXXL the charts this release made scale
     /// (acceptance (4)) start two screens down — the first sweep's PNGs proved the top of the
     /// screen only. DEBUG-only for the same reason as ContentView's `-paywall`, and it draws
@@ -62,7 +119,8 @@ struct StatsView: View {
     ///
     /// Insights, the trend, strength and the best streaks (1.4.1, D10) are Pro-only. Without Pro
     /// each of those anchors lands on the locked card that replaces them, so a sweep on a
-    /// simulator with no purchase shows that card four times.
+    /// simulator with no purchase shows that card four times. `overview` (RELEASE-1.5.1.md D1) is
+    /// All's or a group's Overview (`-openStats all|group:<name>`), or the locked card in its place.
     ///
     /// "On launch" means when this view is created. With `-tab 1` that is the launch on every
     /// layout; since 1.4.0 the regular-width shell creates Stats on its first visit, and this
@@ -74,7 +132,7 @@ struct StatsView: View {
         else { return }
         didScrollToLaunchAnchor = true
         var anchor = arguments[idx + 1]
-        if !store.isPro, ["insights", "trend", "strength", "beststreaks"].contains(anchor) { anchor = "analytics" }
+        if !isPro, ["insights", "trend", "strength", "beststreaks"].contains(anchor) { anchor = "analytics" }
         // After the first layout pass (and the @Query's first fetch): a scrollTo issued before
         // the target has a frame does nothing, silently.
         try? await Task.sleep(for: .milliseconds(500))
@@ -103,70 +161,34 @@ struct StatsView: View {
                     }
                     .padding(.top, 100)
                 } else {
+                    #if DEBUG
+                    let _ = countContentRender()
+                    #endif
+                    // The render's one read (D1): today as a day-key, as Today keys it.
+                    let todayKey = DailyProgress.today(now: Date(), calendar: .current)
+                    let all = readStats(today: todayKey)
+                    let chipGroups = self.chipGroups
+                    let scope = StatsScope.resolve(shell.statsScope, habitIDs: habits.map(\.id),
+                                                   groupChipIDs: chipGroups.map(\.id))
                     VStack(spacing: 20) {
-                        OverallStatsCard(habits: habits)
+                        // Free, every habit, whatever the scope (D1).
+                        OverallStatsCard(stats: all, today: todayKey)
                             .padding(.horizontal)
 
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(habits) { habit in
-                                    HabitChip(
-                                        habit: habit,
-                                        isSelected: selectedHabit?.id == habit.id
-                                    )
-                                    .onTapGesture {
-                                        withAnimation {
-                                            shell.statsHabitID = habit.id
-                                        }
-                                    }
-                                    // .onTapGesture is not the element's activation: without this,
-                                    // VoiceOver and Full Keyboard Access (AXPress on the Mac) find a
-                                    // button that does nothing (gate 10, 2026-10-20).
-                                    .accessibilityAction {
-                                        withAnimation { shell.statsHabitID = habit.id }
-                                    }
-                                }
-                            }
-                            .padding(.horizontal)
-                        }
+                        chipRow(groups: chipGroups, scope: scope)
 
-                        if let habit = selectedHabit {
-                            // One read of the cache for every card below, in this render (D3).
-                            // A commit bumps the cache before it returns, so the render after a
-                            // check-in — in History, on Today — already reads the new numbers.
-                            let stats = cache.stats(for: habit)
-                            VStack(spacing: 16) {
-                                HabitDetailStatsCard(habit: habit, stats: stats, shell: shell)
-                                    .statsLaunchAnchor("detail")
-                                if store.isPro {
-                                    InsightsCard(habit: habit, stats: stats)
-                                        .statsLaunchAnchor("insights")
-                                    TrendCard(habit: habit, stats: stats)
-                                        .statsLaunchAnchor("trend")
-                                    StrengthCard(habit: habit, stats: stats)
-                                        .statsLaunchAnchor("strength")
-                                    BestStreaksCard(habit: habit, stats: stats)
-                                        .statsLaunchAnchor("beststreaks")
-                                } else {
-                                    // Exactly what Advanced Analytics holds (D11). Weekly Review
-                                    // is Pro too, but it is not behind this card: its toolbar
-                                    // button sells it. The paywall's row says the same
-                                    // (LocalizationSourceScanTests.testProClaimsNameExactlyD11sSet).
-                                    // D12: a blurred preview of this habit's own strength, and
-                                    // how many insights Pro has about it.
-                                    ProLockedCard(
-                                        title: "Advanced Analytics",
-                                        message: "Insights, the 8-week trend, the strength chart and your top 5 streaks",
-                                        preview: stats
-                                    ) { shell.issue(.lockedAnalyticsCard, isPro: store.isPro) }
-                                    .statsLaunchAnchor("analytics")
-                                }
-                                WeeklyBarChart(habit: habit, stats: stats)
-                                    .statsLaunchAnchor("weekday")
-                                HeatmapView(habit: habit, stats: stats, shell: shell)
-                                    .statsLaunchAnchor("heatmap")
+                        switch scope {
+                        case .habit(let id)?:
+                            if let index = habits.firstIndex(where: { $0.id == id }) {
+                                habitDetail(habits[index], stats: all[index])
                             }
-                            .padding(.horizontal)
+                        case .all?:
+                            overview(of: Array(habits.indices), group: nil, stats: all, today: todayKey)
+                        case .group(let id)?:
+                            overview(of: habits.indices.filter { habits[$0].groupId == id },
+                                     group: chipGroups.first { $0.id == id }, stats: all, today: todayKey)
+                        case nil:
+                            EmptyView()
                         }
                     }
                     .padding(.vertical)
@@ -188,17 +210,138 @@ struct StatsView: View {
         }
     }
 
+    // MARK: - The chips (RELEASE-1.5.1.md D1)
+
+    /// All, then each group with a live member (its colour dot), then each habit; scrolling
+    /// horizontally as before 1.5.1 (no ⌘1…⌘9).
+    private func chipRow(groups: [HabitGroup], scope: StatsScope?) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                StatsScopeChip(title: appLocalized("All"), dot: nil, tint: Color(hex: OverviewCard.allTintHex) ?? .green,
+                               isSelected: scope == .all)
+                    .onTapGesture { pick(.all) }
+                    .accessibilityAction { pick(.all) }
+                    .accessibilityIdentifier(StatsScopeChip.allIdentifier)
+                ForEach(groups) { group in
+                    StatsScopeChip(title: group.name, dot: group.color, tint: group.color,
+                                   isSelected: scope == .group(group.id))
+                        .onTapGesture { pick(.group(group.id)) }
+                        .accessibilityAction { pick(.group(group.id)) }
+                        .accessibilityIdentifier(StatsScopeChip.groupIdentifier(group.id))
+                }
+                ForEach(habits) { habit in
+                    HabitChip(
+                        habit: habit,
+                        isSelected: scope == .habit(habit.id)
+                    )
+                    .onTapGesture { pick(.habit(habit.id)) }
+                    // .onTapGesture is not the element's activation: without this,
+                    // VoiceOver and Full Keyboard Access (AXPress on the Mac) find a
+                    // button that does nothing (gate 10, 2026-10-20).
+                    .accessibilityAction { pick(.habit(habit.id)) }
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    // MARK: - A habit (unchanged by 1.5.1)
+
+    /// One habit's cards, exactly as before 1.5.1 (D1), from its element of the render's read.
+    /// A commit bumps the cache before it returns, so the render after a check-in — in History, on
+    /// Today — already reads the new numbers.
+    private func habitDetail(_ habit: Habit, stats: HabitStats) -> some View {
+        VStack(spacing: 16) {
+            HabitDetailStatsCard(habit: habit, stats: stats, shell: shell)
+                .statsLaunchAnchor("detail")
+            if isPro {
+                InsightsCard(habit: habit, stats: stats)
+                    .statsLaunchAnchor("insights")
+                TrendCard(habit: habit, stats: stats)
+                    .statsLaunchAnchor("trend")
+                StrengthCard(habit: habit, stats: stats)
+                    .statsLaunchAnchor("strength")
+                BestStreaksCard(habit: habit, stats: stats)
+                    .statsLaunchAnchor("beststreaks")
+            } else {
+                // D12: a blurred preview of this habit's own strength, and how many insights
+                // Pro has about it.
+                analyticsLockedCard(habitPreview: stats, weeks: nil)
+                    .statsLaunchAnchor("analytics")
+            }
+            WeeklyBarChart(habit: habit, stats: stats)
+                .statsLaunchAnchor("weekday")
+            HeatmapView(habit: habit, stats: stats, shell: shell)
+                .statsLaunchAnchor("heatmap")
+        }
+        .padding(.horizontal)
+    }
+
+    // MARK: - All, a group: the Overview (D1)
+
+    /// The Overview of `indices` (positions in `habits` and in the render's `stats`): All's
+    /// (Advanced Analytics) or a group's (Habit Groups). A free or lapsed user sees the locked
+    /// card of the feature that holds it instead, over a blurred shape of the set's real 8-week
+    /// trend and no number (O6); the free OverallStatsCard above stays.
+    @ViewBuilder
+    private func overview(of indices: [Int], group: HabitGroup?, stats: [HabitStats], today: Date) -> some View {
+        let members = OverviewCard.members(of: indices.map { habits[$0] }, stats: indices.map { stats[$0] })
+        Group {
+            if isPro {
+                OverviewCard(outcome: OverviewMath.overview(of: members, today: today),
+                             habits: Dictionary(indices.map { (habits[$0].id, habits[$0]) },
+                                                uniquingKeysWith: { first, _ in first }),
+                             tintHex: group?.colorHex ?? OverviewCard.allTintHex) { pick(.habit($0)) }
+            } else {
+                // Levels of the trend's shape only (`StrengthShapePreview`): a week no member
+                // counted is drawn as nothing yet.
+                let weeks = OverviewMath.trend(of: members, today: today).map { $0.rate ?? 0 }
+                if group == nil {
+                    analyticsLockedCard(habitPreview: nil, weeks: weeks)
+                } else {
+                    // Habit Groups' card, in the paywall row's words (D11; D7 changes both in
+                    // one commit). A paywall opened for `.groups`, resuming nothing: the
+                    // Overview is here, under the sheet, once Pro is unlocked.
+                    ProLockedCard(
+                        title: "Habit Groups",
+                        message: "Organize habits into collapsible groups",
+                        previewWeeks: weeks
+                    ) {
+                        guard !isPro else { return }
+                        shell.issue(.paywall(trigger: .groups, resume: nil))
+                    }
+                }
+            }
+        }
+        .statsLaunchAnchor("overview")
+        .padding(.horizontal)
+    }
+
+    /// Advanced Analytics' locked card: a habit's (its strength's shape and its insight count,
+    /// D12) or All's Overview (the trend's shape). One call for both, so the claim is written
+    /// once: exactly what Advanced Analytics holds (D11). Weekly Review is Pro too, but it is not
+    /// behind this card: its toolbar button sells it. The paywall's row says the same
+    /// (LocalizationSourceScanTests.testProClaimsNameExactlyD11sSet).
+    private func analyticsLockedCard(habitPreview: HabitStats?, weeks: [Double]?) -> some View {
+        ProLockedCard(
+            title: "Advanced Analytics",
+            message: "Insights, the 8-week trend, the strength chart and your top 5 streaks",
+            preview: habitPreview,
+            previewWeeks: weeks
+        ) { shell.issue(.lockedAnalyticsCard, isPro: isPro) }
+    }
+
     /// D12's Weekly Review button: the review for Pro, the paywall resuming it for anyone else,
     /// decided at the tap and latched in the shell's request (D8). A crown beside the icon for a
     /// free user, as the locked card and Today's card mark what Pro opens. Its name is the same
     /// for both: the crown is decoration, and the paywall says what it sells.
     private var weeklyReviewButton: some View {
         Button {
-            shell.issue(.weeklyReviewButton, isPro: store.isPro)
+            shell.issue(.weeklyReviewButton, isPro: isPro)
         } label: {
             HStack(spacing: 2) {
                 Image(systemName: "calendar.badge.clock")
-                if !store.isPro {
+                if !isPro {
                     Image(systemName: "crown.fill")
                         .imageScale(.small)
                         .foregroundStyle(.yellow)
@@ -250,10 +393,13 @@ private struct StatsCacheKey: EnvironmentKey {
 
 // MARK: - Overall Stats
 struct OverallStatsCard: View {
-    let habits: [Habit]
-    @Environment(\.statsCache) private var cache
+    /// Every listed habit's stats, from Statistics' one read of the cache in this render
+    /// (RELEASE-1.5.1.md D1; one read since 1.4.1's D3: after a clear-all, ONE store fetch refills
+    /// them all). Until 1.5.1 the card read the cache itself, a second read beside the detail's.
+    let stats: [HabitStats]
+    /// The day-key those stats are as of (`DailyProgress.today(now:calendar:)`).
+    let today: Date
 
-    /// Every habit's stats in one read (D3): after a clear-all, ONE store fetch refills them all.
     private struct Summary {
         /// Today's done and due by `DailyProgress` (RELEASE-1.5.0.md D1), the numbers Today's card,
         /// the badge and the widget show: a habit resting today, met for its week or not started is
@@ -265,9 +411,8 @@ struct OverallStatsCard: View {
     }
 
     private var summary: Summary {
-        let now = Date()
-        let all = cache.stats(for: habits, today: now)
-        let today = DailyProgress(of: all, on: DailyProgress.today(now: now, calendar: .current))
+        let all = stats
+        let today = DailyProgress(of: all, on: self.today)
         // The longest streak across habits. This was the maximum CURRENT streak under a "Best
         // Streak" label, so the moment a long streak broke the tile dropped to 0 as if the record
         // were erased. Times-per-week habits count streaks in weeks, so they are only compared
@@ -387,6 +532,50 @@ struct HabitChip: View {
         .accessibilityLabel(isSelected ? "\(habit.name), selected" : "\(habit.name)")
         // The chip stays actionable when selected, so .isSelected has to be added to .isButton
         // rather than replace it — otherwise it reads as a static status label.
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+// MARK: - All and group chips (RELEASE-1.5.1.md D1)
+
+/// All's chip and a group's (with its colour dot), in HabitChip's shape beside the habits'.
+/// VoiceOver: a button, "<name>, selected" with the selected trait when it is the pick, as
+/// HabitChip says it.
+struct StatsScopeChip: View {
+    /// Already in the picked language (All) or the user's own (a group's name).
+    let title: String
+    /// A group's colour; nil for All.
+    let dot: Color?
+    let tint: Color
+    let isSelected: Bool
+
+    /// Handles for the hosted tests and the sweep.
+    static let allIdentifier = "stats.chip.all"
+    static func groupIdentifier(_ id: UUID) -> String { "stats.chip.group.\(id.uuidString)" }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let dot {
+                Circle()
+                    .fill(dot)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: title)
+                .font(.subheadline.weight(.medium))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(
+            Capsule()
+                .fill(isSelected ? tint.opacity(0.2) : Color.appSecondaryBackground)
+        )
+        .overlay(
+            Capsule()
+                .stroke(isSelected ? tint : .clear, lineWidth: 1.5)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(isSelected ? "\(title), selected" : "\(title)")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -713,14 +902,19 @@ struct ProLockedCard: View {
     /// D12's preview: this habit's stats, for the blurred shape of its own 8-week strength and
     /// the count of insights Pro has about it. Nil draws the card without them.
     var preview: HabitStats?
+    /// The Overview's locked card (RELEASE-1.5.1.md D1, O6): the shape of the set's 8-week trend,
+    /// each week 0…1, drawn as `preview`'s is (levels, blurred, no number), with no insight count
+    /// (those are a habit's). Used only when `preview` is nil.
+    var previewWeeks: [Double]?
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(title: LocalizedStringKey, message: LocalizedStringKey, preview: HabitStats? = nil,
-         action: @escaping () -> Void) {
+         previewWeeks: [Double]? = nil, action: @escaping () -> Void) {
         self.title = title
         self.message = message
         self.preview = preview
+        self.previewWeeks = previewWeeks
         self.action = action
     }
 
@@ -746,8 +940,8 @@ struct ProLockedCard: View {
         let count = preview.map(Self.insightCount) ?? 0
         Button(action: action) {
             VStack(spacing: 10) {
-                if let preview {
-                    StrengthShapePreview(weeks: preview.weeklyStrength)
+                if let weeks = preview?.weeklyStrength ?? previewWeeks {
+                    StrengthShapePreview(weeks: weeks)
                 }
                 Image(systemName: "crown.fill")
                     .font(.title2)

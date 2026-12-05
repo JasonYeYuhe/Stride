@@ -485,6 +485,7 @@ struct StrideApp: App {
         launchHistoryAsked = true
         if let request = launchHistoryRequest(in: context) ?? launchReviewRequest() { shell.request = request }
         if let habitID = launchStatsHabitID(in: context) { shell.statsHabitID = habitID }
+        if let scope = launchStatsScope(in: context) { shell.statsScope = scope }
     }
 
     /// `-openReview this|last|<yyyy-mm-dd>` (RELEASE-1.4.2.md W8; the date since 1.5.0, D6): the
@@ -534,6 +535,24 @@ struct StrideApp: App {
         guard let habits = try? context.fetch(descriptor) else { return nil }
         return (habits.first(where: { $0.name == wanted })
             ?? Int(wanted).flatMap({ habits.indices.contains($0) ? habits[$0] : nil }))?.id
+    }
+
+    /// `-openStats all|group:<name>` (RELEASE-1.5.1.md D9): Statistics on All's or that group's
+    /// Overview (D1), for the sweep's frames; it selects no tab (`-tab 1` does). Wins over
+    /// `-statsHabit` when both are given. A name no group has is nil, and Statistics opens as
+    /// it would without the flag; a group with no live member falls back to All there
+    /// (`StatsScope.resolve`). DEBUG-only, as `-statsHabit`.
+    @MainActor
+    static func launchStatsScope(arguments: [String] = CommandLine.arguments, in context: ModelContext) -> StatsScope? {
+        guard let flag = arguments.firstIndex(of: "-openStats"), flag + 1 < arguments.count else { return nil }
+        let wanted = arguments[flag + 1]
+        if wanted == "all" { return .all }
+        let prefix = "group:"
+        guard wanted.hasPrefix(prefix) else { return nil }
+        let name = String(wanted.dropFirst(prefix.count))
+        let descriptor = FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder)])
+        guard let groups = try? context.fetch(descriptor) else { return nil }
+        return groups.first(where: { $0.name == name }).map { .group($0.id) }
     }
     #endif
 
