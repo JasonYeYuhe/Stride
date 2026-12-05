@@ -475,3 +475,32 @@ Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, befor
     HabitCheckIn.swift:526-529); the review lists trimmed notes, so such a day has a dot and no note.
   - For G2: the printed percents truncate (`StatsInsights.percent`, :383), so the Overview's rate can
     differ by one point from the mean of the printed member rates; gate 2 compares raw values.
+- 2026-12-05 (evening), **G2, G3, G4 and G5 merged** (four worktree implementers in parallel, each
+  reviewed by the integrator; strings ×6 and the D11 pin's second locked card by the integrator).
+  At `17e7008`: StrideTests 963 / 0 (2 skipped) in Tokyo and Los Angeles; hosted 518 / 0 on the
+  iPhone 17 (3 StoreKit skips, FB22774836); StrideMac builds; xcodegen drift clean.
+  **Fixed at integration:** the review's Settings section placed after Reminders; one Daily Reminder
+  change notice (`strideDailyReminderDidChange`), posted on the switch and on the time; the
+  catalogs refuse a "zero" plural form, so an empty group's delete asks only "Delete “%@”?";
+  Statistics' chip-order test expected Body before Mind against their `sortOrder`.
+  **Decided by the workstreams (kept):**
+  - Statistics still opens on the first habit when nothing was picked (All as the default would
+    open free users on a locked card and move every free baseline); `-openStats all|group:<name>`
+    is new, `-statsHabit` stays.
+  - Settings' Groups section shows when a group exists or the user is Pro: a free user with no
+    group sees 1.5.0's Settings. Swipe-to-delete on a group no longer uses the destructive role
+    (it removed the row before the confirmation was answered); it is still red.
+  - The delete confirmation counts active members, as the row does; archived members are
+    ungrouped too.
+  - A note's tap opens History at noon of the note's day in the local calendar: History takes a
+    local instant (HabitHistoryView.swift:47-51), not a day-key. It sets `shell.request` directly,
+    since `issue` refuses while the review's own sheet is up.
+  - `ShellInbox` is in Shared so StrideTests can test its expiry host-less.
+  - D8.3: at the Mac's minimum window the plans still scroll; the last one now scrolls clear of the
+    bar. G6's capture scrolls to the end.
+  - D8.4: the "click" sentence is swapped in by ProPaywallView, the only place that shows it;
+    StoreService is unchanged.
+  **For G6/G7:** `-reviewNotification`, `-openStats` and `-shareReview` join the sweep's flag list;
+  the 3/3 green on Today's header is `Color.readableText` against the card, so its contrast on the
+  page background is checked with Q4's capture; the Mac paywall and the iPad week strip at AX5 are
+  captured.
