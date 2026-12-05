@@ -881,8 +881,6 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
-			<key>zero</key>
-			<string>It has no habits.</string>
 			<key>one</key>
 			<string>Its %lld habit stays, without a group.</string>
 			<key>other</key>

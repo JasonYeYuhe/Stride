@@ -411,8 +411,11 @@ extension View {
 }
 
 extension GroupEditing {
-    /// The confirmation's words, plural-aware ("Its 1 habit stays", "Its 3 habits stay").
+    /// The confirmation's words, plural-aware ("Its 1 habit stays", "Its 3 habits stay"); a group
+    /// with no active habit asks only "Delete “Health”?" — the catalogs take no "zero" plural form
+    /// (LocalizationCatalogTests), and "Its 0 habits stay" says nothing true.
     static func deletionQuestion(title: String, memberCount: Int) -> String {
-        appLocalized("Delete “\(title)”? Its \(memberCount) habits stay, without a group.")
+        guard memberCount > 0 else { return appLocalized("Delete “\(title)”?") }
+        return appLocalized("Delete “\(title)”? Its \(memberCount) habits stay, without a group.")
     }
 }

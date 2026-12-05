@@ -240,6 +240,8 @@ final class GroupEditorTests: XCTestCase {
         XCTAssertEqual(GroupEditing.activeMemberCount(of: made[0], in: [run, walk, old, mail]), 2)
         XCTAssertEqual(GroupEditing.deletionQuestion(title: "Health", memberCount: 2),
                        appLocalized("Delete “\("Health")”? Its \(2) habits stay, without a group."))
+        XCTAssertEqual(GroupEditing.deletionQuestion(title: "Empty", memberCount: 0),
+                       appLocalized("Delete “\("Empty")”?"), "no \"Its 0 habits stay\"")
 
         var queued: [String] = []
         let id = made[0].id.uuidString

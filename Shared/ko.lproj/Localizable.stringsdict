@@ -775,8 +775,6 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
-			<key>zero</key>
-			<string>습관이 없습니다.</string>
 			<key>other</key>
 			<string>습관 %lld개는 그룹 없이 남습니다.</string>
 		</dict>

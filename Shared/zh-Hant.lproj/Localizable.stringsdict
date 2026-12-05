@@ -775,8 +775,6 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
-			<key>zero</key>
-			<string>其中沒有習慣。</string>
 			<key>other</key>
 			<string>其中的 %lld 個習慣會保留，不再屬於任何分組。</string>
 		</dict>

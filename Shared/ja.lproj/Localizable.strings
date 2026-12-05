@@ -714,3 +714,4 @@
 "Include notes" = "メモを含める";
 "Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride はこのデバイスで購入を確認できませんでした。料金が請求されている場合は「購入を復元」をクリックしてください。復元で再度請求されることはありません。";
 "Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "デバイスのストレージが不足している可能性があります。空き容量を増やしてから「再試行」をクリックしてください。（エラー %@ %lld）";
+"Delete “%@”?" = "「%@」を削除しますか？";
