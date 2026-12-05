@@ -451,7 +451,8 @@ final class NotificationServiceTests: XCTestCase {
         service.registerCategories()
 
         XCTAssertEqual(center.categoryRegistrations, 1)
-        XCTAssertEqual(Set(center.categories.map(\.identifier)), ["stride.habit.binary", "stride.habit.count"])
+        // 1.5.1 (D4): and the Monday review's, with no buttons (ReviewNotificationTests).
+        XCTAssertEqual(Set(center.categories.map(\.identifier)), ["stride.habit.binary", "stride.habit.count", "stride.review"])
         let binary = try XCTUnwrap(center.category("stride.habit.binary"))
         let count = try XCTUnwrap(center.category("stride.habit.count"))
         XCTAssertEqual(binary.actions.map(\.identifier), ["stride.habit.action.markDone", "stride.habit.action.snooze"])
