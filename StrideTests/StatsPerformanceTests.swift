@@ -565,3 +565,40 @@ extension StatsPerformanceTests {
         XCTAssertLessThan(seconds, 9.25)
     }
 }
+
+// MARK: - 1.5.1 D5: the notes of the week
+
+extension StatsPerformanceTests {
+
+    /// The review's notes read (RELEASE-1.5.1.md D5; the review bounds above reserved it) at the
+    /// largest account, after StatsCache has built (the review reads its notes beside the cache,
+    /// and the walk over each habit's `records` is then in memory): ONE fetch of the week's
+    /// records (`WeeklyReviewNotes.fetchDescriptor`), matched against every habit's records and
+    /// grouped by habit and day (`WeeklyReviewNotes.notes`). A third of the days carry a note.
+    /// Timed for one week page: a page reads its week once (paging back to it reads again), so
+    /// unlike the bounds above there is no per-render cost to multiply. The walk is over every
+    /// habit's whole `records` (a `HabitRecord` has no link to its habit, G1), so it grows with
+    /// the history, not the week. First measured (Debug, M-series Mac, 2026-12-05): 0.0314 s (every
+    /// one of the 157 weeks in turn: 6.3 s, about 40 ms a week).
+    func testTheNotesOfAWeekOnFiftyHabitsTimesThreeYears() throws {
+        let store = try coldStore(habits: 50, days: 1_095)
+        for habit in store.habits {
+            for record in habit.records where HabitStats.dayNumber(ofKey: record.date) % 3 == 0 {
+                record.note = "A note on \(record.date)"
+            }
+        }
+        try store.context.save()
+        _ = buildAll(store)
+        let lastWeek = WeeklyReviewMath.weekRange(containing: store.today, in: .current).previous
+
+        let (notes, seconds) = timed { () -> [WeeklyReviewNotes.DayNotes]? in
+            guard let fetched = try? store.context.fetch(WeeklyReviewNotes.fetchDescriptor(for: lastWeek)) else { return nil }
+            return WeeklyReviewNotes.notes(of: store.habits, fetched: fetched, week: lastWeek)
+        }
+        let noted = (lastWeek.mondayNumber...lastWeek.sundayNumber).filter { $0 % 3 == 0 }.count
+        XCTAssertEqual(notes?.count, 50 * noted, "every habit's noted days of last week")
+        XCTAssertFalse(store.context.hasChanges, "the read writes nothing")
+        print(String(format: "PERF weekly review notes 50x1095 (from built stats): one week %.4f s", seconds))
+        XCTAssertLessThan(seconds, 0.16)
+    }
+}

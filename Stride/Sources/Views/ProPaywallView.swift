@@ -55,6 +55,11 @@ struct ProPaywallView: View {
     /// then the paywall is loading, so neither a load error left by an earlier, cancelled load nor
     /// an eligibility answer from an earlier appearance is ever drawn.
     @State private var prepared = false
+    #if os(macOS)
+    /// The pinned bar's measured height, 0 until its first layout (RELEASE-1.5.1.md D8.3): the
+    /// scroll content's bottom inset on the Mac (`body`).
+    @State private var pinnedBarHeight: CGFloat = 0
+    #endif
 
     #if DEBUG
     /// `-paywallFixture <state>` (D14), or PaywallRenderTests' fixture: the paywall drawn from
@@ -255,9 +260,30 @@ struct ProPaywallView: View {
         navigationContainer {
             GeometryReader { geometry in
                 page
+                    #if os(macOS)
+                    // D8.3: in the Mac sheet the Lifetime card sat under the pinned bar's top edge
+                    // at the minimum width (1.5.0's gate 5 captures, en, es and ja). The bar is laid
+                    // over the page here, and the scroll content (and its scroll bar) end its
+                    // measured height above the bottom, so the end of the scroll — the last plan,
+                    // then the legal lines — always scrolls clear of the bar, whether or not the
+                    // Mac's ScrollView honours a safe-area inset. iOS keeps its `safeAreaInset`.
+                    .contentMargins(.bottom, barInline ? 0 : pinnedBarHeight, for: .scrollContent)
+                    .contentMargins(.bottom, barInline ? 0 : pinnedBarHeight, for: .scrollIndicators)
+                    .overlay(alignment: .bottom) {
+                        if !barInline {
+                            bar(.pinned)
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    proxy.size.height
+                                } action: { height in
+                                    pinnedBarHeight = height
+                                }
+                        }
+                    }
+                    #else
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         if !barInline { bar(.pinned) }
                     }
+                    #endif
                     .background(alignment: .bottom) {
                         if !dynamicTypeSize.isAccessibilitySize {
                             barFitProbe(height: geometry.size.height * Self.barShareLimit)
@@ -928,10 +954,24 @@ struct ProPaywallView: View {
                 action = Self.settled(nil, isPro: store.isPro, wasPro: wasPro)
                 // A cancel StoreKit threw rather than returned goes back to the plans in silence.
                 guard action == nil, !StoreService.isCancel(error) else { return }
-                errorMessage = error.localizedDescription
+                errorMessage = Self.purchaseErrorMessage(error)
                 showError = true
             }
         }
+    }
+
+    /// The alert's line for a failed purchase: the error's own description, except that on the
+    /// Mac the verification failure says "click Restore Purchases" (RELEASE-1.5.1.md D8.4: a Mac
+    /// has no tap). `StoreError.errorDescription` is shared with iOS and is nonisolated, so it
+    /// cannot read the picked language; the Mac line here can, and does.
+    @MainActor
+    static func purchaseErrorMessage(_ error: Error) -> String {
+        #if os(macOS)
+        if case StoreError.failedVerification = error {
+            return appLocalized("Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again.")
+        }
+        #endif
+        return error.localizedDescription
     }
 
     private func restorePurchases() {
@@ -960,7 +1000,7 @@ struct ProPaywallView: View {
     private func showFixtureAlert() {
         #if DEBUG
         guard fixture?.phase == .purchaseFailed else { return }
-        errorMessage = StoreError.failedVerification(underlying: nil).localizedDescription
+        errorMessage = Self.purchaseErrorMessage(StoreError.failedVerification(underlying: nil))
         showError = true
         #endif
     }
@@ -1036,11 +1076,7 @@ struct ProFeatureRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(color)
-                .frame(width: 36, height: 36)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            Self.icon(icon, color: color)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -1054,6 +1090,33 @@ struct ProFeatureRow: View {
         // The icon is decorative; the two lines are one feature.
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("paywall.feature")
+    }
+
+    /// The row's icon in its tile, capped at AX2 (RELEASE-1.5.1.md D8.1), as the review's strip
+    /// is: the cap is applied HERE, outside `ProFeatureIcon`, because a `@ScaledMetric` reads the
+    /// size in the environment its view is given, so a cap inside that view's body never reaches
+    /// it. Static, so the hosted tests measure exactly what the row draws.
+    static func icon(_ name: String, color: Color) -> some View {
+        ProFeatureIcon(name: name, color: color)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+}
+
+/// A feature's icon in its tinted tile. The tile was a fixed 36 × 36 around a `.title3` glyph that
+/// grew with Dynamic Type, so at AX5 `calendar.badge.clock` spilled out of it and touched the text
+/// (1.5.0's a11y sweep). The tile now scales with the glyph's own text style: exactly 36 at the
+/// default size, so the default layout and the store screenshots do not move.
+struct ProFeatureIcon: View {
+    let name: String
+    let color: Color
+    @ScaledMetric(relativeTo: .title3) private var side: CGFloat = 36
+
+    var body: some View {
+        Image(systemName: name)
+            .font(.title3)
+            .foregroundStyle(color)
+            .frame(width: side, height: side)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: side * 8 / 36))
     }
 }
 

@@ -13,9 +13,13 @@ struct WeeklyReviewView: View {
            sort: \Habit.sortOrder)
     private var habits: [Habit]
     /// The user's groups in their order: the sections' order (RELEASE-1.5.0.md D6), as Today's.
-    /// 1.4.2 passed no `groupOrder`, so `WeeklyReviewMath.review` drew one section.
-    @Query(sort: \HabitGroup.sortOrder)
+    /// 1.4.2 passed no `groupOrder`, so `WeeklyReviewMath.review` drew one section. Then by `id`
+    /// (RELEASE-1.5.1.md D3): two groups created offline on two devices can share a `sortOrder`
+    /// (`max + 1` on each), and without a tie-break each device drew them in its own order.
+    @Query(sort: [SortDescriptor(\HabitGroup.sortOrder), SortDescriptor(\HabitGroup.id)])
     private var groups: [HabitGroup]
+    /// The notes of the week (RELEASE-1.5.1.md D5) are read from this context: one fetch per week.
+    @Environment(\.modelContext) private var modelContext
 
     /// Any day of the week asked for, as a day-key (`ShellRequest.weeklyReview(week:)`: Today's
     /// card asks for last week's Monday; `WeeklyReviewMath.openingWeek` says why it must be a
@@ -28,6 +32,23 @@ struct WeeklyReviewView: View {
     /// is kept here, never the stats: they are read from the cache for today on every render, one
     /// entry per habit holding its whole history, so a page costs no rebuild.
     @State private var pagedWeek: WeeklyReviewMath.WeekRange?
+    /// The notes of the week shown (RELEASE-1.5.1.md D5), read once per week page — when the page
+    /// first shows that week, by `readNotes(for:)` — and never per render: a render rebuilds the
+    /// summary from the cache, which is free, but the notes need a store fetch. Kept for one week
+    /// only; paging away and back reads them again.
+    @State private var weekNotes: WeekNotes?
+    /// The share image's renderings (D6), one per week and setting, kept while the review is open:
+    /// the share sheet asks it, and it draws only what it has not drawn yet.
+    @State private var shareRenderer = WeeklyReviewShare.Renderer()
+    /// The week being shared: its sheet is up while set (only on the share button's tap, rule 4).
+    @State private var sharing: WeeklyReviewShare.Content?
+
+    /// One week's notes, by `WeeklyReviewNotes` (G1): the kept record's note of each habit's day
+    /// first, then the day's other live notes.
+    private struct WeekNotes {
+        let week: WeeklyReviewMath.WeekRange
+        let notes: [WeeklyReviewNotes.DayNotes]
+    }
     #if DEBUG
     /// The hosted tests' clock (WeeklyReviewRenderTests): a fixed instant, so a test can stand on
     /// a Monday or a Thursday. Nil: the real clock.
@@ -156,15 +177,21 @@ struct WeeklyReviewView: View {
     }
 
     var body: some View {
+        // Once per render, for the page and the share button (D6) alike.
+        let summary = habits.isEmpty ? nil : self.summary()
         NavigationStack {
             ScrollView {
-                if habits.isEmpty {
-                    emptyState
-                } else {
-                    review(summary())
-                        // `-scrollTo reviewAtRisk|reviewBreakdown`: the rows below the fold, for
-                        // scripts/a11y_sweep.sh (DEBUG only; RELEASE-1.5.0.md V5, gate 5).
+                if let summary {
+                    review(summary)
+                        // `-scrollTo reviewAtRisk|reviewBreakdown|reviewNotes`: the rows below the
+                        // fold, for scripts/a11y_sweep.sh (DEBUG only; RELEASE-1.5.0.md V5, gate 5).
                         .sweepScrollable()
+                        // The week's notes (RELEASE-1.5.1.md D5): read when the page first shows a
+                        // week, not per render. On the whole page, so it runs whether or not the
+                        // week has notes to draw.
+                        .task(id: summary.week) { readNotes(for: summary.week) }
+                } else {
+                    emptyState
                 }
             }
             .background(Color.appBackground)
@@ -176,6 +203,14 @@ struct WeeklyReviewView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                if let summary {
+                    ToolbarItem(placement: .primaryAction) {
+                        shareButton(summary)
+                    }
+                }
+            }
+            .sheet(item: $sharing) { content in
+                WeeklyReviewShareSheet(content: content, renderer: shareRenderer)
             }
         }
         #if os(macOS)
@@ -383,6 +418,9 @@ struct WeeklyReviewView: View {
             }
             .sweepAnchor("reviewBreakdown")
 
+            notes(summary)
+                .sweepAnchor("reviewNotes")
+
             highlights(review)
 
             Spacer(minLength: 40)
@@ -465,6 +503,140 @@ struct WeeklyReviewView: View {
         } else {
             dismiss()
         }
+    }
+
+    // MARK: - Notes of the week (RELEASE-1.5.1.md D5)
+
+    /// The notes `readNotes(for:)` read for `week`, or none while they have not been read yet.
+    private func notes(of week: WeeklyReviewMath.WeekRange) -> [WeeklyReviewNotes.DayNotes] {
+        guard let weekNotes, weekNotes.week == week else { return [] }
+        return weekNotes.notes
+    }
+
+    /// Reads `week`'s notes once: ONE fetch of the week's records (`WeeklyReviewNotes.
+    /// fetchDescriptor`, review R8), matched against the review's habits. It only reads, so
+    /// nothing is touched or synced (Data safety 5). A failed fetch lists nothing, as a week
+    /// without notes does.
+    private func readNotes(for week: WeeklyReviewMath.WeekRange) {
+        guard weekNotes?.week != week else { return }
+        let fetched = (try? modelContext.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
+        weekNotes = WeekNotes(week: week, notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week))
+    }
+
+    /// "Notes" under the breakdown: each habit's day with a note, by day, then in the rows'
+    /// order. Hidden when the week has none (and for a day whose only note is whitespace, which
+    /// History's dot still marks: WeeklyReviewNotes says why).
+    @ViewBuilder
+    private func notes(_ summary: Summary) -> some View {
+        let notes = notes(of: summary.week)
+        if !notes.isEmpty {
+            let byID = Dictionary(habits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Notes")
+                    .font(.headline)
+                    .padding(.horizontal)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(notes, id: \.rowID) { note in
+                    // A habit archived or deleted since the read is left out (the next week page
+                    // reads again).
+                    if let habit = byID[note.habitID] {
+                        noteRow(note, habit: habit)
+                    }
+                }
+            }
+        }
+    }
+
+    /// One habit's day: the day and the habit, then the kept record's note in its first two lines,
+    /// then any other live note of that day, smaller and secondary (D5: no note a user wrote is
+    /// hidden). VoiceOver hears the notes whole, not two lines. A tap closes the review and opens
+    /// the habit's History on that day. Wraps at every size: nothing here is fixed-width.
+    private func noteRow(_ note: WeeklyReviewNotes.DayNotes, habit: Habit) -> some View {
+        let day = Self.noteDay(note.day, locale: appLocale)
+        return Button {
+            openHistory(note)
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "\(day) · \(habit.emoji) \(habit.name)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if let kept = note.kept {
+                        Text(verbatim: kept)
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                    }
+                    ForEach(note.others, id: \.self) { other in
+                        Text(verbatim: other)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 4)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+        .accessibilityLabel(Text(verbatim: "\(day), \(habit.emoji) \(habit.name)"))
+        .accessibilityValue(Text(verbatim: note.all.joined(separator: "\n")))
+        .accessibilityHint(Text("Opens History"))
+        .help("Opens History")
+        .accessibilityIdentifier("review.note.\(habit.id.uuidString).\(HabitStats.dayNumber(ofKey: note.day))")
+    }
+
+    /// A note's day in the picked language, "Mon, Nov 3", formatted in UTC because it is a
+    /// day-key (as `dates(of:today:locale:)`).
+    static func noteDay(_ day: Date, locale: Locale) -> String {
+        let utc = HabitCalendar.utc
+        let style = Date.FormatStyle(locale: locale, calendar: utc, timeZone: utc.timeZone)
+            .weekday(.abbreviated).month(.abbreviated).day()
+        return day.formatted(style)
+    }
+
+    /// The note's tap: History on that day in place of the review. The shell's request is
+    /// replaced, so the review's sheet goes and History's comes, as Statistics' heatmap asks for
+    /// it (`ShellState.issue` would refuse: the review is the shell's sheet on screen). History
+    /// takes a LOCAL instant (`HabitHistoryView.day`), so the day-key goes in as that day's noon.
+    /// Outside the shell (a hosted test of the view alone) the review only closes. Writes nothing.
+    private func openHistory(_ note: WeeklyReviewNotes.DayNotes) {
+        guard let shell else {
+            dismiss()
+            return
+        }
+        let day = HabitHistoryView.noon(ofDay: HabitStats.dayNumber(ofKey: note.day), in: .current)
+        shell.request = .history(habitID: note.habitID, day: day)
+    }
+
+    // MARK: - Share the week (RELEASE-1.5.1.md D6)
+
+    /// The toolbar's share button: the share sheet (its preview, "Include notes", the ShareLink).
+    private func shareButton(_ summary: Summary) -> some View {
+        Button {
+            sharing = shareContent(summary)
+        } label: {
+            Label("Share Week", systemImage: "square.and.arrow.up")
+        }
+        .help("Share Week")
+        .accessibilityIdentifier("review.share")
+    }
+
+    /// What the image shows: the week on screen, from the same cached stats and notes as the page.
+    private func shareContent(_ summary: Summary) -> WeeklyReviewShare.Content {
+        let calendar = Calendar.current
+        let stats = cache.stats(for: habits, today: summary.today, calendar: calendar)
+        return WeeklyReviewShare.content(habits: habits, groups: groups, stats: stats, week: summary.week,
+                                         today: summary.today, calendar: calendar,
+                                         notes: notes(of: summary.week), locale: appLocale)
     }
 
     // MARK: - Sections and rows
@@ -697,8 +869,9 @@ struct WeeklyReviewView: View {
 ///
 /// Capped at AX2 by its CALLER: `side` is this view's own `@ScaledMetric`, which reads the size
 /// in the environment it is given, so a cap inside `body` never reached it (the pre-freeze review:
-/// ~50 pt cells at AX5, wider than a 390 pt iPhone's row).
-private struct DayStrip: View {
+/// ~50 pt cells at AX5, wider than a 390 pt iPhone's row). Internal since 1.5.1: the share image
+/// draws the same strip (WeeklyReviewShare.swift, D6).
+struct DayStrip: View {
     let states: [WeeklyReviewMath.DayState]
     let color: Color
     @ScaledMetric(relativeTo: .caption) private var side: CGFloat = 14
@@ -753,8 +926,9 @@ private struct DayStrip: View {
 ///
 /// No caption since 1.4.2: the header above it names the week ("This week so far", "Last week"),
 /// and a ring that said "This Week" over last week would contradict it. Drawn only with a rate:
-/// a week with nothing to count has no ring (D8: no dash ring).
-private struct WeeklyRateRing: View {
+/// a week with nothing to count has no ring (D8: no dash ring). Internal since 1.5.1, for the
+/// share image (D6).
+struct WeeklyRateRing: View {
     let rate: Double
     @ScaledMetric(relativeTo: .largeTitle) private var diameter: CGFloat = 120
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 36
@@ -778,4 +952,9 @@ private struct WeeklyRateRing: View {
         }
         .frame(width: diameter, height: diameter)
     }
+}
+
+private extension WeeklyReviewNotes.DayNotes {
+    /// The notes list's identity: one habit's day.
+    var rowID: String { "\(habitID.uuidString).\(HabitStats.dayNumber(ofKey: day))" }
 }

@@ -486,6 +486,32 @@ struct StrideApp: App {
         if let request = launchHistoryRequest(in: context) ?? launchReviewRequest() { shell.request = request }
         if let habitID = launchStatsHabitID(in: context) { shell.statsHabitID = habitID }
         if let scope = launchStatsScope(in: context) { shell.statsScope = scope }
+        writeLaunchShareReview(in: context)
+    }
+
+    /// `-shareReview <path> [-shareReviewNotes]` (RELEASE-1.5.1.md D6, D9): this week's share
+    /// image, as the review's share sheet draws it (notes off unless `-shareReviewNotes`), written
+    /// to `<path>` as a PNG for the capture (G6), since `simctl` cannot tap the share button.
+    /// DEBUG-only like `-openReview`; it prints what it did. A Release build writes the picture
+    /// nowhere but the share sheet (Data safety 5).
+    @MainActor
+    static func writeLaunchShareReview(arguments: [String] = CommandLine.arguments, in context: ModelContext,
+                                       now: Date = Date()) {
+        guard let flag = arguments.firstIndex(of: "-shareReview"), flag + 1 < arguments.count else { return }
+        let url = URL(fileURLWithPath: arguments[flag + 1])
+        let includeNotes = arguments.contains("-shareReviewNotes")
+        guard let content = WeeklyReviewShare.currentWeek(in: context, now: now, locale: appLocale),
+              let data = WeeklyReviewShare.pngData(content, includeNotes: includeNotes, locale: appLocale)
+        else {
+            print("[shareReview] nothing to draw (no habits)")
+            return
+        }
+        do {
+            try data.write(to: url, options: .atomic)
+            print("[shareReview] wrote \(url.path) (notes \(includeNotes ? "on" : "off"))")
+        } catch {
+            print("[shareReview] could not write \(url.path): \(error)")
+        }
     }
 
     /// `-openReview this|last|<yyyy-mm-dd>` (RELEASE-1.4.2.md W8; the date since 1.5.0, D6): the
