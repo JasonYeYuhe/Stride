@@ -107,7 +107,11 @@ Charts, no macOS widgets, nothing free moves behind Pro).
     each of the last 8 Monday weeks, drawn with the bars the trend card already uses (no Swift
     Charts). A week with no counted member is not drawn.
   - A set with no counted day yet shows one line instead of numbers (a new key, ×6).
-  - The habit rows' own 30-day figure (`completionRate`) is **not** changed in 1.5.1 (Q10).
+  - **One 30-day number in Statistics (Q10, the owner's yes on 12-08):** the free card's "30d Avg"
+    is the mean of the habits' non-nil `countedRate(days: 30)`, and the habit detail's "30-Day Rate"
+    tile and its share card read `countedRate(days: 30)`; both were `completionRate`. With nothing
+    counted yet the card and the tile show "–" (spoken "No rate yet", a new key ×6); the share
+    card keeps 0 % there, as before. On All, "30d Avg" is now exactly the Overview's rate.
 - **Gates.** All's Overview is Advanced Analytics; a group's Overview is Habit Groups. A free or
   lapsed user who taps a group chip or All sees the free OverallStatsCard and a `ProLockedCard`
   for the Overview (Habit Groups' card for a group, Advanced Analytics' for All) with a blurred
@@ -292,8 +296,10 @@ Charts, no macOS widgets, nothing free moves behind Pro).
    follows). VoiceOver hints ("Double tap…") stay: they are VoiceOver's own gesture on iOS and are
    not shown on the Mac.
 5. **The 1st-of-month History test** (`testAChangedNoteOverTheCapIsNeverDroppedWithoutAsking`,
-   StrideAppTests/HabitHistoryTests.swift:231-289) gets an injected clock fixed mid-month, so CI's
-   UTC 1st no longer takes the retry path.
+   StrideAppTests/HabitHistoryTests.swift) opens History on the 15th of last month and picks the
+   14th, so it never crosses a month and CI's UTC 1st no longer takes the retry path. Done in G6
+   with fixed days rather than an injected clock: History reads `Date()` only to clamp the day it
+   is opened on (Gemini N2), and a past day needs no clock. Its retry helper is gone.
 6. **Argon 5–7 of 1.5.0:** the at-risk latch admits a habit added while Today is open; a
    times-per-week habit whose start is in the future reads no "more" words; a Mac Settings window
    re-reads the Daily Reminder when Today's offer turns it on (the service posts a change it
@@ -438,7 +444,7 @@ review request's content into the inbox so the tap path can be driven without wa
 | Q7 | Release authority for 1.5.1: the per-step go as before 12-02, or the same delegation as 1.5.0 from the freeze | Ask at the freeze |
 | Q8 | D7's three sentences (draft above, revised 12-08: no colour claim) and the AddHabitView footer | Approve or edit at G7 |
 | Q9 | Store frames: replace the Weekly Review frame's position 6 with the Overview, or add it as 7th (iPhone allows 10) | Add as the 7th, in all 6 locales |
-| Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. **Reopened 12-08 (Gemini P1):** on All, the free card's "30d Avg" (`completionRate`) sits directly above the Overview's "30-Day Rate" (`countedRate`) for the same habits, so before the day's check-ins the two differ on one screen; and a ranked row's rate differs from the detail its tap opens. Leave them, or move "30d Avg" and the rows to `countedRate` in 1.5.1 (a free number changes; every Stats frame and its tests change, and G6 recaptures them anyway) | Move both to `countedRate` in G6: one 30-day number in Statistics |
+| Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. **Reopened 12-08 (Gemini P1):** on All, the free card's "30d Avg" (`completionRate`) sits directly above the Overview's "30-Day Rate" (`countedRate`) for the same habits, so before the day's check-ins the two differ on one screen; and a ranked row's rate differs from the detail its tap opens. Leave them, or move "30d Avg" and the rows to `countedRate` in 1.5.1 (a free number changes; every Stats frame and its tests change, and G6 recaptures them anyway) | **Decided 12-08 (owner): move both.** Done in G6 (D1) |
 
 ## Review log
 
@@ -555,3 +561,35 @@ integrator before it was taken.
   code these fixes touch (GroupEditing's delete, History's clamp, the review rule's removal, the
   share's read) run first in G6. **For G6, added:** Data safety 4's cold launch with a late store
   (hosted); Q10's move to `countedRate` if the owner agrees.
+- 2026-12-08 (evening), **G6, the first pass** (owner: "Q10 同意，空间腾出来了，继续 G6"; the owner
+  chose to count the purgeable space, about 69 GB, against the 30 GB floor, while `df` read 26 GB:
+  the rest sat in a Time Machine local snapshot).
+  - **Q10** done (D1): "30d Avg" and the detail's "30-Day Rate" read `countedRate`; on All the
+    card equals the Overview. A hosted case pins both. The free sweep's Stats frames change with it
+    (the standard set reads 42 %).
+  - **D8.5** done with fixed mid-month days (D8). **Data safety 4**'s cold launch with a late store:
+    a hosted case (launch plans before any answer, then `.unverified`, then `.entitled`: never
+    removed or added again, 57 throughout).
+  - **Rehearsal:** `colorHex` in the digest; G1 (recolour, a one-row reorder, a delete that
+    ungroups on B) and G2 (whole-row last-write-wins: an offline recolour on B and a rename on A
+    keep only the later edit, whichever pushes first). `sync_rehearsal.sh` 125 / 0 (1 skipped).
+    Found: sync.js does not null a deleted group's members (only a habit's own push does); the
+    deleting device pushes them itself, so it holds. SyncReconciler's comment corrected.
+  - **O18:** `server/ops/demo-add-group.js` (add-only, idempotent, `--dry-run`; a missing or
+    doubled member writes nothing), 7 server tests. Server 658 / 0. Not yet rehearsed on a
+    production copy (owner's go), not in DEPLOY.md yet; a full re-seed of the demo account would
+    drop the group unless the script runs again.
+  - **Sweep:** new frames 40–46 (`-openStats`, `-statsScrollTo overviewMembers|overviewTrend`,
+    `-openGroupEditor`, `-scrollTo settingsGroups@bottom|settingsWeeklyReview|reviewNotes`,
+    `-reviewNotification`, `-shareReview … -shareReviewWeek last`). Every PNG past the blank-frame
+    check: iPhone 17 Pro Max Pro 55 (default) and 90 (AX5), iPad Pro 13" Pro 55 and 90, iPhone
+    free 34 and 54 (`~/Library/Caches/Stride-build/plan-1.5.1/g6/`). Read by the integrator: the
+    Overview's rate is the mean of its rows (All 85 %, Health 91 %), the tap opens last week, the
+    notes list, the editor, Settings' crowns for free, iPad AX5's rows and trend.
+  - **Tests at `5c41343`:** StrideTests 965 / 0 (2 skipped) in Los Angeles; Tokyo the same once
+    `StatsPerformanceTests` was re-run alone (its review bound missed 0.5 s at 0.64 s while the
+    hosted build ran beside it: load, not a regression). Hosted 520 / 0 (3 StoreKit skips) on the
+    iPhone 17. StrideMac builds.
+  - **Left for G6:** `mac_variant` in 6 locales (it puts windows on the owner's screen: asked);
+    Q4's before/after capture; O18 on a production copy (owner's go); the "Mac-sized" demo set,
+    only if the Mac captures look empty with the Pro set.
