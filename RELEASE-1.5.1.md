@@ -281,6 +281,17 @@ Charts, no macOS widgets, nothing free moves behind Pro).
 - The six STRIDE PRO description blocks, the review notes, the IAP review notes (`iap_copy.py`,
   owner's go) and the test pins (LocalizationSourceScanTests.swift:213-231) change in the same
   commit, in all 6 locales. The wording above is a draft for the owner (Q8).
+- **Done 12-08 (b8108ec; Q8 decided under the owner's delegation).** Habit Groups: "Create groups
+  and see an Overview of each in Statistics" (the row and the group's locked card); the `.groups`
+  paywall subtitle "Create groups and see an Overview of each" (it still said "Organize your
+  habits into groups"); Advanced Analytics: "Insights, the 8-week trend, the strength chart, your
+  top 5 streaks and an Overview of all your habits"; Weekly Review: "Any week at a glance: what
+  improved, what is at risk and your notes, plus a Monday notification if you want one"
+  ("notification", not "reminder": the free Reminders are another section); the footer "New
+  groups are a Stride Pro feature.". The other five locales are in Shared/*.lproj and the six
+  STRIDE PRO blocks in metadata/; ja also fixed 前の30日間比, 30日前比 and 毎週月曜に週間レビューを通知.
+  The IAP review notes (`iap_copy.py`'s `PRO_REVIEW_NOTE`) still name 1.5.0's three claims: they
+  change before `iap_copy.py --yes`.
 - Today's "2/3" and every edit of an existing group are free and are not claimed as Pro anywhere.
 
 **D8 — Carried from 1.5.0 (X4), each with its own small test or capture.**
@@ -341,7 +352,7 @@ review request's content into the inbox so the tap path can be driven without wa
 | **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only; replaces G1's placeholder `case .weeklyReview: return .ignored` and passes `response.notification.date` to `route`), StrideWidget/Sources/StrideWidget.swift (one line: `budget: ReminderPlan.budget(pendingIdentifiers:)` at :244), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled`; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
 | **G5** the review | D5's list and D6; D8.1, D8.3 and D8.4 (ProPaywallView, StoreService string, AppStoreLaunch) | WeeklyReviewView.swift, ProPaywallView.swift, AppStoreLaunch.swift, WeeklyReviewRenderTests, StoreLaunchTests, StatsPerformanceTests (notes bound, after G2 lands) | notes list and tap; share renders once and leaves notes out by default; icon frame scales; Mac bar inset | M, after G1 |
 | **G6** verification | DemoData: groups with colours and a Mac-sized set; `-openStats`, `-shareReview`; the a11y sweep's new frames (Statistics All and a group, Today's headers, the editor sheet, the review's notes, at default and AX5); `mac_variant` in 6 locales; the rehearsal's `colorHex` digest and the group scenario; D8.5's clock; O18 rehearsed on a production copy | Shared/DemoData.swift, scripts/a11y_sweep.sh, scripts/mac_variant/*, scripts/sync_rehearsal/*, StrideAppTests/HabitHistoryTests.swift, server/ops/demo-add-group.js (new) | free baselines unchanged; blank-frame check; rehearsal green with the new scenario | M, after G2–G5 |
-| **G7** release | D7 lockstep; strings ×6 (integrator); What's New ×6; metadata; review notes; store frames (an Overview frame replaces one Pro frame, Q9); progress log | ProPaywallView.swift (claims only, after G5), metadata/, scripts/release.py, docs/review-notes-1.5.1.md, LocalizationSourceScanTests, this file | gates | M |
+| **G7** release | D7 lockstep; strings ×6 (integrator); What's New ×6; metadata; review notes; store frames (an Overview frame as the 7th, Q9); progress log | ProPaywallView.swift (claims only, after G5), metadata/, scripts/release.py, docs/review-notes-1.5.1.md, LocalizationSourceScanTests, this file | gates | M |
 
 - **Critical path:** G0 → G1 → G3 (the hot file, TodayView and SettingsView) → G6 → G7. G2, G4 and
   G5 run beside G3 (no shared file; G4's row is placed by G3).
@@ -438,12 +449,12 @@ review request's content into the inbox so the tap path can be driven without wa
 | Q1 | Scope: X1 + X3 + X6 (notes, share) + the carried list, freeze 01-22, submit 02-05 (fallback 02-12) | Yes |
 | Q2 | Gates: Overview of a group = Habit Groups, of All = Advanced Analytics; "2/3" and every edit of existing groups free; New Group stays the only Pro action on groups | Yes |
 | Q3 | X3's slot while the switch is on: budget 57 (only then; a base plan of exactly 58 falls back to daily triggers) or the snooze room from 4 to 3 (budget stays 58) | 57 only while on: the snooze room is sized for four habits snoozed at once, which happens |
-| Q4 | Green used as text (labels, links, the change chip in green): the darker #23863C in light mode only, the tint and every filled green unchanged; decided on a before/after capture in G6 | Yes, decide on the capture |
+| Q4 | Green used as text (labels, links, the change chip in green): the darker #23863C in light mode only, the tint and every filled green unchanged; decided on a before/after capture in G6 | Yes, decide on the capture. **Decided 12-08 under the owner's delegation** (adfc019), replacing the #23863C idea: green *text* is `Color.textGreen`: iOS light #217F39 (5.05:1 on white, 4.52:1 on #F2F2F7), Mac light #207936 (4.62:1 on #ECECEC), Increase Contrast #185E2A (7:1 or better on the cards), the system green in dark. Applied per control (`.tint` on fill-free Buttons and Links, `foregroundStyle` on Text), never on a container; Toggles, prominent fills (`filledGreen`), the root tint, toolbars, icons and alerts unchanged. The bordered green-wash buttons (Settings' archived "Restore", the account switch's two exports) became borderless text: no green reaches 4.5:1 on its own wash. Kept for later: Weekly Review's strength chip (text on its own 12 % wash, 4.28:1 on white), as since 1.5.0 |
 | Q5 | Perfect days: (a) a check-in on a rest day counts as done and due; (b) a times-per-week habit counts as due until its week is met. Keep both (as Today's card showed it) or change | Keep both |
 | Q6 | O18: one demo group ("Health": Morning Run, Stretch, Water) added on production by a new ops script, add-only, rehearsed on a production copy first, while no review is open | Yes, at G6 |
 | Q7 | Release authority for 1.5.1: the per-step go as before 12-02, or the same delegation as 1.5.0 from the freeze | Ask at the freeze |
-| Q8 | D7's three sentences (draft above, revised 12-08: no colour claim) and the AddHabitView footer | Approve or edit at G7 |
-| Q9 | Store frames: replace the Weekly Review frame's position 6 with the Overview, or add it as 7th (iPhone allows 10) | Add as the 7th, in all 6 locales |
+| Q8 | D7's three sentences (draft above, revised 12-08: no colour claim) and the AddHabitView footer | Approve or edit at G7. **Decided 12-08 under the owner's delegation:** D7's final wording (D7, b8108ec), with the `.groups` subtitle and "notification" for "reminder" |
+| Q9 | Store frames: replace the Weekly Review frame's position 6 with the Overview, or add it as 7th (iPhone allows 10) | Add as the 7th, in all 6 locales. **Decided 12-08 under the owner's delegation: the 7th**, `07_overview` (All's Overview, `-demoPro -openStats all -statsScrollTo overview`) in the sweep's store set and `screenshots.sh`'s frames |
 | Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. **Reopened 12-08 (Gemini P1):** on All, the free card's "30d Avg" (`completionRate`) sits directly above the Overview's "30-Day Rate" (`countedRate`) for the same habits, so before the day's check-ins the two differ on one screen; and a ranked row's rate differs from the detail its tap opens. Leave them, or move "30d Avg" and the rows to `countedRate` in 1.5.1 (a free number changes; every Stats frame and its tests change, and G6 recaptures them anyway) | **Decided 12-08 (owner): move both.** Done in G6 (D1) |
 
 ## Review log
@@ -613,3 +624,38 @@ integrator before it was taken.
     (19:03, exit 3, frontmost loginwindow); the real store's directory unchanged. It reruns with
     the screen unlocked. The variant held only a stale `stride_session_account` (the local demo
     account, no Keychain token), so the sweep ran with `--force`.
+- 2026-12-08 (night), **G7, the first pass** (under the owner's 1.5.1 delegation: every decision
+  that needs no unlocked screen).
+  - **O18 ran on production** (a38140a, server/DEPLOY.md): Health with its three members, after a
+    backup; `check_demo_account.sh` read "sections: Health 90% (3)" in both zones. A re-seed leaves
+    the group row and re-creates the habits ungrouped, so it empties the group (DEPLOY.md now says
+    so); `check_demo_account.sh` exits 5 when Health has no active member.
+  - **Gates 3 and 4, the iOS halves** (kit runs on a38140a, Debug; iPhone 17 Pro, and the 17 Pro
+    Max as the second device; `~/Library/Caches/Stride-build/plan-1.5.1/g7/gate3/RESULT.md` and
+    `gate4/RESULT.md`). Gate 3 PASS: `upgrade.sh --reminders` from 1.5.0 (25); the switch adds
+    `stride.review.weekly` (weekday 2, 09:00, repeating); a cold launch leaves the pending store
+    byte-identical; the tap opens last week's review for Pro and nothing for free; a lapse removes
+    it and a renewal restores it, by proxy (`-demoPro` dropped, then back). A real StoreKit
+    expiry cannot be driven under simctl: only the hosted ReviewNotificationTests and
+    StoreKitStatusTests cover it (the 16:31 run, 520 / 0, 3 StoreKit skips). Gate 4: create
+    (Pro), recolour and delete with its confirmation PASS on iOS, each synced to the second device
+    through the local server; reorder failed in the UI (below), and its sync passed with the one
+    row a move writes pushed as another device.
+  - **Gate 4's finding:** on iOS the Settings group row's context menu took the long press, so a
+    group could not be dragged to reorder (and `.onTapGesture` alone also kept the row from
+    lifting). The row is now a plain Button (a tap edits) and its context menu is Mac-only; the
+    swipe deletes, the accessibility actions are unchanged (adfc019). Re-verified on the iPhone 17
+    Pro simulator: a long press and drag moved a group up, then down, and a tap opened the editor.
+  - **Q4** decided and applied (adfc019; Owner decisions). **Q8:** D7 (b8108ec, the wording in D7).
+    **Q9:** the 7th frame, `07_overview`.
+  - **This pass:** `WHATS_NEW_BY_VERSION["1.5.1"]` ×6 (free first, then only Pro lines; New Group's
+    colour has its own Pro line; the Overview's changes are not claimed; the Monday notification
+    "reminds", it is not said to open the review) with a copy test in `test_release.py`;
+    docs/review-notes-1.5.1.md (iOS 3909, Mac 3964 characters); `check_demo_account.sh`'s Health
+    guard; DEPLOY.md's re-seed wording; `07_overview` in the sweep's store set and
+    `screenshots.sh`.
+  - **Still open:** gate 4's Mac half (right-click Edit…/Delete…, drag to reorder) and the Mac
+    six-locale sweep, both waiting on an unlocked screen; a real StoreKit renewal on a device; the
+    IAP review notes (D7); the hosted suite and the a11y sweep on the final tree (the paywall rows
+    are longer: `PaywallRenderTests.testTheIPadSheetShowsEveryPlanAboveTheBar` may need a look,
+    and the paywall frames a recapture); the store frames in 6 locales.

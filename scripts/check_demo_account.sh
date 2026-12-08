@@ -10,6 +10,10 @@
 # unit tests were green throughout. Anything with 0 records, a 0 streak on a habit that
 # should have one, or createdAt == today means a reviewer will see a broken app.
 #
+# Since 1.5.1 (O18) it also fails, exit 5, when the group "Health" has no active habit: a
+# re-seed leaves it empty, and the review notes send the reviewer to it. server/DEPLOY.md says
+# how to fill it again.
+#
 # The token is read over SSH from the server's .env and never printed.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

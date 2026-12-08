@@ -84,8 +84,9 @@
 #   46_share_notes_off, _on last week's share image (the demo's notes are there), written by the
 #                           app (`-shareReview <path> -shareReviewWeek last`).
 # The store set (`--set store`, O9): 01_today, 02_stats, 03_history and 04_settings (free, the
-# standard set, as 1.4.1's), then 05_weekly_review (last week) and 06_advanced_analytics (Insights
-# with the PRO chip), both `-demoPro`. scripts/screenshots.sh sizes and files them.
+# standard set, as 1.4.1's), then 05_weekly_review (last week), 06_advanced_analytics (Insights
+# with the PRO chip) and, since 1.5.1, 07_overview (All's Overview: RELEASE-1.5.1.md Q9, a 7th
+# frame), all `-demoPro`. scripts/screenshots.sh sizes and files them.
 #
 # Every PNG this run writes goes through a blank-frame check (scripts/frame_check.swift), and the
 # app must still be running when it is taken (the pid `simctl launch` printed; a launch crash
@@ -608,13 +609,15 @@ if [[ "$SET" == pro ]]; then
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
 if [[ "$SET" == store ]]; then
-    # The App Store frames (header, O9): the free four as 1.4.1's, then the two Pro ones.
+    # The App Store frames (header, O9): the free four as 1.4.1's, then the Pro ones (Q9 of 1.5.1:
+    # the Overview is a 7th).
     capture 01_today.png    -tab 0
     capture 02_stats.png    -tab 1
     capture 03_history.png  -tab 1 -openHistory "Read 30 min"
     capture 04_settings.png -tab 2
     capture 05_weekly_review.png       -tab 1 -demoPro -openReview last
     capture 06_advanced_analytics.png  -tab 1 -demoPro -statsScrollTo insights
+    capture 07_overview.png            -tab 1 -demoPro -openStats all -statsScrollTo overview
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
     xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -stride_onboarding_completed YES -inlineCard none >/dev/null
     sleep "$SETTLE"

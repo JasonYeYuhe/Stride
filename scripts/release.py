@@ -525,6 +525,61 @@ WHATS_NEW_BY_VERSION = {
              "• Los hábitos de veces por semana indican cuántas veces faltan y cuándo la semana está en riesgo.\n"
              "• El Resumen semanal (Stride Pro) ahora repasa cualquier semana, con una tira día a día, los cambios de fuerza, secciones por grupo y tus días perfectos.",
   },
+  # RELEASE-1.5.1.md G7, from the progress log: free first, Pro last (1.5.0's V6). Facts: D2 (Today's
+  # header "2/3", free, drawn collapsed too), D3 (Settings: rename, recolour, reorder, delete with a
+  # confirmation, all free; Edit…/Delete… in the context menu of Today's header, while Settings' rows
+  # have one on the Mac only, gate 4), Q10 (30d Avg and the detail's 30-Day Rate read countedRate:
+  # today only once done, "–" with nothing counted), D1 (All and groups in the chips; the Overview is
+  # Pro; its changes are not claimed: they show only once there is enough history), New Group (Pro,
+  # now a name and a colour) on its own Pro line, D5/D6 (notes, a tap opens History; the share image,
+  # notes off by default), D4 (the Monday switch, Pro, 9:00; the notification "reminds", it is not
+  # said to open the review: on the Mac with no window, or after 10 s, the tap opens nothing). D7's
+  # words (Overview, Statistics, notes, notification) as the catalogs have them, and each locale's
+  # word for "collapsed"; no touch-only verb (the Mac record gets this too).
+  "1.5.1": {
+    "en-US": "• Each group on Today now shows how many of its habits are done that day, such as 2/3, even when collapsed.\n"
+             "• Groups are easier to manage: in Settings you can rename or recolor a group, reorder groups, and delete one, which now asks first (its habits stay, without a group). Edit… and Delete… are also in the context menu of a group’s header on Today.\n"
+             "• In Statistics, “30d Avg” and a habit’s “30-Day Rate” no longer count today against a habit you haven’t done yet, and a habit with nothing to count yet shows “–” instead of 0%.\n"
+             "• Statistics now has All and your groups before your habits. With Stride Pro, each has an Overview: the 30-day rate and average Strength, the habits ranked by Strength, and an 8-week trend.\n"
+             "• New Group (Stride Pro) now lets you pick a color as well as a name.\n"
+             "• Weekly Review (Stride Pro) now lists the week’s notes; choose one to open that day in History. You can also share the week as an image, with notes only if you include them.\n"
+             "• Weekly Review on Mondays (Stride Pro): turn it on in Settings for a notification at 9:00 every Monday that reminds you to look back at last week.",
+    "zh-Hans": "• 「今天」上的每个分组会显示当天的习惯完成了几个，例如 2/3，折叠时也会显示。\n"
+               "• 分组更好管理了：在「设置」中可以重命名分组、更改颜色、调整顺序，删除前也会先确认（分组里的习惯会保留，变为未分组）。「今天」上分组标题的快捷菜单里也有「编辑…」和「删除…」。\n"
+               "• 在「统计」中，习惯今天还没完成时，「30日均值」和习惯的「30日完成率」不再把今天算作错过；还没有可统计日子的习惯会显示「–」，而不是 0%。\n"
+               "• 「统计」现在会在习惯前面列出「全部」和你的各个分组。有了 Stride Pro，每一项都有「概览」：30日完成率和平均习惯强度、按习惯强度排列的习惯，以及 8 周趋势。\n"
+               "• 「新建分组」（Stride Pro）现在除了名称，还可以选择颜色。\n"
+               "• 每周回顾（Stride Pro）现在会列出这一周的备注，选择一条就能在历史记录中打开那一天。还可以把这一周分享为图片，只有选择包含备注时才会带上备注。\n"
+               "• 「每周一提醒查看回顾」（Stride Pro）：在「设置」中开启后，每周一 9:00 会收到通知，提醒你回顾上周。",
+    "zh-Hant": "• 「今天」上的每個分組會顯示當天的習慣完成了幾個，例如 2/3，摺疊時也會顯示。\n"
+               "• 分組更好管理了：在「設定」中可以重新命名分組、更改顏色、調整順序，刪除前也會先確認（分組裡的習慣會保留，變為未分組）。「今天」上分組標題的快速選單裡也有「編輯…」和「刪除…」。\n"
+               "• 在「統計」中，習慣今天還沒完成時，「30日均值」和習慣的「30日完成率」不再把今天算作錯過；還沒有可統計日子的習慣會顯示「–」，而不是 0%。\n"
+               "• 「統計」現在會在習慣前面列出「全部」和你的各個分組。有了 Stride Pro，每一項都有「概覽」：30日完成率和平均習慣強度、按習慣強度排列的習慣，以及 8 週趨勢。\n"
+               "• 「新增分組」（Stride Pro）現在除了名稱，也可以選擇顏色。\n"
+               "• 每週回顧（Stride Pro）現在會列出這一週的備註，選擇一則就能在歷史紀錄中開啟那一天。也可以把這一週分享為圖片，只有選擇包含備註時才會附上備註。\n"
+               "• 「每週一提醒查看回顧」（Stride Pro）：在「設定」中開啟後，每週一 9:00 會收到通知，提醒你回顧上週。",
+    "ja": "• 「今日」の各グループに、その日の完了数が「2/3」のように表示されるようになりました。折りたたんだグループにも表示されます。\n"
+          "• グループを管理しやすくなりました。「設定」でグループの名前と色の変更、並べ替え、削除ができ、削除の前には確認が表示されます（グループ内の習慣は「グループなし」として残ります）。「今日」のグループの見出しのコンテキストメニューにも「編集…」と「削除…」があります。\n"
+          "• 「統計」の「30日平均」と習慣の「30日達成率」で、まだ完了していない習慣の今日の分が未達成として数えられなくなりました。まだ集計できる日がない習慣は、0% ではなく「–」と表示されます。\n"
+          "• 「統計」で、習慣の前に「すべて」と各グループが並ぶようになりました。Stride Pro では、それぞれの「概要」に、30日達成率と定着度の平均、定着度の高い順に並んだ習慣、8週間の推移が表示されます。\n"
+          "• 「新しいグループ」（Stride Pro）で、名前に加えて色も選べるようになりました。\n"
+          "• 週間レビュー（Stride Pro）に、その週のメモが表示されるようになりました。メモを選ぶと、その日の履歴が開きます。週を画像にしてシェアすることもでき、メモは含めるように選んだときだけ入ります。\n"
+          "• 「毎週月曜に週間レビューを通知」（Stride Pro）：「設定」でオンにすると、毎週月曜 9:00 に、先週を振り返るよう通知が届きます。",
+    "ko": "• 이제 ‘오늘’의 각 그룹에 그날 완료한 습관 수가 2/3처럼 표시되며, 그룹을 접어도 보입니다.\n"
+          "• 그룹 관리가 쉬워졌습니다. ‘설정’에서 그룹의 이름과 색상을 바꾸고, 순서를 바꾸고, 그룹을 삭제할 수 있으며, 삭제 전에는 먼저 확인합니다(그룹의 습관은 ‘그룹 없음’으로 남습니다). ‘오늘’에 있는 그룹 머리글의 단축 메뉴에도 ‘편집…’과 ‘삭제…’가 있습니다.\n"
+          "• ‘통계’의 ‘30일 평균’과 습관의 ‘30일 달성률’이 아직 완료하지 않은 습관의 오늘을 더 이상 놓친 날로 세지 않습니다. 아직 집계할 날이 없는 습관은 0% 대신 ‘–’로 표시됩니다.\n"
+          "• 이제 ‘통계’에서 습관 앞에 ‘전체’와 각 그룹이 표시됩니다. Stride Pro에서는 각각의 ‘개요’에서 30일 달성률과 평균 습관 강도, 습관 강도 순으로 정렬된 습관, 8주 추세를 볼 수 있습니다.\n"
+          "• ‘새 그룹’(Stride Pro)에서 이제 이름과 함께 색상도 고를 수 있습니다.\n"
+          "• 주간 리뷰(Stride Pro)에 이제 그 주의 메모가 표시되며, 메모를 선택하면 ‘기록’에서 그날이 열립니다. 한 주를 이미지로 공유할 수도 있고, 메모는 포함하기로 선택한 경우에만 들어갑니다.\n"
+          "• ‘매주 월요일 주간 리뷰’(Stride Pro): ‘설정’에서 켜면 매주 월요일 9:00에 지난주를 돌아보도록 알림이 옵니다.",
+    "es-ES": "• Cada grupo de Hoy muestra cuántos de sus hábitos del día están hechos, por ejemplo 2/3, incluso con el grupo contraído.\n"
+             "• Gestionar los grupos es más fácil: en Ajustes puedes cambiar el nombre o el color de un grupo, reordenar los grupos y eliminar uno, que ahora pide confirmación (sus hábitos se quedan, sin grupo). «Editar…» y «Eliminar…» están también en el menú contextual de la cabecera de un grupo en Hoy.\n"
+             "• En Estadísticas, «Prom. 30d» y la «Tasa 30 días» de cada hábito ya no cuentan hoy como fallado mientras no lo hayas hecho, y un hábito sin nada que contar todavía muestra «–» en lugar de 0%.\n"
+             "• Estadísticas muestra ahora «Todos» y tus grupos antes de tus hábitos. Con Stride Pro, cada uno tiene una Visión general: la tasa de 30 días y la fuerza media, los hábitos ordenados por fuerza y una tendencia de 8 semanas.\n"
+             "• «Nuevo grupo» (Stride Pro) permite ahora elegir el color, además del nombre.\n"
+             "• El Resumen semanal (Stride Pro) muestra ahora las notas de la semana; elige una para abrir ese día en el Historial. También puedes compartir la semana como imagen, con las notas solo si las incluyes.\n"
+             "• «Resumen semanal los lunes» (Stride Pro): actívalo en Ajustes y cada lunes a las 9:00 recibirás una notificación que te recuerda repasar la semana pasada.",
+  },
 }
 
 

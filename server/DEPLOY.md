@@ -995,12 +995,16 @@ group is touched; a missing or doubled member stops it with nothing written (exi
 changes nothing (exit 0). Run on production on 2026-12-08 after `scripts/rehearse_o18/rehearse_o18.sh`
 (a production copy) and a backup (`/root/backups/stride-pre-o18-20261208-202228.db`); then
 `check_demo_account.sh` read "sections: Health 90% (3), Ungrouped 74% (5)" in both zones.
-**A re-seed drops the group** (`seed-demo.js` re-creates the habits): run it again after one,
-while no review is open:
+**A re-seed leaves the group empty:** `seed-demo.js` re-creates the habits ungrouped and does not
+touch `habit_groups`, so the Health row survives with no members (Settings "Health 0", no Health
+section on Today, no Health chip in Statistics). `check_demo_account.sh` then fails with exit 5.
+Run the script again after any re-seed, while no review is open; it finds the group by name,
+leaves it alone and links the three habits:
 
 ```bash
 sudo /usr/bin/node /root/stride-server/ops/demo-add-group.js --dry-run
 #   [demo-add-group] …Z DRY RUN 4 change(s) — group Health added (#34C759, sort order 0), Morning Run linked, …
+#   after a re-seed: "DRY RUN 3 change(s) — group Health already there, left alone, Morning Run linked, …"
 sudo /usr/bin/node /root/stride-server/ops/demo-add-group.js
 #   a second run: "0 change(s) — group Health already there, left alone, Morning Run already in it, …"
 ```
