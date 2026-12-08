@@ -263,6 +263,12 @@ final class LocalizationSourceScanTests: XCTestCase {
             XCTAssertFalse(keys.contains(retired), "the source uses 1.5.0's claim again: \"\(retired)\"")
             XCTAssertFalse(try Self.japaneseKeys().contains(retired), "\"\(retired)\" is back in the catalogs")
         }
+        // 1.5.0's New Group and Rename Group alerts, which GroupEditorSheet replaced (D3): used
+        // nowhere, kept nowhere (their "Create" went too; a word that general may come back).
+        for retired in ["Organize related habits together.", "Rename Group"] {
+            XCTAssertFalse(keys.contains(retired), "the source uses 1.5.0's group alerts again: \"\(retired)\"")
+            XCTAssertFalse(try Self.japaneseKeys().contains(retired), "\"\(retired)\" is back in the catalogs")
+        }
     }
 
     /// The paywall's header subtitle by trigger (RELEASE-1.4.2.md D4) joins D11's pin: it is the

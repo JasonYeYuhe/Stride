@@ -173,8 +173,6 @@
 "None" = "Ninguno";
 "New Group" = "Nuevo grupo";
 "Group name" = "Nombre del grupo";
-"Create" = "Crear";
-"Organize related habits together." = "Agrupa hábitos relacionados.";
 "New groups are a Stride Pro feature." = "Crear grupos nuevos es una función de Stride Pro.";
 "Reminder" = "Recordatorio";
 "Time" = "Hora";
@@ -260,7 +258,6 @@
 "Delete My Account" = "Eliminar mi cuenta";
 "Unable to Delete Account" = "No se pudo eliminar la cuenta";
 "Groups" = "Grupos";
-"Rename Group" = "Renombrar grupo";
 "Edit" = "Editar";
 "Language" = "Idioma";
 "System Default" = "Predeterminado del sistema";

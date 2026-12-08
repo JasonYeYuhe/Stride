@@ -146,8 +146,8 @@ struct OverviewCard: View {
             if !typeSize.isAccessibilitySize {
                 HStack(spacing: 12) {
                     Spacer(minLength: 0)
-                    Text("Strength")
-                    Text("30-Day Rate")
+                    strengthColumn(Text("Strength"))
+                    rateColumn(Text("30-Day Rate"))
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -188,11 +188,11 @@ struct OverviewCard: View {
                     HStack(spacing: 12) {
                         name(habit)
                         Spacer(minLength: 8)
-                        Text(verbatim: "\(strength)")
+                        strengthColumn(Text(verbatim: "\(strength)")
+                            .font(.subheadline.monospacedDigit()))
+                        rateColumn(Text(verbatim: rate)
                             .font(.subheadline.monospacedDigit())
-                        Text(verbatim: rate)
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondary))
                     }
                 }
             }
@@ -207,6 +207,26 @@ struct OverviewCard: View {
         .accessibilityValue(spoken)
         .accessibilityHint("Shows this habit's statistics")
         .accessibilityIdentifier(Self.memberIdentifier(member.id))
+    }
+
+    /// The two number columns, as wide in the header as in every row: the wider of the column's
+    /// name and its widest value, each right-aligned. Sized each to its own text, a row's strength
+    /// sat under "30-Day Rate" and nothing under "Strength".
+    private func strengthColumn(_ content: some View) -> some View {
+        column(Text("Strength"), widest: "100", content)
+    }
+
+    private func rateColumn(_ content: some View) -> some View {
+        column(Text("30-Day Rate"), widest: "100%", content)
+    }
+
+    private func column(_ title: Text, widest: String, _ content: some View) -> some View {
+        ZStack(alignment: .trailing) {
+            title.font(.caption).hidden()
+            Text(verbatim: widest).font(.subheadline.monospacedDigit()).hidden()
+            content
+        }
+        .fixedSize()
     }
 
     private func name(_ habit: Habit) -> some View {

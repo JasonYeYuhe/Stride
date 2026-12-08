@@ -45,7 +45,8 @@ enum EntitlementRefreshOutcome: Equatable, Sendable {
     case entitled
     /// Every entitlement verified and there were none: not Pro (a lapse, a refund, never bought).
     case none
-    /// Some entitlement failed verification and none verified: unknown. Nothing reacts to it.
+    /// Some entitlement failed verification and none verified, or the read was cancelled:
+    /// unknown. Nothing reacts to it.
     case unverified
 
     /// The outcome of a pass that verified `verified` entitlements and failed `unverified`.
@@ -461,6 +462,11 @@ final class StoreService {
                 unverified += 1
             }
         }
+        // A cancelled caller (Settings' `.task(id:)` when the user leaves the tab mid-read) can end
+        // the loop early, as cancelling ends `Transaction.updates`: a short read is no answer, not
+        // "nothing is entitled". Nothing is written, counted or told, so `isPro` and the review
+        // notification stay as they were (D4: a missing answer changes nothing).
+        if Task.isCancelled { return .unverified }
 
         // This now also runs on every foreground / app activation, so don't invalidate every
         // view that reads isPro when nothing changed.

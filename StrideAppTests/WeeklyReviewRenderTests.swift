@@ -704,6 +704,26 @@ final class WeeklyReviewRenderTests: XCTestCase {
         XCTAssertNil(element(noteID(run, 5, 27), in: window))
     }
 
+    /// A note saved while the review is open (a sync pull, History in another window) is listed:
+    /// the notes are read again when the store changes under the page, as the strip and the rates
+    /// are (the cache's `generation`, bumped here as the app's `didSave` observer bumps it), not
+    /// only when the page first shows the week.
+    func testANoteSavedWhileTheReviewIsOpenIsListed() async throws {
+        let (run, read) = try notedAccount()
+        let window = try show(now: Self.local(6, 1, 9))
+        try await waitUntil("the notes") { self.element(self.noteID(run, 5, 27), in: window) != nil }
+        XCTAssertNil(element(noteID(read, 5, 30), in: window))
+
+        let record = try XCTUnwrap(read.records.first { $0.date == Self.key(5, 30) })
+        record.note = "Written on the iPad"
+        record.touch()
+        try context.save()
+        cache.bump(habitID: read.id)
+
+        try await waitUntil("the new note") { self.element(self.noteID(read, 5, 30), in: window) != nil }
+        XCTAssertEqual(element(noteID(read, 5, 30), in: window)?.accessibilityValue, "Written on the iPad")
+    }
+
     /// A week without a note has no "Notes" heading and no row.
     func testNoNotesHeadingWhenTheWeekHasNone() async throws {
         try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)))

@@ -128,6 +128,24 @@ final class OverviewMathTests: XCTestCase {
         }
     }
 
+    /// The printed rate is never a point below the exact mean of the rows printed under it: Jog
+    /// 6 of 30 days (20 %) and Read 21 of 30 (70 %) average 0.44999999999999996, which truncated
+    /// printed 44 % (and so did Statistics' 30d Avg, the same mean).
+    func testThePrintedRateIsTheExactMeanOfWholePercentRows() throws {
+        let jog = habit("Jog", created: key(3, 1))
+        checkIn(jog, on: keys(key(6, 25), through: today))
+        let read = habit("Read", created: key(3, 1))
+        checkIn(read, on: keys(key(6, 10), through: today))
+        let o = try XCTUnwrap(overview([jog, read]))
+        XCTAssertEqual(o.ranking.compactMap(\.rate).map(StatsInsights.percent).sorted(), [20, 70])
+        XCTAssertEqual(StatsInsights.percent(o.rate), 45)
+        XCTAssertEqual(StatsInsights.percent((0.15 + 0.95) / 2), 55)
+        XCTAssertEqual(StatsInsights.percent((0.16 + 1) / 2), 58)
+        XCTAssertEqual(StatsInsights.percent(0.629), 62, "still truncated: 62.9 % reads 62 %")
+        XCTAssertEqual(StatsInsights.percent(1), 100)
+        XCTAssertEqual(StatsInsights.percent(0), 0)
+    }
+
     // MARK: - Young members
 
     /// The change of the rate is over the members with both windows only: a habit younger than 30

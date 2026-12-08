@@ -154,6 +154,9 @@ struct ReviewNotificationRow: View {
             }
             if await service.turnOnReviewNotification(modelContainer: container) == .allowed {
                 notificationDenied = false
+                // Switched off while the permission prompt was up (the Mac's is not modal): that
+                // change was dropped, since the service still held off. The switch says off, so off.
+                if !isOn { await service.turnOffReviewNotification(modelContainer: container) }
             } else {
                 // Bounces off; the service stored nothing. The footer says why, and VoiceOver
                 // hears it, since a switch flipping back says nothing by itself.

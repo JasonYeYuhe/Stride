@@ -364,6 +364,26 @@ final class StoreKitStatusTests: XCTestCase {
         XCTAssertFalse(store.isPro, "not granted, as before")
     }
 
+    /// A refresh whose caller was cancelled (Settings' `.task(id:)` when the user leaves the tab
+    /// mid-read) is no answer: its loop may have read nothing, and nothing read is `.none`, which
+    /// removes the Monday review notification. So nothing is written, counted or told.
+    func testACancelledRefreshIsNoAnswer() async throws {
+        _ = try await buy(.lifetimePro)
+        var outcomes: [EntitlementRefreshOutcome] = []
+        store.onEntitlementsRefreshed = { outcomes.append($0) }
+        let loaded = store.entitlementsLoaded
+        let service = try XCTUnwrap(store)
+
+        let refresh = Task { await service.refreshPurchasedProducts() }
+        refresh.cancel()
+        let outcome = await refresh.value
+
+        XCTAssertEqual(outcome, .unverified)
+        XCTAssertEqual(outcomes, [], "the hook hears nothing")
+        XCTAssertEqual(store.entitlementsLoaded, loaded, "not counted")
+        XCTAssertTrue(store.isPro, "still Pro")
+    }
+
     // MARK: - Unverified
 
     /// An unverified purchase is an error the paywall shows, never a quiet cancel — and grants

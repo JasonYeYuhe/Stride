@@ -8,32 +8,47 @@ final class ReviewNotificationRuleTests: XCTestCase {
 
     // MARK: - The rule
 
-    /// It exists exactly when the switch is on, notifications deliver, and Pro is confirmed.
-    func testItIsWantedExactlyWhenOnAuthorizedAndEntitled() {
+    /// It exists exactly when the switch is on, notifications deliver, Pro is confirmed, and the
+    /// store has a habit.
+    func testItIsWantedExactlyWhenOnAuthorizedEntitledAndWithAHabit() {
         for isOn in [false, true] {
             for authorized in [false, true] {
                 for entitled in [false, true] {
-                    XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: isOn, authorized: authorized, entitled: entitled),
-                                   isOn && authorized && entitled,
-                                   "on \(isOn), authorized \(authorized), entitled \(entitled)")
+                    for hasHabits in [false, true] {
+                        XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: isOn, authorized: authorized,
+                                                                        entitled: entitled, hasHabits: hasHabits),
+                                       isOn && authorized && entitled && hasHabits,
+                                       "on \(isOn), authorized \(authorized), entitled \(entitled), habits \(hasHabits)")
+                    }
                 }
             }
         }
     }
 
     /// `.unverified` (and no refresh at all, which never reaches the rule): no answer, so nothing
-    /// is added or removed, whatever the switch and the permission say.
+    /// is added or removed, whatever the switch, the permission and the store say.
     func testAnUnverifiedRefreshChangesNothing() {
         for isOn in [false, true] {
             for authorized in [false, true] {
-                XCTAssertNil(ReminderPlan.reviewRequestWanted(isOn: isOn, authorized: authorized, entitled: nil))
+                for hasHabits in [false, true] {
+                    XCTAssertNil(ReminderPlan.reviewRequestWanted(isOn: isOn, authorized: authorized, entitled: nil,
+                                                                  hasHabits: hasHabits))
+                }
             }
         }
     }
 
     /// `.none` is an answer: the request goes (the switch's value is the caller's to keep).
     func testNothingEntitledRemovesIt() {
-        XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: true, authorized: true, entitled: false), false)
+        XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: true, authorized: true, entitled: false, hasHabits: true), false)
+    }
+
+    /// No habit, no request (D4): its tap would open "No habits yet". A Pro user with the switch on
+    /// who archived every habit, or whose habits have not synced to a new phone yet, gets none;
+    /// the first habit brings it back.
+    func testNoHabitNoRequest() {
+        XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: true, authorized: true, entitled: true, hasHabits: false), false)
+        XCTAssertEqual(ReminderPlan.reviewRequestWanted(isOn: true, authorized: true, entitled: true, hasHabits: true), true)
     }
 
     // MARK: - The request

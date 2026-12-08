@@ -173,8 +173,6 @@
 "None" = "없음";
 "New Group" = "새 그룹";
 "Group name" = "그룹 이름";
-"Create" = "만들기";
-"Organize related habits together." = "관련된 습관을 함께 정리하세요.";
 "New groups are a Stride Pro feature." = "새 그룹 만들기는 Stride Pro 기능입니다.";
 "Reminder" = "알림";
 "Time" = "시간";
@@ -260,7 +258,6 @@
 "Delete My Account" = "내 계정 삭제";
 "Unable to Delete Account" = "계정을 삭제할 수 없음";
 "Groups" = "그룹";
-"Rename Group" = "그룹 이름 변경";
 "Edit" = "편집";
 "Language" = "언어";
 "System Default" = "시스템 기본값";

@@ -17,6 +17,9 @@ final class ReviewNotificationTests: XCTestCase {
     private var service: NotificationService!
     private var container: ModelContainer!
     private var context: ModelContext!
+    /// The store's one habit before a test adds its own: reminder off, so it has no request, but
+    /// the review request needs a habit (D4).
+    private var habit: Habit!
 
     private let reviewID = "stride.review.weekly"
 
@@ -28,12 +31,16 @@ final class ReviewNotificationTests: XCTestCase {
         let schema = Schema([Habit.self, HabitRecord.self, HabitGroup.self])
         container = try! ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
         context = ModelContext(container)
+        habit = Habit(name: "Run")
+        context.insert(habit)
+        try! context.save()
     }
 
     override func tearDown() {
         NotificationService.testOverride = nil
         scratch.remove()
         service = nil
+        habit = nil
         center = nil
         context = nil
         container = nil
@@ -70,6 +77,15 @@ final class ReviewNotificationTests: XCTestCase {
 
     private func habitIDs() -> Set<String> {
         Set(center.pending.keys.filter { ReminderPlan.isHabitRequest($0) })
+    }
+
+    /// Lets the service's own tasks run until `condition` holds, or fails after five seconds.
+    private func waitUntil(_ what: String, _ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !condition() {
+            guard ContinuousClock.now < deadline else { return XCTFail("timed out waiting: \(what)") }
+            try await Task.sleep(for: .milliseconds(20))
+        }
     }
 
     private func calendar(_ zone: String) -> Calendar {
@@ -151,6 +167,29 @@ final class ReviewNotificationTests: XCTestCase {
 
         await service.applyReviewRule(entitled: true, modelContainer: container)
         XCTAssertNotNil(center.pending[reviewID], "renewed: back")
+    }
+
+    /// No habit, no request (D4: its tap would open "No habits yet"). Over a store without an
+    /// unarchived habit the rule does not add it; the first habit back, the next full pass (every
+    /// save reaches one) adds it with the answer the rule had; the last habit archived, the next
+    /// pass removes it. The switch stays on throughout.
+    func testNoHabitNoRequestAndTheFirstHabitBringsItBack() async throws {
+        setSwitch(true)
+        habit.isArchived = true
+        try context.save()
+        await service.applyReviewRule(entitled: true, modelContainer: container)
+        XCTAssertNil(center.pending[reviewID], "no habit: not added")
+
+        habit.isArchived = false
+        try context.save()
+        service.scheduleAllHabitReminders(modelContainer: container)
+        try await waitUntil("added with the first habit") { self.center.pending[self.reviewID] != nil }
+
+        habit.isArchived = true
+        try context.save()
+        service.scheduleAllHabitReminders(modelContainer: container)
+        try await waitUntil("removed with the last habit") { self.center.pending[self.reviewID] == nil }
+        XCTAssertTrue(service.isReviewNotificationOn, "the rule never writes the switch")
     }
 
     /// `.unverified` changes nothing either way: a pending request stays, a missing one is not

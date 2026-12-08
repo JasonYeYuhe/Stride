@@ -287,6 +287,33 @@ final class GroupEditorTests: XCTestCase {
         try await waitUntil("saved ungrouped") { habit.groupId == nil && !self.context.hasChanges }
     }
 
+    /// The group deleted while the editor is open (a pulled tombstone, or the Mac's Settings
+    /// window): Save does not write its id back (data safety 7).
+    func testAGroupDeletedWhileTheEditorIsOpenIsNotSavedBack() async throws {
+        let work = try groups(["Work"])[0]
+        let habit = Habit(name: "Run")
+        habit.groupId = work.id
+        context.insert(habit)
+        try context.save()
+
+        let window = try show(AddHabitView(editingHabit: habit))
+        try await waitUntil("the editor loaded") {
+            self.saveButton(in: window).map { !$0.accessibilityTraits.contains(.notEnabled) } ?? false
+        }
+        try GroupEditing.delete(work, in: context) { _ in }
+        XCTAssertNil(habit.groupId)
+        let deleted = habit.stamp
+
+        var save: NSObject?
+        try await waitUntil("Save") {
+            save = self.saveButton(in: window).flatMap { $0.accessibilityTraits.contains(.notEnabled) ? nil : $0 }
+            return save != nil
+        }
+        XCTAssertTrue(try XCTUnwrap(save).accessibilityActivate())
+        try await waitUntil("saved") { habit.stamp != deleted && !self.context.hasChanges }
+        XCTAssertNil(habit.groupId, "not the deleted group's id")
+    }
+
     // MARK: - Hosting
 
     /// `view` over this test's store, in the picked language's locale, in a window of its own on

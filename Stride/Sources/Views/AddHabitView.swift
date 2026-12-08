@@ -389,6 +389,10 @@ struct AddHabitView: View {
                 Text("Specific days").tag(HabitSchedule.specificDays)
                 Text("Times per week").tag(HabitSchedule.timesPerWeek)
             }
+            #if os(iOS)
+            // The menu's value is green text: in the root tint, #34C759, 2.2:1 on white (Q4).
+            .tint(Color.textGreen)
+            #endif
 
             if schedule == .specificDays {
                 HStack(spacing: 6) {
@@ -478,6 +482,10 @@ struct AddHabitView: View {
                     Text(group.name).tag(Optional(group.id))
                 }
             }
+            #if os(iOS)
+            // Its value is green text, as Frequency's (Q4).
+            .tint(Color.textGreen)
+            #endif
             Button {
                 switch GroupEditing.newGroupStep(isPro: store.isPro) {
                 case .editor:
@@ -514,7 +522,10 @@ struct AddHabitView: View {
         // An empty day selection would mean "never" — fall back to every day.
         habit.activeDaysMask = (schedule == .specificDays && !activeDays.isEmpty)
             ? Self.mask(from: activeDays) : 127
-        habit.groupId = selectedGroupId
+        // A group deleted while the sheet was open (a pulled tombstone, or the Mac's Settings
+        // window) is not written back: saved as None, as one already gone when it opened (data
+        // safety 7).
+        habit.groupId = GroupEditing.liveGroupID(selectedGroupId, in: groups)
     }
 
     private static func mask(from days: Set<Int>) -> Int {

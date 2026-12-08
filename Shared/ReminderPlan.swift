@@ -88,16 +88,17 @@ enum ReminderPlan {
     }
 
     /// Whether the review request should exist (D4, review R4), after an entitlements refresh or
-    /// the switch: exactly when the switch is on, notifications may be delivered, and Pro is
-    /// confirmed. `entitled` is what the refresh could tell: true (`.entitled`, or DEBUG's
-    /// `-demoPro`), false (`.none`: nothing is entitled — the request goes, the switch keeps its
-    /// value, so a renewal brings it back), or nil (`.unverified`: an entitlement failed
-    /// verification and none verified, so nothing can be said). Nil in, nil out: change nothing.
-    /// No caller asks before the first refresh: a cold launch's `isPro == false` is never an
-    /// answer here (data safety 4).
-    static func reviewRequestWanted(isOn: Bool, authorized: Bool, entitled: Bool?) -> Bool? {
+    /// the switch: exactly when the switch is on, notifications may be delivered, Pro is
+    /// confirmed, and the store has an unarchived habit (D4: never the request while there is
+    /// none — its tap would open "No habits yet"). `entitled` is what the refresh could tell: true
+    /// (`.entitled`, or DEBUG's `-demoPro`), false (`.none`: nothing is entitled — the request
+    /// goes, the switch keeps its value, so a renewal brings it back), or nil (`.unverified`: an
+    /// entitlement failed verification and none verified, so nothing can be said). Nil in, nil
+    /// out: change nothing. No caller asks before the first refresh: a cold launch's
+    /// `isPro == false` is never an answer here (data safety 4).
+    static func reviewRequestWanted(isOn: Bool, authorized: Bool, entitled: Bool?, hasHabits: Bool) -> Bool? {
         guard let entitled else { return nil }
-        return isOn && authorized && entitled
+        return isOn && authorized && entitled && hasHabits
     }
 
     /// One habit's reminder as the planner reads it: a value, so the planner runs without a store.

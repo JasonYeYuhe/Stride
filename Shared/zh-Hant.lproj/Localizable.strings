@@ -173,8 +173,6 @@
 "None" = "無";
 "New Group" = "新增分組";
 "Group name" = "分組名稱";
-"Create" = "建立";
-"Organize related habits together." = "將相關習慣整理在一起。";
 "New groups are a Stride Pro feature." = "新增分組是 Stride Pro 功能。";
 "Reminder" = "提醒";
 "Time" = "時間";
@@ -260,7 +258,6 @@
 "Delete My Account" = "刪除我的帳號";
 "Unable to Delete Account" = "無法刪除帳號";
 "Groups" = "分組";
-"Rename Group" = "重新命名分組";
 "Edit" = "編輯";
 "Language" = "語言";
 "System Default" = "跟隨系統";

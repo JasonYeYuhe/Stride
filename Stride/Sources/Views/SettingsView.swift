@@ -505,7 +505,10 @@ struct SettingsView: View {
                     } label: {
                         Label("Language", systemImage: "globe")
                     }
-                    #if os(macOS)
+                    #if os(iOS)
+                    // The menu's value is green text: in the root tint, #34C759, 2.2:1 on white (Q4).
+                    .tint(Color.textGreen)
+                    #else
                     // The Mac's grouped Form did not link this pop-up to its Label, as it does
                     // Add Habit's plain-text Frequency and Group, so VoiceOver said only
                     // "System Default, pop-up button" (axdump, 1.4.1 gate 10).
