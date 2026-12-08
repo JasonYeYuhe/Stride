@@ -210,7 +210,7 @@ struct ProPaywallView: View {
     /// `NSColor.windowBackgroundColor` on macOS 14 and 15 (#ECECEC, #323232). macOS 26 and later
     /// resolve it to #FFFFFF and #1E1E1E (measured 2026-11-18), which only raise the contrast;
     /// the bar's material is drawn over the same page.
-    static let macLightPage = ColorContrast.RGB(0xECECEC)
+    static let macLightPage = ColorContrast.macLightPage
     static let macDarkPage = ColorContrast.RGB(0x323232)
 
     /// The links' colour on the Mac: the app's green darkened on `macLightPage` to 4.6:1, a margin

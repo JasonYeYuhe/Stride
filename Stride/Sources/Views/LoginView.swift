@@ -106,6 +106,7 @@ struct LoginView: View {
                 if emailUnavailable {
                     Link("Contact Support", destination: StoreUnavailableView.supportURL)
                         .font(.caption)
+                        .tint(Color.textGreen)
                 }
             }
 

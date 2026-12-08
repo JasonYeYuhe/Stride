@@ -20,8 +20,6 @@ struct TodayView: View {
     /// False while the shell keeps this tab hidden; its toolbar item is withdrawn then.
     @Environment(\.shellTabIsActive) private var isActive
     @Environment(\.shellUsesRegularLayout) private var regularLayout
-    /// The "3/3" of a perfect group is drawn in the readable green (D2).
-    @Environment(\.colorScheme) private var colorScheme
     @State private var showingAddHabit = false
     /// A group header's Edit… and Delete… (RELEASE-1.5.1.md D3): the editor sheet, and the group
     /// the confirmation waits on. Both free; the header's tap still folds.
@@ -692,10 +690,6 @@ struct TodayView: View {
         return collapsedGroups.contains(group.id)
     }
 
-    /// The readable green of a perfect group's "3/3" (D2): the system green made readable on
-    /// the background, as Today's links are.
-    static let perfectHex = "#34C759"
-
     /// A group header's spoken label (D2): "Health, 2 of 3 done" when something is due that day,
     /// the name alone when nothing is. The fold state is its value ("Collapsed").
     static func groupHeaderLabel(_ title: String, progress: DailyProgress) -> String {
@@ -716,7 +710,7 @@ struct TodayView: View {
                 fraction
                     .font(.caption.weight(.semibold))
             }
-            .foregroundStyle(Color.readableText(hex: Self.perfectHex, in: colorScheme))
+            .foregroundStyle(Color.textGreen)
             .accessibilityHidden(true)
         } else if progress.due > 0 {
             fraction
@@ -1553,7 +1547,7 @@ struct EmptyStateView: View {
             } label: {
                 Label("Browse Templates", systemImage: "square.grid.2x2")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.textGreen)
             }
             .buttonStyle(.plain)
         }

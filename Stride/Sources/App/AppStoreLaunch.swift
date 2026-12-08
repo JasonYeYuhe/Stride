@@ -168,6 +168,7 @@ struct StoreUnavailableView: View {
             }
             if failure != nil, advice != .tryAgain {
                 Link("Contact Support", destination: Self.supportURL)
+                    .tint(Color.textGreen)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

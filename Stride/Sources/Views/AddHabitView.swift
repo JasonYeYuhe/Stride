@@ -66,7 +66,7 @@ struct AddHabitView: View {
                             showingTemplates = true
                         } label: {
                             Label("Browse Templates", systemImage: "square.grid.2x2")
-                                .foregroundStyle(.green)
+                                .foregroundStyle(Color.textGreen)
                         }
                     }
                 }
@@ -489,7 +489,7 @@ struct AddHabitView: View {
             } label: {
                 HStack {
                     Label("New Group", systemImage: "folder.badge.plus")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.textGreen)
                     if !store.isPro {
                         Spacer()
                         Image(systemName: "crown.fill")

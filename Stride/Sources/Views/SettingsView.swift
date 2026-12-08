@@ -192,7 +192,7 @@ struct SettingsView: View {
                                     .font(.subheadline)
                                 Text("Signed in")
                                     .font(.caption)
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(Color.textGreen)
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -473,8 +473,10 @@ struct SettingsView: View {
                                     }
                                 }
                                 .font(.caption)
-                                .buttonStyle(.bordered)
-                                .tint(.green)
+                                // Text, not a capsule: green text on its own green wash stayed
+                                // under 4.5:1 at any green (RELEASE-1.5.1.md Q4).
+                                .buttonStyle(.borderless)
+                                .tint(Color.textGreen)
                                 // Every archived row has a "Restore" button; the rotor needs them apart.
                                 .accessibilityLabel("Restore \(habit.name)")
                             }
@@ -553,6 +555,7 @@ struct SettingsView: View {
                         // Not under a sync either: its full pull would land after the restore
                         // and remove what it restored (`restore(_:plan:)` also waits it out).
                         .disabled(isRestoring || sync.isSyncing)
+                        .tint(Color.textGreen)
                     }
                 } header: {
                     Text("Export Data")
@@ -628,15 +631,18 @@ struct SettingsView: View {
                     Link(destination: ReviewPromptRule.writeReviewURL) {
                         Label("Rate Stride", systemImage: "star")
                     }
+                    .tint(Color.textGreen)
                 }
 
                 Section("Legal") {
                     Link(destination: URL(string: "https://jasonyeyuhe.github.io/stride-site/terms")!) {
                         Label("Terms of Use", systemImage: "doc.text")
                     }
+                    .tint(Color.textGreen)
                     Link(destination: URL(string: "https://jasonyeyuhe.github.io/stride-site/privacy")!) {
                         Label("Privacy Policy", systemImage: "hand.raised")
                     }
+                    .tint(Color.textGreen)
                 }
             }
             // No title of its own: the shell sets it (ContentView.title), and the Mac's Settings
@@ -1196,6 +1202,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(sync.isSyncing)
+            .tint(Color.textGreen)
             .accessibilityLabel("Sync Now")
             .accessibilityValue(syncAccessibilityValue(lastSync: lastSync, now: now))
         }
@@ -1269,30 +1276,39 @@ struct SettingsView: View {
     }
 
     /// One group: its colour, name and active members. A tap (or VoiceOver's activation) opens
-    /// the editor; the context menu (the Mac's right-click) and the accessibility actions offer
-    /// Edit… and Delete…; a trailing swipe deletes, asked first. Free, Pro or lapsed alike.
+    /// the editor; the accessibility actions, and on the Mac the right-click menu, offer Edit…
+    /// and Delete…; a trailing swipe deletes, asked first. Free, Pro or lapsed alike.
     private func groupRow(_ group: HabitGroup) -> some View {
         let memberCount = GroupEditing.activeMemberCount(of: group, in: allHabits)
-        return HStack {
-            Circle().fill(group.color).frame(width: 10, height: 10)
-            Text(group.name)
-            Spacer()
-            Text("\(memberCount)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        // A Button, not `.onTapGesture`: on iOS the tap gesture kept the long press from lifting
+        // the row, so `.onMove` could not start (gate 4, 2026-12-08). Plain, so the Mac draws no
+        // push button and the name keeps the primary colour.
+        return Button {
+            groupEditor = .edit(group)
+        } label: {
+            HStack {
+                Circle().fill(group.color).frame(width: 10, height: 10)
+                Text(group.name)
+                Spacer()
+                Text("\(memberCount)")
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+            }
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
-        .onTapGesture { groupEditor = .edit(group) }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(group.name), \(memberCount) habits")
         .accessibilityAddTraits(.isButton)
-        // An assistive-technology activation does not go through onTapGesture, so the edit has
-        // to be offered as an explicit action too.
         .accessibilityAction { groupEditor = .edit(group) }
         .accessibilityActions {
             Button("Edit…") { groupEditor = .edit(group) }
             Button("Delete…") { groupToDelete = group }
         }
+        #if os(macOS)
+        // The Mac only: on iOS a context menu takes the long press that starts `.onMove`'s drag,
+        // and the groups could not be reordered (gate 4, 2026-12-08). A tap and the swipe cover
+        // Edit… and Delete… there.
         .contextMenu {
             Button {
                 groupEditor = .edit(group)
@@ -1305,6 +1321,7 @@ struct SettingsView: View {
                 Label("Delete…", systemImage: "trash")
             }
         }
+        #endif
         .swipeActions(edge: .trailing) {
             // No destructive role: that role removes the row at once, before the confirmation
             // has been answered. Red, as the other delete swipes here.
@@ -1331,7 +1348,7 @@ struct SettingsView: View {
         } label: {
             HStack {
                 Label("New Group", systemImage: "folder.badge.plus")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.textGreen)
                 if !store.isPro {
                     Spacer()
                     Image(systemName: "crown.fill")
@@ -1874,6 +1891,7 @@ struct SettingsProRows: View {
             HStack {
                 Button("Restore Purchases", action: onRestore)
                     .disabled(isRestoring)
+                    .tint(Color.textGreen)
                 if isRestoring {
                     Spacer()
                     ProgressView()
@@ -1891,7 +1909,7 @@ struct SettingsProRows: View {
                         .font(.headline)
                     Text("All features unlocked")
                         .font(.caption)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.textGreen)
                 }
             }
             .padding(.vertical, 4)
@@ -1948,7 +1966,7 @@ struct SettingsProRows: View {
                     Spacer()
                     Text("Resubscribe")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.textGreen)
                 }
                 .padding(.vertical, 4)
             }
@@ -1965,10 +1983,12 @@ struct SettingsProRows: View {
             Button(action: onManage) {
                 Label("Manage Subscription", systemImage: "creditcard")
             }
+            .tint(Color.textGreen)
         case .url(let url):
             Link(destination: url) {
                 Label("Manage Subscription", systemImage: "creditcard")
             }
+            .tint(Color.textGreen)
         }
     }
 
