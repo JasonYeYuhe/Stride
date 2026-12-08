@@ -43,10 +43,12 @@ App Store Connect carries 1.5.0's notes over to the new records, so both are rep
 - **At risk this week** is back (1.5.0's pointer, dropped from the first draft for length): it is
   drawn on this week's page only (WeeklyReviewView.swift:165), so it follows the same sentence.
 - **Groups' gestures (gate 4).** iOS: a tap edits, touch and hold then drag reorders, a swipe
-  deletes. Verified on the iPhone 17 Pro simulator on 12-08 after adfc019 (the row's context menu,
-  now Mac-only, had taken the long press). Mac: a click edits, Control-click offers Edit… and
-  Delete…, a drag reorders; **gate 4's Mac half has not run**, so the Mac block's Settings sentence
-  waits on it before the ASC write.
+  deletes. The tap and the drag were re-verified on the iPhone 17 Pro simulator on 12-08 after
+  adfc019 (the row's context menu, now Mac-only, had taken the long press). Gate 4's delete PASS
+  went through that context menu; the swipe, which adfc019 did not change, **has not been run**, so
+  the iOS block's "swipe left to delete" waits on it too. Mac: a click edits, Control-click offers
+  Edit… and Delete…, a drag reorders; **gate 4's Mac half has not run**, so the Mac block's Settings
+  sentence waits on it before the ASC write.
 - **Kept from 1.5.0:** the sign-in steps, the trial and the rating paragraphs, word for word;
   Today's week card and "Not now" (D5 of 1.5.0), condensed into a parenthesis. Q10's free "30d
   Avg" change is not in the notes: nothing for a reviewer to find.

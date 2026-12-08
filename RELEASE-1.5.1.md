@@ -639,13 +639,15 @@ integrator before it was taken.
     expiry cannot be driven under simctl: only the hosted ReviewNotificationTests and
     StoreKitStatusTests cover it (the 16:31 run, 520 / 0, 3 StoreKit skips). Gate 4: create
     (Pro), recolour and delete with its confirmation PASS on iOS, each synced to the second device
-    through the local server; reorder failed in the UI (below), and its sync passed with the one
-    row a move writes pushed as another device.
+    through the local server (the delete through the row's context menu, Mac-only since adfc019);
+    reorder failed in the UI (below), and its sync passed with the one row a move writes pushed as
+    another device.
   - **Gate 4's finding:** on iOS the Settings group row's context menu took the long press, so a
     group could not be dragged to reorder (and `.onTapGesture` alone also kept the row from
     lifting). The row is now a plain Button (a tap edits) and its context menu is Mac-only; the
     swipe deletes, the accessibility actions are unchanged (adfc019). Re-verified on the iPhone 17
     Pro simulator: a long press and drag moved a group up, then down, and a tap opened the editor.
+    The swipe-to-delete was not run, before or after.
   - **Q4** decided and applied (adfc019; Owner decisions). **Q8:** D7 (b8108ec, the wording in D7).
     **Q9:** the 7th frame, `07_overview`.
   - **This pass:** `WHATS_NEW_BY_VERSION["1.5.1"]` ×6 (free first, then only Pro lines; New Group's
@@ -655,7 +657,8 @@ integrator before it was taken.
     guard; DEPLOY.md's re-seed wording; `07_overview` in the sweep's store set and
     `screenshots.sh`.
   - **Still open:** gate 4's Mac half (right-click Edit…/Delete…, drag to reorder) and the Mac
-    six-locale sweep, both waiting on an unlocked screen; a real StoreKit renewal on a device; the
+    six-locale sweep, both waiting on an unlocked screen; iOS swipe-to-delete with its confirmation
+    on the simulator (the iOS review notes name it); a real StoreKit renewal on a device; the
     IAP review notes (D7); the hosted suite and the a11y sweep on the final tree (the paywall rows
     are longer: `PaywallRenderTests.testTheIPadSheetShowsEveryPlanAboveTheBar` may need a look,
     and the paywall frames a recapture); the store frames in 6 locales.

@@ -22,7 +22,7 @@ Widgets pequeño, mediano y grande en la pantalla de inicio (extragrande en iPad
 
 RECORDATORIOS PARA CADA HÁBITO
 
-Cada hábito puede tener su propio recordatorio, a la hora que elijas: meditar a las 7:00, diario a las 21:00. Desde la notificación puedes marcarlo como hecho o posponerlo.
+Dale a cada hábito su propio recordatorio, a la hora que elijas: meditar a las 7:00, diario a las 21:00. Márcalo como hecho o posponlo desde la notificación.
 
 SINCRONIZACIÓN ENTRE DISPOSITIVOS
 
@@ -36,7 +36,7 @@ STRIDE PRO
 
 Stride Pro añade tres cosas:
 
-• Grupos de hábitos: crea grupos y consulta la visión general de cada uno.
+• Grupos de hábitos: crea grupos y consulta la visión general de cada uno en Estadísticas.
 • Análisis avanzado: la tarjeta de Análisis, la tendencia de 8 semanas, el gráfico de fuerza, tus 5 rachas más largas y una visión general de todos tus hábitos.
 • Resumen semanal: cualquier semana de un vistazo, con lo que ha mejorado, lo que está en riesgo y tus notas, además de una notificación cada lunes si quieres.
 
