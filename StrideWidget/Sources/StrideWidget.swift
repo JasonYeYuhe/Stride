@@ -242,7 +242,8 @@ enum WidgetReminderWrite {
         }
         let snoozes = pending.filter { $0.identifier.hasPrefix(ReminderPlan.snoozePrefix) }.count
         let plan = ReminderPlan.plan(settings, evening: .storedInAppGroup(isPerfectToday: progress.isPerfect || (progress.isRestDay && !ordered.isEmpty)),
-                                     today: today, pendingSnoozes: snoozes)
+                                     today: today, budget: ReminderPlan.budget(pendingIdentifiers: pending.map(\.identifier)),
+                                     pendingSnoozes: snoozes)
         let byID = Dictionary(pending.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
         var writes: [Write] = []
         for habit in settings {
@@ -589,8 +590,9 @@ struct LargeWidgetView: View {
                 // A formatted percent, not a "\(n)%" key: no catalog has one, and the
                 // formatter puts the sign where each language wants it.
                 // Past accessibility3 it truncated to "5…"; the ring alone still says it.
+                // Rounded down, as its VoiceOver label, the medium widget and Today: 2 of 3 is 66 %.
                 if !isHuge && entry.totalCount > 0 {
-                    Text(entry.progress, format: .percent.precision(.fractionLength(0)))
+                    Text(entry.progress, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
                         .font(.caption2.bold())
                         .minimumScaleFactor(0.6)
                 }

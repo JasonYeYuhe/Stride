@@ -114,6 +114,9 @@ final class NotificationService {
     // MARK: - UserDefaults Keys (synced via App Group)
 
     private let defaults: UserDefaults
+    /// Where the Weekly Review switch lives (`reviewSwitchKey`): `.standard` in the app, the test's
+    /// throwaway suite in a hosted test.
+    private let reviewDefaults: UserDefaults
 
     var isReminderEnabled: Bool {
         get { defaults.bool(forKey: "reminderEnabled") }
@@ -124,8 +127,29 @@ final class NotificationService {
             } else {
                 removeAllReminders()
             }
+            // Every place that switches it — Settings' row, Today's reminder offer — goes through
+            // here, and a Mac Settings window open meanwhile holds a copy of the switch: it
+            // observes this and reads the service again (RELEASE-1.5.1.md D8.6, Argon 7 of 1.5.0).
+            NotificationCenter.default.post(name: Self.dailyReminderDidChange, object: self)
         }
     }
+
+    /// Posted on the main actor each time the Daily Reminder is switched on or off
+    /// (`isReminderEnabled`) or its time moves (`reminderTime`): Settings observes it
+    /// (`Notification.Name.strideDailyReminderDidChange`, Shared/StrideNotifications.swift).
+    static let dailyReminderDidChange = Notification.Name.strideDailyReminderDidChange
+
+    // MARK: - The Monday review notification (RELEASE-1.5.1.md D4)
+
+    /// The Weekly Review switch's key in `reviewDefaults`: `UserDefaults.standard` in the app — not
+    /// synced, not in Stride's JSON backup (a device backup restores it, which is fine). Its own
+    /// value, apart from whether the request exists: a lapse removes the request and leaves the
+    /// switch on, so a renewal brings the request back.
+    static let reviewSwitchKey = "stride_review_notification"
+
+    /// The switch, as the user left it. Settings' Weekly Review row reads it on appear and writes
+    /// it through `turnOnReviewNotification` / `turnOffReviewNotification`.
+    var isReviewNotificationOn: Bool { reviewDefaults.bool(forKey: Self.reviewSwitchKey) }
 
     var reminderHour: Int {
         get {
@@ -158,6 +182,7 @@ final class NotificationService {
             let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
             reminderHour = components.hour ?? 20
             reminderMinute = components.minute ?? 0
+            NotificationCenter.default.post(name: Self.dailyReminderDidChange, object: self)
         }
     }
 
@@ -177,15 +202,19 @@ final class NotificationService {
         self.init(
             center: UNUserNotificationCenter.current(),
             // The one App Group accessor, which the Mac test variant turns off (STRIDE_MAC_VARIANT).
-            defaults: SharedModelContainer.appGroupDefaults ?? .standard
+            defaults: SharedModelContainer.appGroupDefaults ?? .standard,
+            reviewDefaults: .standard
         )
     }
 
     /// For StrideAppTests: a recording center and a throwaway defaults suite. The app only ever
     /// uses `shared`, built by the private initializer above with the real center and app group.
-    init(center: NotificationScheduling, defaults: UserDefaults) {
+    /// `reviewDefaults` nil keeps the Weekly Review switch in `defaults` too, so a test never
+    /// reads or writes the host app's `.standard`.
+    init(center: NotificationScheduling, defaults: UserDefaults, reviewDefaults: UserDefaults? = nil) {
         self.center = center
         self.defaults = defaults
+        self.reviewDefaults = reviewDefaults ?? defaults
     }
 
     // MARK: - Permission
@@ -364,6 +393,11 @@ final class NotificationService {
                                    intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: NotificationRouter.countCategory, actions: [addOne, snooze],
                                    intentIdentifiers: [], options: []),
+            // The Monday review (RELEASE-1.5.1.md D4): no buttons; its default tap opens the review
+            // (`NotificationRouter.route`), and the handler shows it while Stride is frontmost
+            // (`willPresent`). Registered with the others because the call replaces the whole set.
+            UNNotificationCategory(identifier: NotificationRouter.reviewCategory, actions: [],
+                                   intentIdentifiers: [], options: []),
         ]
     }
 
@@ -391,6 +425,143 @@ final class NotificationService {
         registerCategories()
         if isReminderEnabled { scheduleReminders(modelContainer: modelContainer) }
         if let modelContainer { scheduleAllHabitReminders(modelContainer: modelContainer) }
+        // The review's title and body too, only while it exists (RELEASE-1.5.1.md D4): re-added
+        // under its id, which replaces it and keeps its Monday. Never added here when not pending.
+        let request = SendableRequest(request: reviewNotificationRequest())
+        let center = self.center
+        center.getPendingNotificationRequests { pending in
+            guard pending.contains(where: { $0.identifier == ReminderPlan.reviewIdentifier }) else { return }
+            center.add(request.request, withCompletionHandler: nil)
+        }
+    }
+
+    // MARK: - The Monday review request (RELEASE-1.5.1.md D4)
+
+    /// A request built on the main actor (its text is `appLocalized`), handed to the center's
+    /// callback. `UNNotificationRequest` is immutable once built.
+    private struct SendableRequest: @unchecked Sendable {
+        let request: UNNotificationRequest
+    }
+
+    /// The review request: `ReminderPlan.reviewRequest` (weekday 2, 09:00, repeating, floating)
+    /// with generic text that is never wrong — "Your Weekly Review is ready" / "See how last week
+    /// went.", no numbers —, the review category, the default sound like every other reminder, no
+    /// badge and nothing in `userInfo`.
+    func reviewNotificationRequest() -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = appLocalized("Your Weekly Review is ready")
+        content.body = appLocalized("See how last week went.")
+        content.sound = .default
+        content.categoryIdentifier = NotificationRouter.reviewCategory
+        return Self.notificationRequest(ReminderPlan.reviewRequest, content: content)
+    }
+
+    /// Whether a status delivers: authorized, provisional or ephemeral, as
+    /// `ensureReminderPermission`'s `.allowed`. Not `.denied`, nor `.notDetermined` (an add under
+    /// it is never delivered).
+    static func delivers(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .denied, .notDetermined: return false
+        default: return true
+        }
+    }
+
+    /// Bumped by each rule pass, so a pass that waited on the center returns quietly when a newer
+    /// one started meanwhile (two refreshes in a row: the launch's and a `Transaction.updates`).
+    private var reviewRuleGeneration = 0
+
+    /// What the rule last ran with while the switch was on: Pro as the last refresh (or the
+    /// switch's turn-on) said it, kept when that pass starts, and whether the store had an
+    /// unarchived habit. A full plan pass (`makePlan`, which every save reaches) that finds the
+    /// first habit back, or the last one gone, runs the rule again with that answer (D4: never the
+    /// request while there is no habit).
+    private var reviewRuleEntitled: Bool?
+    private var reviewRuleSawHabits: Bool?
+
+    /// D4's rule after an entitlements refresh (StoreService's hook, installed by StrideApp) or the
+    /// switch: the request exists exactly while the switch is on, notifications deliver, Pro is
+    /// confirmed and the store has a habit (`ReminderPlan.reviewRequestWanted`); `entitled` nil
+    /// (`.unverified`) changes nothing. Adding or removing it moves the habits' budget between 57
+    /// and 58 (review R1), so the full plan runs after it, over `modelContainer` or the store of
+    /// the last full pass: a base plan of exactly 58 meets the existing over-budget fallback while
+    /// the review exists, and gets its weekday triggers back when it goes. Returns once the add or
+    /// the removal is with the center.
+    func applyReviewRule(entitled: Bool?, modelContainer: ModelContainer?) async {
+        guard let entitled else { return }
+        // Kept before the waits: a full pass's re-run that starts meanwhile outdates this pass, and
+        // it runs with this answer, never with the one before it (second review round, S1).
+        if isReviewNotificationOn {
+            reviewRuleEntitled = entitled
+        }
+        reviewRuleGeneration &+= 1
+        let generation = reviewRuleGeneration
+        let authorized = Self.delivers(await center.authorizationStatus())
+        let pending = await pendingIdentifiers()
+        guard generation == reviewRuleGeneration else { return }
+        // The store as it is now, after the waits. No store to read, or a failed count: counted as
+        // having a habit, so a store the rule could not read never removes the request.
+        let container = modelContainer ?? lastPlannedContainer
+        let hasHabits = container.flatMap { container in
+            let unarchived = FetchDescriptor<Habit>(predicate: #Predicate<Habit> { !$0.isArchived })
+            return (try? ModelContext(container).fetchCount(unarchived)).map { $0 > 0 }
+        }
+        if isReviewNotificationOn {
+            reviewRuleSawHabits = hasHabits
+        }
+        guard let wanted = ReminderPlan.reviewRequestWanted(isOn: isReviewNotificationOn, authorized: authorized,
+                                                            entitled: entitled, hasHabits: hasHabits ?? true)
+        else { return }
+        let exists = pending.contains(ReminderPlan.reviewIdentifier)
+        // Not wanted: removed even when the list did not show it — an earlier pass's add may still
+        // be on its way to the center (Gemini N4). Removing an absent id is nothing.
+        if !wanted, !exists {
+            center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.reviewIdentifier])
+        }
+        guard wanted != exists else { return }
+        if wanted {
+            let request = SendableRequest(request: reviewNotificationRequest())
+            let center = self.center
+            await withCheckedContinuation { (added: CheckedContinuation<Void, Never>) in
+                center.add(request.request) { _ in added.resume() }
+            }
+        } else {
+            center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.reviewIdentifier])
+        }
+        // The budget changed (57 / 58): the replace plans again from the pending list it reads.
+        if let container {
+            scheduleAllHabitReminders(modelContainer: container)
+        }
+    }
+
+    /// Settings' Weekly Review switch turned on by a Pro user (the row offers the switch only to
+    /// Pro, and a purchase from its paywall continues here). The permission first, the system
+    /// prompt only when iOS never asked: on the tap, rule 4's own exception. Denied: the switch
+    /// stays off and nothing is added; the row bounces and its footer says why. Allowed: the
+    /// switch is stored on and the request added (the rule, with Pro as the row saw it).
+    @discardableResult
+    func turnOnReviewNotification(modelContainer: ModelContainer?) async -> ReminderPermission {
+        let permission = await ensureReminderPermission(schedulingExistingIn: modelContainer)
+        guard permission == .allowed else { return .denied }
+        reviewDefaults.set(true, forKey: Self.reviewSwitchKey)
+        await applyReviewRule(entitled: true, modelContainer: modelContainer)
+        return .allowed
+    }
+
+    /// The switch turned off: stored off, the request removed whatever Pro says, and the habits'
+    /// budget back to 58.
+    func turnOffReviewNotification(modelContainer: ModelContainer?) async {
+        reviewDefaults.set(false, forKey: Self.reviewSwitchKey)
+        await applyReviewRule(entitled: false, modelContainer: modelContainer)
+    }
+
+    /// The identifiers pending now, read on the center's queue and brought back here.
+    private func pendingIdentifiers() async -> [String] {
+        let center = self.center
+        return await withCheckedContinuation { answered in
+            center.getPendingNotificationRequests { requests in
+                answered.resume(returning: requests.map(\.identifier))
+            }
+        }
     }
 
     // MARK: - Per-Habit Reminders
@@ -416,7 +587,7 @@ final class NotificationService {
             apply(plan)
             return
         }
-        let groups = [group(for: habit, requests: ReminderPlan.plan([settings]).requests)]
+        let groups = [group(for: habit, requests: ReminderPlan.plan([settings], budget: plannedBudget).requests)]
         apply(makingGroups: { _ in groups })
     }
 
@@ -558,6 +729,8 @@ final class NotificationService {
         /// (`PassInput`, finding 5).
         let settings: [ReminderPlan.Settings]
         let evening: ReminderPlan.Evening?
+        /// The per-habit budget `result` was planned with (`plannedBudget`).
+        let budget: Int
         /// Planned with no snooze beyond the budget's room.
         let result: ReminderPlan.Result
         /// The archived habits' ids (the caller's held habit aside): the pass removes whatever of
@@ -600,6 +773,21 @@ final class NotificationService {
                                             calendar: calendar, today: today.dayKey)
             }
         }
+        // No habit: never the review request (D4), whatever Pro is, so its removal needs no answer
+        // (a background launch's sync pull that took the last habit, before any refresh: S2). No
+        // replan: with no habit, the budget plans nothing.
+        let hasHabits = !habits.isEmpty
+        if isReviewNotificationOn, !hasHabits {
+            center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.reviewIdentifier])
+        }
+        // The review request's rule had a habit and now none, or the other way round (an archive,
+        // a delete, a sync pull, the first habit added): it runs again with the last answer, read
+        // when the run starts (a refresh that started before it kept its own: S1), so the request
+        // goes with the last habit and comes back with the first (D4).
+        if isReviewNotificationOn, reviewRuleEntitled != nil, let saw = reviewRuleSawHabits, saw != hasHabits {
+            reviewRuleSawHabits = hasHabits
+            Task { await applyReviewRule(entitled: reviewRuleEntitled, modelContainer: container) }
+        }
         let progress = DailyProgress(of: habits.compactMap { stats[$0.id] }, on: today.dayKey)
         let reminderHabits = habits.filter { ReminderPlan.Settings($0) != nil }
         let settings = reminderHabits.compactMap { habit in
@@ -608,7 +796,8 @@ final class NotificationService {
         // The same read the widget makes of the App Group (`isReminderEnabled`, `reminderHour`,
         // `reminderMinute`), so both processes plan the same evening.
         let evening = ReminderPlan.Evening.stored(in: defaults, isPerfectToday: progress.isPerfect || (progress.isRestDay && !habits.isEmpty))
-        let result = ReminderPlan.plan(settings, evening: evening, today: today)
+        let budget = plannedBudget
+        let result = ReminderPlan.plan(settings, evening: evening, today: today, budget: budget)
         if result.fellBackToDaily {
             // Code-only, and no habit ids in a production log line (D4).
             Self.logger.notice("reminders over the request budget: specific-days habits fall back to one daily trigger")
@@ -616,8 +805,17 @@ final class NotificationService {
         let archived = (try? context.fetch(FetchDescriptor<Habit>(predicate: #Predicate<Habit> { $0.isArchived }))) ?? []
         let archivedIDs = archived.map(\.id).filter { id in !habits.contains { $0.id == id } }
         return StorePlan(habits: habits, stats: stats, today: today, progress: progress,
-                         reminderHabits: reminderHabits, settings: settings, evening: evening, result: result,
-                         archivedIDs: archivedIDs)
+                         reminderHabits: reminderHabits, settings: settings, evening: evening, budget: budget,
+                         result: result, archivedIDs: archivedIDs)
+    }
+
+    /// The per-habit budget a plan is made with before the center has said what is pending
+    /// (RELEASE-1.5.1.md D4, review R1): 57 while the Weekly Review switch is on, else 58, since
+    /// the review request exists only then. A guess, and only that: the replace plans again in the
+    /// center's callback with `ReminderPlan.budget(pendingIdentifiers:)` whenever the pending list
+    /// says otherwise (`PassInput.groups`), so a lapsed user whose switch is still on gets 58.
+    private var plannedBudget: Int {
+        ReminderPlan.budget(reviewRequestExists: isReviewNotificationOn)
     }
 
     /// One unit of the replace: a habit's reminder (every id but its snooze), the Daily Reminder,
@@ -649,18 +847,26 @@ final class NotificationService {
     /// Finding 5: `ReminderPlan.requestBudget` leaves room for four snoozes, but `scheduleSnooze`
     /// has no cap. With more pending, the overlays' budget shrinks by the extra
     /// (`ReminderPlan.plan`'s `pendingSnoozes`); the base plan is unchanged.
+    ///
+    /// 1.5.1 (D4, review R1): the budget is read from the same pending list, 57 while the review
+    /// request is pending and 58 otherwise (`ReminderPlan.budget(pendingIdentifiers:)`), and the
+    /// plan is made again when that differs from the budget `result` was planned with.
     private struct PassInput: @unchecked Sendable {
         let settings: [ReminderPlan.Settings]
         let evening: ReminderPlan.Evening?
         let today: ReminderPlan.Today
+        let budget: Int
         let result: ReminderPlan.Result
         let content: [UUID: UNNotificationContent]
         let eveningContent: UNNotificationContent
         let archivedIDs: [UUID]
 
-        func groups(pendingSnoozes: Int) -> [ReminderGroup] {
-            let result = pendingSnoozes > ReminderPlan.snoozeRoom
-                ? ReminderPlan.plan(settings, evening: evening, today: today, pendingSnoozes: pendingSnoozes)
+        func groups(pendingIdentifiers: [String]) -> [ReminderGroup] {
+            let pendingSnoozes = pendingIdentifiers.filter { $0.hasPrefix(ReminderPlan.snoozePrefix) }.count
+            let pendingBudget = ReminderPlan.budget(pendingIdentifiers: pendingIdentifiers)
+            let result = pendingSnoozes > ReminderPlan.snoozeRoom || pendingBudget != budget
+                ? ReminderPlan.plan(settings, evening: evening, today: today, budget: pendingBudget,
+                                    pendingSnoozes: pendingSnoozes)
                 : self.result
             var groups: [ReminderGroup] = settings.compactMap { settings in
                 guard let content = content[settings.habitID] else { return nil }
@@ -686,7 +892,8 @@ final class NotificationService {
     }
 
     private func passInput(of plan: StorePlan) -> PassInput {
-        PassInput(settings: plan.settings, evening: plan.evening, today: plan.today, result: plan.result,
+        PassInput(settings: plan.settings, evening: plan.evening, today: plan.today, budget: plan.budget,
+                  result: plan.result,
                   content: Dictionary(plan.reminderHabits.map { ($0.id, reminderContent(for: $0) as UNNotificationContent) },
                                       uniquingKeysWith: { first, _ in first }),
                   eveningContent: eveningContent(), archivedIDs: plan.archivedIDs)
@@ -702,13 +909,13 @@ final class NotificationService {
 
     private func apply(_ plan: StorePlan) {
         let input = passInput(of: plan)
-        apply(makingGroups: { input.groups(pendingSnoozes: $0) })
+        apply(makingGroups: { input.groups(pendingIdentifiers: $0) })
     }
 
     private func applyAndWait(_ plan: StorePlan) async {
         let input = passInput(of: plan)
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            apply(makingGroups: { input.groups(pendingSnoozes: $0) }) { done.resume() }
+            apply(makingGroups: { input.groups(pendingIdentifiers: $0) }) { done.resume() }
         }
     }
 
@@ -721,7 +928,8 @@ final class NotificationService {
 
     /// The replace (D4, Gemini A1/A2): once the center has listed what is pending — in its
     /// callback, on its queue, so the comparison and the writes see the same store — the groups are
-    /// built (`makeGroups`, given how many snoozes are pending), and each group whose pending
+    /// built (`makeGroups`, given the pending ids: how many snoozes, and since 1.5.1 whether the
+    /// review request takes a slot), and each group whose pending
     /// requests differ from the planned ones (ids, triggers, and the text, category and habit of
     /// the banner) is replaced. A group that already matches is not touched, so a pass changes only
     /// what changed; the snooze is never in a group. Never a global remove-all: a habit sheet
@@ -740,17 +948,16 @@ final class NotificationService {
     ///
     /// `completion`, when given, runs once the center has answered every add (or at once when
     /// nothing changed).
-    private func apply(makingGroups makeGroups: @escaping @Sendable (Int) -> [ReminderGroup],
+    private func apply(makingGroups makeGroups: @escaping @Sendable ([String]) -> [ReminderGroup],
                        completion: (@Sendable () -> Void)? = nil) {
         let center = self.center
         let defaults = SendableDefaults(defaults: defaults)
         center.getPendingNotificationRequests { pending in
             let byID = Dictionary(pending.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
-            let snoozes = pending.filter { $0.identifier.hasPrefix(ReminderPlan.snoozePrefix) }.count
             let eveningOn = defaults.isEveningOn
             var writes: [(adds: [UNNotificationRequest], removals: [String])] = []
             var missingEvening: ReminderGroup?
-            for group in makeGroups(snoozes) {
+            for group in makeGroups(pending.map(\.identifier)) {
                 let current = group.identifiers.compactMap { byID[$0] }
                 if group.isEvening {
                     let wantsEvening = !group.requests.isEmpty

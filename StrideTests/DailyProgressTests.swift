@@ -392,6 +392,43 @@ final class DailyProgressTests: XCTestCase {
         }
     }
 
+    /// RELEASE-1.5.1.md D2: Today's group headers. Each section's "done/due" is the card's rule over
+    /// its members, so the sections add up to the card exactly, over D2's fixture (a daily, a
+    /// Mon/Wed/Fri on its off day, a 3×/week met, a count habit at target 0, a habit created
+    /// today), before and after check-ins, on the day and the day before.
+    func testTheSectionsAddUpToTheDay() {
+        for calendar in zones {
+            let zone = calendar.timeZone.identifier
+            let daily = habit(created: key(5, 1))
+            let days = habit(.specificDays, activeDays: mwf, created: key(5, 1))
+            let tpw = habit(.timesPerWeek, timesPerWeek: 3, created: key(5, 1))
+            checkIn(tpw, on: [key(6, 1), key(6, 2), key(6, 3)])
+            let zero = habit(kind: .count, target: 0, created: key(5, 1))
+            checkIn(zero, on: [key(6, 4)], value: 3)
+            let new = habit(created: at(6, 4, 9, 0, in: calendar))
+            let sections = [[daily, days], [tpw, zero], [new], []]
+            func check(_ day: Date, _ expected: [DailyProgress], _ label: String) {
+                let s = sections.map { $0.map { stats($0, today: key(6, 4), calendar: calendar) } }
+                let parts = DailyProgress.sections(s, on: day)
+                XCTAssertEqual(parts, expected, "\(zone): \(label)")
+                XCTAssertEqual(DailyProgress(summing: parts), DailyProgress(of: s.flatMap { $0 }, on: day),
+                               "\(zone): \(label): the sections add up to the card")
+            }
+            // Thursday: the daily due, Mon/Wed/Fri rests; 3×/week met, target 0 due; new due.
+            check(key(6, 4), [DailyProgress(done: 0, due: 1), DailyProgress(done: 0, due: 1),
+                              DailyProgress(done: 0, due: 1), DailyProgress(done: 0, due: 0)], "Thursday, open")
+            checkIn(daily, on: [key(6, 4)])
+            checkIn(new, on: [key(6, 4)])
+            check(key(6, 4), [DailyProgress(done: 1, due: 1), DailyProgress(done: 0, due: 1),
+                              DailyProgress(done: 1, due: 1), DailyProgress(done: 0, due: 0)], "Thursday, two done")
+            // Wednesday: the new habit had not started (nothing due in its section).
+            check(key(6, 3), [DailyProgress(done: 0, due: 2), DailyProgress(done: 1, due: 2),
+                              DailyProgress(done: 0, due: 0), DailyProgress(done: 0, due: 0)], "Wednesday")
+        }
+        XCTAssertTrue(DailyProgress.sections([], on: key(6, 4)).isEmpty)
+        XCTAssertEqual(DailyProgress(summing: []), DailyProgress(done: 0, due: 0))
+    }
+
     func testAPerfectDay() {
         let daily = habit(created: key(5, 1))
         let days = habit(.specificDays, activeDays: mwf, created: key(5, 1))

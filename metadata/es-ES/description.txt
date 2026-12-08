@@ -4,9 +4,9 @@ CREA TUS HÁBITOS EN SEGUNDOS
 
 Empieza de cero o con una plantilla, y marca cada hábito con un solo toque. Dale a cada uno un emoji y un color, y ordena la lista a tu gusto.
 
-No todo se reduce a un sí o un no: con los hábitos medibles defines un objetivo diario y su unidad —«Beber agua, 8 vasos» o «Correr, 5 km»— y vas sumando durante el día.
+No todo es sí o no: con los hábitos medibles defines un objetivo diario y su unidad, como «Beber agua, 8 vasos» o «Correr, 5 km».
 
-No todos los hábitos son diarios: elige todos los días, un número de veces por semana o solo ciertos días (lunes, miércoles y viernes).
+No todos los hábitos son diarios: elige todos los días, un número de veces por semana o solo ciertos días.
 
 RACHAS QUE TE IMPULSAN
 
@@ -14,7 +14,7 @@ Stride cuenta tus rachas automáticamente. Los días que un hábito no toca son 
 
 ESTADÍSTICAS Y MAPA DE CALOR
 
-Sigue tu progreso con un mapa de calor de tus últimas 12 semanas. Consulta tu racha actual y la mejor, una puntuación de fuerza que se recupera si fallas un día, tu porcentaje de cumplimiento de los últimos 30 días y en qué días de la semana rindes más. En los hábitos de días concretos, ese porcentaje solo cuenta los días que tocaba. ¿Se te ha olvidado algún día? Corrige los días pasados en tu historial.
+Sigue tu progreso con un mapa de calor de tus últimas 12 semanas. Consulta tu racha actual y la mejor, una puntuación de fuerza que se recupera si fallas un día, tu porcentaje de cumplimiento de los últimos 30 días y en qué días de la semana rindes más. En los hábitos de días concretos, ese porcentaje solo cuenta los días que tocaba. ¿Un olvido? Corrige los días pasados en tu historial.
 
 WIDGETS (iPhone y iPad)
 
@@ -22,7 +22,7 @@ Widgets pequeño, mediano y grande en la pantalla de inicio (extragrande en iPad
 
 RECORDATORIOS PARA CADA HÁBITO
 
-Cada hábito puede tener su propio recordatorio, a la hora que elijas: meditar a las 7:00, diario a las 21:00. Desde la notificación puedes marcarlo como hecho o posponerlo.
+Dale a cada hábito su propio recordatorio, a la hora que elijas: meditar a las 7:00, diario a las 21:00. Márcalo como hecho o posponlo desde la notificación.
 
 SINCRONIZACIÓN ENTRE DISPOSITIVOS
 
@@ -36,9 +36,9 @@ STRIDE PRO
 
 Stride Pro añade tres cosas:
 
-• Grupos de hábitos: organízalos en grupos plegables.
-• Análisis avanzado: la tarjeta de Análisis, el gráfico de tendencia de 8 semanas, el gráfico de fuerza y tus 5 rachas más largas.
-• Resumen semanal: cualquier semana de un vistazo, con lo que ha mejorado y lo que está en riesgo.
+• Grupos de hábitos: crea grupos y consulta la visión general de cada uno en Estadísticas.
+• Análisis avanzado: la tarjeta de Análisis, la tendencia de 8 semanas, el gráfico de fuerza, tus 5 rachas más largas y una visión general de todos tus hábitos.
+• Resumen semanal: cualquier semana de un vistazo, con lo que ha mejorado, lo que está en riesgo y tus notas, además de una notificación cada lunes si quieres.
 
 TU PRIVACIDAD IMPORTA
 
@@ -50,7 +50,7 @@ No necesitas un lunes ni un año nuevo. Necesitas hoy. Descarga Stride y marca t
 
 INFORMACIÓN DE COMPRA Y SUSCRIPCIÓN
 
-Stride Pro se ofrece como suscripción mensual o anual de renovación automática, o como compra única «De por vida», que se paga una sola vez y no se renueva.
+Stride Pro se ofrece como suscripción mensual o anual de renovación automática, o como compra única «De por vida», que no se renueva.
 
 Para las suscripciones: el pago se cargará a tu cuenta de Apple al confirmar la compra. La suscripción se renueva automáticamente a menos que la renovación automática se desactive al menos 24 horas antes del final del periodo en curso, y el cobro se realiza en las 24 horas previas al final de ese periodo. Si se ofrece una prueba gratuita, se te cobrará cuando termine, a menos que la canceles al menos 24 horas antes de que termine. La parte no utilizada de una prueba termina cuando te suscribes. Puedes gestionar o cancelar tu suscripción en los ajustes de tu cuenta de la App Store.
 

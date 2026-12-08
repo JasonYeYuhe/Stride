@@ -7,7 +7,6 @@ struct OnboardingView: View {
     /// "What's in Stride Pro" on the last page (RELEASE-1.4.2.md D12): the paywall, `.onboarding`.
     /// Only on that tap; nothing opens on its own, and Get Started is unchanged.
     @State private var showingPro = false
-    @Environment(\.colorScheme) private var colorScheme
     /// Whether to offer "What's in Stride Pro" (`isPro`, observed).
     private let store = StoreService.shared
 
@@ -155,9 +154,9 @@ struct OnboardingView: View {
                         showingPro = true
                     }
                     .font(.subheadline.weight(.semibold))
-                    // The palette's Green as readable text: the system green and the secondary
-                    // grey are both under 4.5:1 on the light background.
-                    .foregroundStyle(Color.readableText(hex: "#34C759", in: colorScheme))
+                    // The app's green as text (`Color.textGreen`): the system green and the
+                    // secondary grey are both under 4.5:1 on the light background.
+                    .foregroundStyle(Color.textGreen)
                     .buttonStyle(.plain)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

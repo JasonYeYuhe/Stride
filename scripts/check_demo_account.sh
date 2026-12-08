@@ -10,6 +10,10 @@
 # unit tests were green throughout. Anything with 0 records, a 0 streak on a habit that
 # should have one, or createdAt == today means a reviewer will see a broken app.
 #
+# Since 1.5.1 (O18) it also fails, exit 5, when the group "Health" has no active habit: a
+# re-seed leaves it empty, and the review notes send the reviewer to it. server/DEPLOY.md says
+# how to fill it again.
+#
 # The token is read over SSH from the server's .env and never printed.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,11 +24,13 @@ trap 'rm -rf "$OUT"' EXIT
 # Every Shared/*.swift, not a hand-kept list: the 1.3.1 reconciler reaches into the delivery
 # state, the deletion queue and the engine's types, and the old seven-file list stopped
 # compiling the day it landed. The one exclusion is SentryBootstrap.swift — it imports the
-# Sentry package, which a bare swiftc has no module for.
+# Sentry package, which a bare swiftc has no module for. iCloud's untracked duplicates in a
+# checkout under ~/Documents ("SentryBootstrap 3.swift") are skipped too.
 # All the rest build for macOS as they are (SwiftUI/SwiftData/os.log only), checked 2026-09-28.
 SOURCES=()
 for f in "$PROJECT_DIR"/Shared/*.swift; do
-  [[ "$(basename "$f")" == "SentryBootstrap.swift" ]] || SOURCES+=("$f")
+  b="$(basename "$f")"
+  [[ "$b" == "SentryBootstrap.swift" || "$b" =~ \ [0-9]+\.swift$ ]] || SOURCES+=("$f")
 done
 echo "Compiling Shared/ (${#SOURCES[@]} files, not SentryBootstrap.swift) + scripts/demo_check/main.swift..."
 xcrun swiftc -O -swift-version 5 -target arm64-apple-macos14.0 \

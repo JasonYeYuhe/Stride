@@ -262,7 +262,9 @@ relaunch that app. The owner grants it for the sitting and revokes it afterwards
 ### The gate-10 sweep (`capture.sh --sweep`, RELEASE-1.4.2.md W8)
 
 The one mode that launches the variant itself: every paywall fixture and the Weekly Review in the
-six languages, and Statistics' Pro cards, at the full 1440×900 frame and at the minimum width in a
+six languages, Statistics' Pro cards, and since 1.5.1 `--set groups` (Statistics' Overview on All
+and on a group, Today's group headers, the review's notes, the group editor, Settings' Groups and
+weekly-review rows, the review notification's tap, the paywall at its plans), at the full 1440×900 frame and at the minimum width in a
 700-pt window, with `geometry.txt` saying whether each sheet ends inside the window. The script's
 header has the details; what matters before running it:
 
@@ -271,10 +273,12 @@ header has the details; what matters before running it:
   store without tombstones. The sweep refuses to start while the variant holds a session (its
   Keychain item for `yyh.stride.habittracker.mactest`, read as attributes only, or
   `stride_session_account` in its defaults); `--force` runs it anyway. On 2026-11-14 the variant
-  held `demo@stride-review.com`'s session.
+  held `demo@stride-review.com`'s session. On 2026-12-08 only that account's
+  `stride_session_account` default was left, with no Keychain token (so no session), and the
+  1.5.1 sweep ran with `--force`.
 - **It takes the screen.** The variant's window must be frontmost on the current Space. Without
   `--activate` the sweep stops at the first launch whose window is elsewhere (exit 3); with it, it
-  brings the variant forward for every capture, about 200 launches and 20+ minutes for `--set all`,
+  brings the variant forward for every capture, about 400 launches and an hour for `--set all` (200 of them `--set groups`),
   after a 10-second countdown. Run it when nobody is using the Mac.
 - One instance at a time, launched by path and stopped by its pid (also on Ctrl-C); an instance
   that will not stop ends the sweep.

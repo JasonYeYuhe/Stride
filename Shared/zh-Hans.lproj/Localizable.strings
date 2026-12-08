@@ -173,9 +173,7 @@
 "None" = "无";
 "New Group" = "新建分组";
 "Group name" = "分组名称";
-"Create" = "创建";
-"Organize related habits together." = "将相关习惯整理在一起。";
-"Habit groups are a Stride Pro feature." = "习惯分组是 Stride Pro 功能。";
+"New groups are a Stride Pro feature." = "新建分组是 Stride Pro 功能。";
 "Reminder" = "提醒";
 "Time" = "时间";
 "You'll receive a daily reminder for this habit." = "你将每天收到此习惯的提醒。";
@@ -241,7 +239,7 @@
 "30-day rate" = "30日完成率";
 "last 14 days" = "最近 14 天";
 "Habit Groups" = "习惯分组";
-"Organize habits into collapsible groups" = "将习惯整理到可折叠的分组中";
+"Create groups and see an Overview of each in Statistics" = "新建分组，并在统计中查看每个分组的概览";
 "Lifetime" = "终身";
 "Billed annually" = "按年付费";
 "One-time purchase — yours forever" = "一次购买，永久拥有";
@@ -260,7 +258,6 @@
 "Delete My Account" = "删除我的账户";
 "Unable to Delete Account" = "无法删除账户";
 "Groups" = "分组";
-"Rename Group" = "重命名分组";
 "Edit" = "编辑";
 "Language" = "语言";
 "System Default" = "跟随系统";
@@ -524,8 +521,8 @@
    paywall (it replaced "8-week trends, insights & weekly review", removed in 1.4.1), and the
    paywall's subtitle for Weekly Review. "Your top 5 streaks", never "your best streaks": the free
    card keeps its Best Streak tile. */
-"Insights, the 8-week trend, the strength chart and your top 5 streaks" = "洞察、8 周趋势、习惯强度图表和连续记录前 5 名";
-"Any week at a glance: what improved and what is at risk" = "随时回顾任意一周，哪些习惯进步了、哪些可能完不成，一目了然";
+"Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits" = "洞察、8 周趋势、习惯强度图表、连续记录前 5 名，以及所有习惯的概览";
+"Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one" = "随时回顾任意一周，哪些习惯进步了、哪些可能完不成、当周的备注，一目了然；需要的话，每周一还能收到通知";
 
 /* Subscription status in Settings (D12), on iOS and in the Mac Settings window. "Plan" is the row
    whose value is Monthly, Yearly or Lifetime; each %@ is a date. "Manage Subscription" opens
@@ -590,7 +587,7 @@
    "Pro ended" row. "Pro adds three things" are the three feature rows under it. */
 "See what's changing, not just where you are" = "不只看现在的位置，更看清正在发生的变化";
 "Look back at any week" = "回顾任意一周";
-"Organize your habits into groups" = "把你的习惯整理成分组";
+"Create groups and see an Overview of each" = "新建分组，并查看每个分组的概览";
 "Almost everything is free. Pro adds three things." = "几乎所有功能都免费。Pro 额外提供三项功能。";
 "Welcome back" = "欢迎回来";
 
@@ -692,3 +689,27 @@
 "Not now" = "以后再说";
 "Get a reminder each evening" = "每天晚上提醒我";
 "Turn on" = "开启";
+
+/* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */
+"All" = "全部";
+"Overview" = "概览";
+"vs the 30 days before" = "较前30日";
+"vs 30 days ago" = "较30日前";
+"Strength %lld, 30-day rate %lld%%" = "习惯强度 %lld，30日完成率 %lld%%";
+"Strength %lld, no 30-day rate yet" = "习惯强度 %lld，暂无30日完成率";
+"No rate yet" = "暂无完成率";
+"Shows this habit's statistics" = "显示此习惯的统计";
+"Nothing to count yet: the Overview starts with the first day a habit is due" = "暂无可统计的数据：概览从习惯第一个应打卡的日子开始";
+"Edit Group" = "编辑分组";
+"Edit…" = "编辑…";
+"Delete…" = "删除…";
+"%@, %lld of %lld done" = "%1$@，已完成 %2$lld/%3$lld";
+"See how last week went." = "看看上周过得怎么样。";
+"Weekly Review on Mondays" = "每周一提醒查看回顾";
+"Mondays at 9:00. Opens last week's review." = "每周一 9:00。打开上周的回顾。";
+"Notes" = "备注";
+"Share Week" = "分享这一周";
+"Include notes" = "包含备注";
+"Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride 无法在此设备上验证这笔购买。如果你已被扣款，请点按“恢复购买”——恢复不会再次扣费。";
+"Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "你的设备存储空间可能不足。请释放一些空间，然后点按“重试”。（错误 %@ %lld）";
+"Delete “%@”?" = "删除“%@”？";

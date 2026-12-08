@@ -36,6 +36,26 @@ enum StoreError: LocalizedError {
     }
 }
 
+/// What one entitlements refresh could tell (RELEASE-1.5.1.md D4, review R4). Before 1.5.1
+/// `refreshPurchasedProducts` could not fail: its loop does not throw and drops an unverified
+/// entitlement, so "nothing is entitled" and "could not tell" looked the same — and the Monday
+/// review notification must be removed on the first and left alone on the second.
+enum EntitlementRefreshOutcome: Equatable, Sendable {
+    /// At least one entitlement verified: Pro.
+    case entitled
+    /// Every entitlement verified and there were none: not Pro (a lapse, a refund, never bought).
+    case none
+    /// Some entitlement failed verification and none verified, or the read was cancelled:
+    /// unknown. Nothing reacts to it.
+    case unverified
+
+    /// The outcome of a pass that verified `verified` entitlements and failed `unverified`.
+    static func of(verified: Int, unverified: Int) -> EntitlementRefreshOutcome {
+        if verified > 0 { return .entitled }
+        return unverified > 0 ? .unverified : .none
+    }
+}
+
 /// Manages StoreKit 2 subscriptions.
 @MainActor
 @Observable
@@ -61,6 +81,19 @@ final class StoreService {
     /// `refreshPurchasedProducts()` (launch, foreground, Mac activation, Settings shown, the
     /// paywall, a purchase) and so on every verified `Transaction.updates`.
     private(set) var proStatus: ProStatus = .never
+
+    /// How many entitlements refreshes have finished in this process (RELEASE-1.5.1.md D4, review
+    /// R2): 0 until the first, so 0 means `isPro` is still the cold launch's `false`, which is not
+    /// an answer. Observed: the window that holds a review notification's tap waits for it to leave
+    /// 0 (at most 5 s, `ReviewTapDelivery`) before it reads `isPro`.
+    private(set) var entitlementsLoaded = 0
+
+    /// Told the outcome of every entitlements refresh, right after `purchasedProductIDs` is
+    /// written and before the status reads (D4: the review notification's rule). Set once at
+    /// launch by StrideApp; a hosted test's own instance gets a recording fake, so no test reaches
+    /// the host app's real notification center through it. Never called before the first refresh.
+    @ObservationIgnored
+    var onEntitlementsRefreshed: (@MainActor (EntitlementRefreshOutcome) -> Void)?
 
     @ObservationIgnored
     private var updateListenerTask: Task<Void, Error>?
@@ -411,14 +444,29 @@ final class StoreService {
 
     // MARK: - Check Entitlements
 
-    func refreshPurchasedProducts() async {
+    /// Reads `Transaction.currentEntitlements` again, then the display status.
+    ///
+    /// Returns what the read could tell (`EntitlementRefreshOutcome`, RELEASE-1.5.1.md D4): the
+    /// callers that only need `isPro` ignore it. The same outcome goes to
+    /// `onEntitlementsRefreshed`, and `entitlementsLoaded` counts the pass, both at the moment
+    /// `isPro` is final — before the status reads, which never change it.
+    @discardableResult
+    func refreshPurchasedProducts() async -> EntitlementRefreshOutcome {
         var purchased: Set<String> = []
+        var unverified = 0
 
         for await result in Transaction.currentEntitlements {
             if let transaction = checkVerified(result) {
                 purchased.insert(transaction.productID)
+            } else {
+                unverified += 1
             }
         }
+        // A cancelled caller (Settings' `.task(id:)` when the user leaves the tab mid-read) can end
+        // the loop early, as cancelling ends `Transaction.updates`: a short read is no answer, not
+        // "nothing is entitled". Nothing is written, counted or told, so `isPro` and the review
+        // notification stay as they were (D4: a missing answer changes nothing).
+        if Task.isCancelled { return .unverified }
 
         // This now also runs on every foreground / app activation, so don't invalidate every
         // view that reads isPro when nothing changed.
@@ -426,6 +474,10 @@ final class StoreService {
         if entitlementsChanged {
             purchasedProductIDs = purchased
         }
+        // No await since the loop: the count, the hook and `isPro` agree.
+        let outcome = EntitlementRefreshOutcome.of(verified: purchased.count, unverified: unverified)
+        entitlementsLoaded &+= 1
+        onEntitlementsRefreshed?(outcome)
 
         // isPro is final here, before any status read: a slow or failing read never holds back
         // a feature. When it changed, the status follows it at once, from what the last read
@@ -443,10 +495,11 @@ final class StoreService {
         let statuses = await readSubscriptionStatuses()
         var lifetimeRevokedOn: Date?
         if purchasedProductIDs.isEmpty { lifetimeRevokedOn = await lifetimeRevocationDate() }
-        guard generation == statusReadGeneration else { return }   // a newer refresh writes
+        guard generation == statusReadGeneration else { return outcome }   // a newer refresh writes
         lastStatuses = statuses
         lastLifetimeRevokedOn = lifetimeRevokedOn
         setProStatus(resolveProStatus(statuses: statuses, lifetimeRevokedOn: lifetimeRevokedOn))
+        return outcome
     }
 
     // MARK: - Subscription Status (D12)

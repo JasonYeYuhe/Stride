@@ -312,6 +312,7 @@ struct SyncSectionView: View {
         // Not under a sync either: SyncService waits one out, but a second tap meanwhile would
         // queue a second conversion of rows the first has already converted.
         .disabled(busyReason != nil || sync.isSyncing)
+        .tint(Color.textGreen)
         .accessibilityValue(busy ? Text("Processing...") : Text(verbatim: ""))
 
         // Not while an export is being written either: "Export a backup first" is what the
@@ -436,6 +437,7 @@ struct SyncSectionView: View {
             }
         }
         .disabled(isResyncing)
+        .tint(Color.textGreen)
         .accessibilityValue(isResyncing ? Text("Syncing") : Text(verbatim: ""))
         .confirmationDialog("Full Resync?", isPresented: $showingFullResyncConfirm, titleVisibility: .visible) {
             Button("Resync Everything") {

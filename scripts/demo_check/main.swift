@@ -9,7 +9,8 @@ import SwiftData
 // strength 0–100, its Δ30 in points, the completed days of the last 30 and the top 3 runs;
 // then the "last week" block (Weekly Review's numbers for the finished week before this one).
 // Exit codes: 1 no token or sign-in, 2 a broken account, 3 stale (every streak 0), 4 a habit
-// done on at least 25 of the last 30 days scoring below 0.75 (RELEASE-1.4.1.md gate 2).
+// done on at least 25 of the last 30 days scoring below 0.75 (RELEASE-1.4.1.md gate 2), 5 no
+// active habit in the group "Health" (RELEASE-1.5.1.md O18).
 @MainActor
 func run() async throws {
     guard let token = ProcessInfo.processInfo.environment["DEMO_TOKEN"] else {
@@ -83,7 +84,16 @@ func run() async throws {
         if doneIn30 >= 25 && stats.strength < 0.75 { weak.append(habit.name) }
         reviewInputs.append((habit, stats))
     }
-    printLastWeek(reviewInputs, groups: try context.fetch(FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder)])))
+    let groups = try context.fetch(FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder)]))
+    printLastWeek(reviewInputs, groups: groups)
+    // O18 (RELEASE-1.5.1.md): the review notes send the reviewer to the group "Health". A re-seed
+    // (seed-demo.js) re-creates the habits ungrouped and leaves the group row, so the group can be
+    // there and empty: only an active member counts.
+    let health = groups.first { $0.name == "Health" }
+    let healthMembers = health.map { group in
+        habits.filter { $0.groupId == group.id && !$0.isArchived }.map(\.name).sorted()
+    } ?? []
+    print("group Health: \(health == nil ? "missing" : "\(healthMembers.count) active member(s) \(healthMembers)")")
     print("no history: \(noHistory) | zero current streak: \(zeroStreak) | zero 30-day rate: \(zeroRate) | created today: \(createdToday) | rejected rows: \(rowIssues.count)")
 
     // Before any exit below, so a failing run doesn't leave a session behind.
@@ -109,6 +119,11 @@ func run() async throws {
         // Gate 2: a habit done on 25 or more of the last 30 days must read as strong.
         print("FAIL: strength below 75 on a habit done on at least 25 of the last 30 days: \(weak.joined(separator: ", "))")
         exit(4)
+    }
+    if healthMembers.isEmpty {
+        // After a re-seed: server/DEPLOY.md, "The demo group (1.5.1, O18)".
+        print("FAIL: the demo group Health is \(health == nil ? "missing" : "empty") — run server/ops/demo-add-group.js on the server")
+        exit(5)
     }
 }
 

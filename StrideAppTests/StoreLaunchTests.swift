@@ -126,7 +126,12 @@ final class StoreLaunchTests: XCTestCase {
         case .tryAgain:
             return ""
         case .freeStorage:
+            // The Mac's key says "click" (RELEASE-1.5.1.md D8.4); these hosted tests run on iOS.
+            #if os(macOS)
+            return appLocalized("Your device may be out of storage. Free up some space, then click Try Again. (Error \(domain) \(code))")
+            #else
             return appLocalized("Your device may be out of storage. Free up some space, then tap Try Again. (Error \(domain) \(code))")
+            #endif
         case .reinstallIfSynced:
             return appLocalized("If it still fails and you sync with a Stride account, delete Stride, install it again and sign in: your synced habits come back. Without an account, contact support first — deleting Stride also deletes the habits on this device. (Error \(domain) \(code))")
         }

@@ -139,7 +139,7 @@ final class StatsRenderTests: XCTestCase {
         XCTAssertFalse(before.isCompleted(on: day(-21)))
         XCTAssertEqual(before.currentStreak(), 20)
         XCTAssertEqual(before.bestStreak, 20)
-        let rateBefore = before.completionRate(days: 30)
+        let rateBefore = try XCTUnwrap(before.countedRate(days: 30))
         let strengthBefore = before.strength
 
         let target = day(-21), context = self.context!
@@ -153,13 +153,13 @@ final class StatsRenderTests: XCTestCase {
         XCTAssertTrue(after.isCompleted(on: target), "the cell")
         XCTAssertEqual(after.currentStreak(), 30, "the streak")
         XCTAssertEqual(after.bestStreak, 30, "the best streak")
-        XCTAssertGreaterThan(after.completionRate(days: 30), rateBefore, "the rate")
+        XCTAssertGreaterThan(try XCTUnwrap(after.countedRate(days: 30)), rateBefore, "the rate")
         XCTAssertGreaterThan(after.strength, strengthBefore, "the strength")
 
         let stored = try fresh(read)
         XCTAssertEqual(after.completedDayKeys, stored.completedDayKeys)
         XCTAssertEqual(after.strength, stored.strength)
-        XCTAssertEqual(after.completionRate(days: 30), stored.completionRate(days: 30))
+        XCTAssertEqual(after.countedRate(days: 30), stored.countedRate(days: 30))
     }
 
     /// The in-place edit: a count day at 3 of 8 raised to 8 keeps its one record, so the record
@@ -860,7 +860,7 @@ extension StatsRenderTests {
     private func lockedCard(_ stats: HabitStats) -> some View {
         ProLockedCard(
             title: "Advanced Analytics",
-            message: "Insights, the 8-week trend, the strength chart and your top 5 streaks",
+            message: "Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits",
             preview: stats
         ) {}
     }
@@ -894,7 +894,7 @@ extension StatsRenderTests {
             ("missed a Tuesday", missedHabit, stats(missedHabit, today: Self.key(6, 5)), 2),
         ]
         let title = appLocalized("Advanced Analytics")
-        let message = appLocalized("Insights, the 8-week trend, the strength chart and your top 5 streaks")
+        let message = appLocalized("Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits")
         let insightsHeader = appLocalized("Insights")
         // D7's empty states are drawn by the card, never counted as lines (W5).
         let emptyStates = [appLocalized("Insights appear after your first full week"),

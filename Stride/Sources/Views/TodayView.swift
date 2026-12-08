@@ -21,6 +21,11 @@ struct TodayView: View {
     @Environment(\.shellTabIsActive) private var isActive
     @Environment(\.shellUsesRegularLayout) private var regularLayout
     @State private var showingAddHabit = false
+    /// A group header's Edit… and Delete… (RELEASE-1.5.1.md D3): the editor sheet, and the group
+    /// the confirmation waits on. Both free; the header's tap still folds.
+    @State private var groupEditor: GroupEditorTarget?
+    @State private var groupToDelete: HabitGroup?
+    @State private var showGroupSaveError = false
     @Environment(\.scenePhase) private var scenePhase
     /// The folded group headers, per device (RELEASE-1.4.1.md D15): their ids, comma-separated.
     /// Neither synced nor in a backup — how this screen is folded is this device's — and it
@@ -152,9 +157,14 @@ struct TodayView: View {
         let selected: Int
     }
 
+    /// `known`: the habits the pass knew when it latched. A habit outside it (added, or restored
+    /// from the archive, while Today is open) is admitted by its live words
+    /// (`TodayAtRisk.latched`, RELEASE-1.5.1.md D8.6) and then latched with the rest
+    /// (`admitNewHabits`).
     struct AtRiskLatch: Equatable {
         let key: AtRiskKey
         let ids: Set<UUID>
+        var known: Set<UUID> = []
     }
 
     /// The habits the day shows (`shownHabits`) split into ordered sections by group; falls back
@@ -163,7 +173,8 @@ struct TodayView: View {
         guard !groups.isEmpty else { return [(nil, shown)] }
         let groupIds = Set(groups.map { $0.id })
         var sections: [(group: HabitGroup?, habits: [Habit])] = []
-        for g in groups {
+        // sortOrder, then id (RELEASE-1.5.1.md D3): equal sortOrders sort alike on every device.
+        for g in GroupEditing.sorted(groups) {
             let hs = shown.filter { $0.groupId == g.id }
             if !hs.isEmpty { sections.append((g, hs)) }
         }
@@ -204,6 +215,8 @@ struct TodayView: View {
         let calendar: Calendar
         let stats: [HabitStats]
         let shown: [Habit]
+        /// The day shown, as a day-key: what the card and each group header count.
+        let selectedKey: Date
         /// The card (RELEASE-1.5.0.md D2): the day shown, every habit's `DailyProgress` state.
         let progress: DailyProgress
         let key: AtRiskKey
@@ -234,10 +247,21 @@ struct TodayView: View {
                             dailyReminder: WeeklyReviewView.dailyReminderTime(notifications))
             : [:]
         let live = Set(words.filter { $0.value.isAtRisk }.map(\.key))
-        let latched = atRiskLatch.flatMap { $0.key == key ? $0.ids : nil }
-        return Pass(now: now, calendar: calendar, stats: stats, shown: shown,
+        let latched = atRiskLatch.flatMap {
+            $0.key == key ? TodayAtRisk.latched($0.ids, known: $0.known, live: live) : nil
+        }
+        return Pass(now: now, calendar: calendar, stats: stats, shown: shown, selectedKey: selectedKey,
                     progress: DailyProgress(of: stats, on: selectedKey), key: key,
                     words: words, liveAtRisk: live, atRisk: latched ?? live)
+    }
+
+    /// Each section's `DailyProgress` on the day shown (D2): the pass's own stats, no new read
+    /// (`DailyProgress.sections`, the card's rule habit by habit). The sections partition the
+    /// habits the day shows, and a habit it does not show had not started (in neither number),
+    /// so the headers add up to the card.
+    private func sectionProgress(_ sections: [(group: HabitGroup?, habits: [Habit])], in pass: Pass) -> [DailyProgress] {
+        let stats = Dictionary(zip(habits.map(\.id), pass.stats), uniquingKeysWith: { first, _ in first })
+        return DailyProgress.sections(sections.map { $0.habits.compactMap { stats[$0.id] } }, on: pass.selectedKey)
     }
 
     /// D7's words for each habit at `now` (today only), by `TodayAtRisk`: the evening a daily or
@@ -267,8 +291,19 @@ struct TodayView: View {
     /// hidden, the day changing, another day picked — and when the scene becomes active.
     private func latchAtRisk() {
         let pass = makePass()
-        let latch = AtRiskLatch(key: pass.key, ids: pass.liveAtRisk)
+        let latch = AtRiskLatch(key: pass.key, ids: pass.liveAtRisk, known: Set(habits.map(\.id)))
         if atRiskLatch != latch { atRiskLatch = latch }
+    }
+
+    /// The habits changed inside a pass (D8.6): one Today did not know joins the latch as the
+    /// order already reads it (`Pass.atRisk` admits it by its live words), so its own check-in
+    /// does not move it either. A latch of another key is the next pass's to take.
+    private func admitNewHabits() {
+        guard let latch = atRiskLatch else { return }
+        let pass = makePass()
+        guard latch.key == pass.key else { return }
+        let next = AtRiskLatch(key: latch.key, ids: pass.atRisk, known: latch.known.union(habits.map(\.id)))
+        if next != latch { atRiskLatch = next }
     }
 
     private var todayContent: some View {
@@ -295,8 +330,9 @@ struct TodayView: View {
             }
         }
         .background(Color.appBackground)
-        // D7: the at-risk order, latched for this pass.
+        // D7: the at-risk order, latched for this pass; a habit added meanwhile is admitted.
         .task(id: pass.key) { latchAtRisk() }
+        .onChange(of: habits.map(\.id)) { _, _ in admitNewHabits() }
         // No title of its own: the shell sets it from its own state (ContentView.title).
         .toolbar {
             // Gated inside the builder, not around the view: at regular width and on the Mac
@@ -316,6 +352,18 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showingAddHabit) {
             AddHabitView()
+        }
+        // A group header's Edit… and Delete… (D3).
+        .sheet(item: $groupEditor) { target in
+            GroupEditorSheet(target: target)
+        }
+        .groupDeletionDialog($groupToDelete,
+                             memberCount: { GroupEditing.activeMemberCount(of: $0, in: habits) },
+                             onDelete: deleteGroup)
+        .alert("Save Failed", isPresented: $showGroupSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Unable to save changes. Please try again.")
         }
         // The "Sign in again" row's sign-in. Here, not on the row: the sign-in removes the row,
         // and the sheet has to stay for its next step — the account screen, when the device holds
@@ -412,10 +460,12 @@ struct TodayView: View {
             // for scripts/a11y_sweep.sh (DEBUG only).
             .sweepAnchor("todayHabits")
         } else {
+            let sections = groupedSections(pass.shown)
+            let progress = sectionProgress(sections, in: pass)
             LazyVStack(spacing: 16) {
-                ForEach(groupedSections(pass.shown), id: \.group?.id) { section in
+                ForEach(Array(zip(sections, progress)), id: \.0.group?.id) { section, progress in
                     VStack(spacing: 12) {
-                        groupHeader(for: section.group, count: section.habits.count)
+                        groupHeader(for: section.group, progress: progress)
                         if !isCollapsed(section.group) {
                             ForEach(ordered(section.habits, in: pass)) { habit in
                                 row(habit, pass)
@@ -640,8 +690,41 @@ struct TodayView: View {
         return collapsedGroups.contains(group.id)
     }
 
+    /// A group header's spoken label (D2): "Health, 2 of 3 done" when something is due that day,
+    /// the name alone when nothing is. The fold state is its value ("Collapsed").
+    static func groupHeaderLabel(_ title: String, progress: DailyProgress) -> String {
+        let completed = progress.done, total = progress.due
+        return total > 0 ? appLocalized("\(title), \(completed) of \(total) done") : title
+    }
+
+    /// "2/3" when something is due; a checkmark and "3/3" in the readable green when every due
+    /// habit is done; nothing on a day with nothing due ("Rest day" is the card's word). Drawn
+    /// folded too: that is the point of it (D2). Spoken through the header's label.
     @ViewBuilder
-    private func groupHeader(for group: HabitGroup?, count: Int) -> some View {
+    private func sectionProgressBadge(_ progress: DailyProgress) -> some View {
+        let fraction = Text(verbatim: "\(progress.done)/\(progress.due)")
+        if progress.isPerfect {
+            HStack(spacing: 3) {
+                Image(systemName: "checkmark")
+                    .font(.caption.weight(.bold))
+                fraction
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(Color.textGreen)
+            .accessibilityHidden(true)
+        } else if progress.due > 0 {
+            fraction
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// A section's header (D2, D3): its colour, name and "2/3"; a group's folds on a tap, and
+    /// offers Edit… and Delete… in its context menu (the Mac's right-click) and as the same
+    /// accessibility actions. The member count of 1.5.0 is gone: "2/3" says more.
+    @ViewBuilder
+    private func groupHeader(for group: HabitGroup?, progress: DailyProgress) -> some View {
         let title = group?.name ?? appLocalized("Ungrouped")
         let collapsed = isCollapsed(group)
         let header = Button {
@@ -659,9 +742,7 @@ struct TodayView: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                Text("\(count)")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.tertiary)
+                sectionProgressBadge(progress)
                 Spacer()
                 if group != nil {
                     Image(systemName: collapsed ? "chevron.right" : "chevron.down")
@@ -673,20 +754,48 @@ struct TodayView: View {
         }
         .buttonStyle(.plain)
         .disabled(group == nil)
-        .accessibilityLabel("\(title), \(count) habits")
+        .accessibilityLabel(Self.groupHeaderLabel(title, progress: progress))
         .accessibilityAddTraits(.isHeader)
 
-        if group == nil {
+        if let group {
+            // The chevron is the only sign of the collapsed state, so nothing tells VoiceOver
+            // what the double tap did without a value that changes with it.
+            header
+                .accessibilityValue(collapsed ? "Collapsed" : "Expanded")
+                .contextMenu {
+                    Button {
+                        groupEditor = .edit(group)
+                    } label: {
+                        Label("Edit…", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        groupToDelete = group
+                    } label: {
+                        Label("Delete…", systemImage: "trash")
+                    }
+                }
+                // As the habit rows: whether SwiftUI republishes the menu as custom actions
+                // varies, so VoiceOver is given them for certain.
+                .accessibilityActions {
+                    Button("Edit…") { groupEditor = .edit(group) }
+                    Button("Delete…") { groupToDelete = group }
+                }
+        } else {
             // The Ungrouped header is a section title, not a control. Removing .isButton from a
             // real Button is not reliable — the trait is intrinsic — so the button is replaced
             // by a plain element here instead of being annotated into one.
             header
                 .accessibilityRemoveTraits(.isButton)
                 .accessibilityRespondsToUserInteraction(false)
-        } else {
-            // The chevron is the only sign of the collapsed state, so nothing tells VoiceOver
-            // what the double tap did without a value that changes with it.
-            header.accessibilityValue(collapsed ? "Collapsed" : "Expanded")
+        }
+    }
+
+    /// A header's Delete…, once confirmed: as Settings deletes (`GroupEditing.delete`).
+    private func deleteGroup(_ group: HabitGroup) {
+        do {
+            try GroupEditing.delete(group, in: modelContext) { sync.trackDeletedGroup($0) }
+        } catch {
+            showGroupSaveError = true
         }
     }
 }
@@ -696,6 +805,8 @@ struct WeekStripView: View {
     @Binding var selectedDate: Date
     /// The strip's last day: Today's clock (a hosted test's fixed one, RELEASE-1.5.0.md D9).
     var today: Date = Date()
+    /// The AX scroll view's inner horizontal margin (D8.2): the cells' own horizontal padding.
+    static let scrollMargin: CGFloat = 12
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The seven days ending today, at their local midnights (`Date.lastNDays(7)` on `today`).
@@ -715,6 +826,9 @@ struct WeekStripView: View {
             ScrollView(.horizontal) {
                 strip(scrolling: true)
             }
+            // Inner margins (RELEASE-1.5.1.md D8.2): on iPad at AX5 the leftmost day's pill ran
+            // into the scroll view's clipped leading edge. The outer padding is Today's, unchanged.
+            .contentMargins(.horizontal, Self.scrollMargin, for: .scrollContent)
             .defaultScrollAnchor(.trailing)
         } else {
             strip(scrolling: false)
@@ -1433,7 +1547,7 @@ struct EmptyStateView: View {
             } label: {
                 Label("Browse Templates", systemImage: "square.grid.2x2")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.textGreen)
             }
             .buttonStyle(.plain)
         }

@@ -379,6 +379,9 @@ enum StatsInsights {
 
     // MARK: Helpers
 
-    /// A rate as the cards print it: whole percent, truncated (`Int(rate * 100)`).
-    static func percent(_ rate: Double) -> Int { Int(rate * 100) }
+    /// A rate as the cards print it: whole percent, truncated (`Int(rate * 100)`) — but not below a
+    /// whole percent the arithmetic only just missed: the mean of 20 % and 70 % is
+    /// 0.44999999999999996, which truncated read 44 % over those two rows (as `OverviewCard.
+    /// ratePoints`, Gemini N7).
+    static func percent(_ rate: Double) -> Int { Int(rate * 100 + 1e-9) }
 }

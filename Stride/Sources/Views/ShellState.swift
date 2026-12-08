@@ -43,16 +43,31 @@ final class ShellState {
     /// TodayView's `@State selectionAnchor`.
     var todayAnchor: Date
 
-    /// The habit Stats shows; nil until one is picked (Stats then shows the first). An id, not a
-    /// Habit: holding the @Model object kept it alive outside the @Query result set, and nothing
-    /// cleared it when that habit was deleted — in Settings, or with no user action at all by a
-    /// sync tombstone from another device. The next render then read properties of an invalidated
-    /// model. StatsView resolves the id against its live query, which can't do that.
-    var statsHabitID: UUID?
+    /// What Statistics shows (RELEASE-1.5.1.md D1): All, a group, or a habit; nil until a chip is
+    /// picked, and Stats then shows the first habit, as before 1.5.1 — so a launch with no pick
+    /// (the sweep's `-statsScrollTo` anchors, the free baselines) lands on a habit's detail as it
+    /// did. Ids, not models: holding the @Model object kept it alive outside the @Query result
+    /// set, and nothing cleared it when that habit was deleted — in Settings, or with no user
+    /// action at all by a sync tombstone from another device. The next render then read
+    /// properties of an invalidated model. StatsView resolves the scope against its live queries
+    /// (`StatsScope.resolve`), which can't do that.
+    var statsScope: StatsScope?
+
+    /// The habit Stats shows, through `statsScope` (D1's shim): the id of a `.habit` scope, nil
+    /// for none or for All or a group. Setting an id picks that habit, nil goes back to the
+    /// default (the first habit). `-statsHabit`, the hosted tests and every caller from before
+    /// 1.5.1 read and write the habit this way.
+    var statsHabitID: UUID? {
+        get {
+            if case .habit(let id)? = statsScope { return id }
+            return nil
+        }
+        set { statsScope = newValue.map(StatsScope.habit) }
+    }
 
     /// The habit Today is asked to bring into view (RELEASE-1.5.0.md D6): set by the Weekly
     /// Review's "At risk this week" tap (`focusOnToday`), consumed by Today. An id, never the
-    /// model object, for the reason `statsHabitID` gives.
+    /// model object, for the reason `statsScope` gives.
     ///
     /// Today reads it with `.task(id: shell.todayFocusHabitID)` — Today may be created after it
     /// is set (a first visit), and a kept-alive Today sees it change — then:
@@ -254,6 +269,50 @@ final class ShellState {
     }
 }
 
+/// What Statistics shows (RELEASE-1.5.1.md D1): every active habit's Overview, one group's, or
+/// one habit's detail, exactly as before 1.5.1. Held by the shell (`ShellState.statsScope`), so a
+/// size-class crossing or a kept-alive Stats keeps it.
+enum StatsScope: Hashable {
+    case all
+    case group(UUID)
+    case habit(UUID)
+
+    /// The groups Statistics offers a chip for, in order: each group with at least one live
+    /// (non-archived) member — `memberGroupIDs`, the `groupId`s of the habits Stats lists — by
+    /// `sortOrder`, then `id` (D3's tie-break, so two groups created offline with the same
+    /// `sortOrder` are in the same order on every device). A group with no live member has no
+    /// Overview to show, and no chip.
+    static func chipGroupIDs(groups: [(id: UUID, sortOrder: Double)], memberGroupIDs: Set<UUID>) -> [UUID] {
+        groups.filter { memberGroupIDs.contains($0.id) }
+            .sorted { a, b in
+                a.sortOrder != b.sortOrder ? a.sortOrder < b.sortOrder : a.id.uuidString < b.id.uuidString
+            }
+            .map(\.id)
+    }
+
+    /// What Statistics draws for `scope`, given the habits it lists (in order) and the groups it
+    /// has chips for (`chipGroupIDs`):
+    /// - no pick yet (nil), or a habit that is gone (deleted or archived): the first habit, as
+    ///   before 1.5.1;
+    /// - All: All;
+    /// - a group with no chip — its last member left, was archived or deleted, or the group was
+    ///   deleted — falls back to All (D1);
+    /// - nil only when there is no habit at all (Stats then shows its empty state).
+    static func resolve(_ scope: StatsScope?, habitIDs: [UUID], groupChipIDs: [UUID]) -> StatsScope? {
+        guard let first = habitIDs.first else { return nil }
+        switch scope {
+        case nil:
+            return .habit(first)
+        case .all:
+            return .all
+        case .group(let id):
+            return groupChipIDs.contains(id) ? .group(id) : .all
+        case .habit(let id):
+            return .habit(habitIDs.contains(id) ? id : first)
+        }
+    }
+}
+
 /// What a window can be asked to present (RELEASE-1.4.0.md D2, D3). Identifiable so the shell
 /// presents it with `.sheet(item:)`, which clears it on dismiss.
 enum ShellRequest: Hashable, Identifiable {
@@ -273,7 +332,7 @@ enum ShellRequest: Hashable, Identifiable {
     /// A habit's History, opened on `day` (RELEASE-1.4.1.md D6): the detail card's Edit history
     /// button, a heatmap cell (D5), the grid's VoiceOver action, and a noted widget row (D7). A
     /// shell sheet, so it survives a size-class crossing and never pushes into the shared
-    /// stack. The habit's id, never the model object (as `statsHabitID`): HabitHistoryView
+    /// stack. The habit's id, never the model object (as `statsScope`): HabitHistoryView
     /// re-resolves it at commit and dismisses when the habit is gone.
     case history(habitID: UUID, day: Date)
 
