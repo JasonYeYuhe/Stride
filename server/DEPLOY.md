@@ -988,6 +988,23 @@ account itself is broken (habits deleted, token rotated) — and only when no re
 installs `DEMO_TOKEN` from `.env` and never prints it; without `DEMO_TOKEN` it refuses, unless
 `--print-token` asks it to generate one and print it.
 
+**The demo group (1.5.1, O18):** [`ops/demo-add-group.js`](ops/demo-add-group.js) adds the group
+"Health" (#34C759) and puts Morning Run, Stretch and Water in it: one inserted group row, and each
+member's `group_id` filled only while it is empty. No session, token, tombstone, check-in or other
+group is touched; a missing or doubled member stops it with nothing written (exit 1); a second run
+changes nothing (exit 0). Run on production on 2026-12-08 after `scripts/rehearse_o18/rehearse_o18.sh`
+(a production copy) and a backup (`/root/backups/stride-pre-o18-20261208-202228.db`); then
+`check_demo_account.sh` read "sections: Health 90% (3), Ungrouped 74% (5)" in both zones.
+**A re-seed drops the group** (`seed-demo.js` re-creates the habits): run it again after one,
+while no review is open:
+
+```bash
+sudo /usr/bin/node /root/stride-server/ops/demo-add-group.js --dry-run
+#   [demo-add-group] …Z DRY RUN 4 change(s) — group Health added (#34C759, sort order 0), Morning Run linked, …
+sudo /usr/bin/node /root/stride-server/ops/demo-add-group.js
+#   a second run: "0 change(s) — group Health already there, left alone, Morning Run already in it, …"
+```
+
 ### VM snapshots
 
 The VM (`apps-prod-vm`, `apps-prod-rg`, japaneast zone 1, `Standard_B2ats_v2`) has one
