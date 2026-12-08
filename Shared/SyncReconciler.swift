@@ -1066,9 +1066,11 @@ struct SyncLocalRemoval {
 
     /// A group the server says is gone. Its members are ungrouped in `commit` (RELEASE-1.5.1.md
     /// D3, review R7): a pulled tombstone used to leave their `groupId` pointing at nothing, and
-    /// editing such a habit wrote the dangling id straight back. Without `touch()`: the server
-    /// already holds them ungrouped (sync.js nulls a deleted group's members), so nothing is
-    /// pending because of it, and a member edited here meanwhile stays pending with its own stamp.
+    /// editing such a habit wrote the dangling id straight back. Without `touch()`: the deleting
+    /// device ungroups and pushes the members itself (`GroupEditing.delete`), so the server holds
+    /// them ungrouped — sync.js does not null them on a group's deletion, only on a habit's own
+    /// push (G6 rehearsal) — nothing is pending because of it, and a member edited here meanwhile
+    /// stays pending with its own stamp.
     mutating func removeGroup(_ group: HabitGroup, archivingEveryRow: Bool = false) {
         guard seen.insert(group.persistentModelID).inserted else { return }
         if group.restoredAt != nil {
