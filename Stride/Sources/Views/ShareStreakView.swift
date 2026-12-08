@@ -31,8 +31,9 @@ struct ShareStreakView: View {
 
     private var numbers: Numbers {
         let stats = cache.stats(for: habit)
+        // The detail's 30-Day Rate (RELEASE-1.5.1.md Q10); 0 when nothing is counted yet, as before.
         return Numbers(currentStreak: stats.currentStreak(), bestStreak: stats.bestStreak,
-                       completionRate: Int(stats.completionRate(days: 30) * 100),
+                       completionRate: StatsInsights.percent(stats.countedRate(days: 30) ?? 0),
                        days: Date.lastNDays(14).map { Dot(day: $0, completed: stats.isCompleted(on: $0)) })
     }
 

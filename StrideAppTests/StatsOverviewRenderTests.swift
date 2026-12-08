@@ -220,6 +220,9 @@ final class StatsOverviewRenderTests: XCTestCase {
             self.spoken(self.identifiedElement(OverviewCard.rateIdentifier, in: window)).contains(ratePrinted)
                 && self.memberRows(in: window).count == 3
         }
+        // Q10: the free card's "30d Avg" just above is the same number, by the same rule.
+        let average = try XCTUnwrap(elements(in: window) { ($0.accessibilityLabel ?? "") == appLocalized("30-day average") }.first)
+        XCTAssertEqual(average.accessibilityValue, ratePrinted, "30d Avg = the Overview's 30-Day Rate")
         // Data safety 5 (Gemini N8): the Overview writes nothing.
         XCTAssertFalse(context.hasChanges, "nothing pending")
         XCTAssertEqual(try storeSnapshot(), before, "row counts and every updatedAt unchanged")
@@ -236,6 +239,11 @@ final class StatsOverviewRenderTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(rows.last).accessibilityActivate(), "a row's tap")
         XCTAssertEqual(shell.statsScope, .habit(last.id), "selects that habit's chip")
         try await waitUntil("that habit's detail") { self.memberRows(in: window).isEmpty && self.hasEditHistory(in: window) }
+        // Q10: the detail it opens prints the row's rate.
+        let tile = elements(in: window) { ($0.accessibilityLabel ?? "").hasPrefix(appLocalized("30-Day Rate")) }
+        XCTAssertEqual(tile.count, 1, "the detail's 30-Day Rate tile")
+        XCTAssertTrue(spoken(tile.first).contains(OverviewCard.percentText(try XCTUnwrap(last.rate))),
+                      "\(spoken(tile.first)) prints the row's rate")
     }
 
     /// The change is truncated as the percents are, but never below a whole point the subtraction

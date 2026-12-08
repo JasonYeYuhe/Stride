@@ -700,6 +700,7 @@
 "vs 30 days ago" = "30일 전 대비";
 "Strength %lld, 30-day rate %lld%%" = "습관 강도 %lld, 30일 달성률 %lld%%";
 "Strength %lld, no 30-day rate yet" = "습관 강도 %lld, 아직 30일 달성률 없음";
+"No rate yet" = "아직 달성률 없음";
 "Shows this habit's statistics" = "이 습관의 통계를 표시합니다";
 "Nothing to count yet: the Overview starts with the first day a habit is due" = "아직 집계할 날이 없습니다. 습관의 첫 예정일부터 개요가 시작됩니다";
 "Edit Group" = "그룹 편집";

@@ -407,7 +407,11 @@ struct OverallStatsCard: View {
         /// Statistics say 2/6 beside Today's 2/5.
         let today: DailyProgress
         let bestStreak: (value: Int, inWeeks: Bool)
-        let avgCompletion: Double
+        /// The mean of the habits' non-nil `countedRate(days: 30)`, the Overview's 30-day rule
+        /// (RELEASE-1.5.1.md Q10): until 1.5.1 the mean of `completionRate`, which counts an open
+        /// today as missed and a habit with nothing due as 0 %, so on All it differed from the
+        /// Overview's "30-Day Rate" just under it. Nil when no habit has a counted day yet.
+        let avgCompletion: Double?
     }
 
     private var summary: Summary {
@@ -421,7 +425,8 @@ struct OverallStatsCard: View {
         let bestStreak = dayUnit.isEmpty
             ? (all.map(\.bestStreak).max() ?? 0, true)
             : (dayUnit.map(\.bestStreak).max() ?? 0, false)
-        let avgCompletion = all.isEmpty ? 0 : all.map { $0.completionRate(days: 30) }.reduce(0, +) / Double(all.count)
+        let rates = all.compactMap { $0.countedRate(days: 30) }
+        let avgCompletion = rates.isEmpty ? nil : rates.reduce(0, +) / Double(rates.count)
         return Summary(today: today, bestStreak: bestStreak, avgCompletion: avgCompletion)
     }
 
@@ -443,8 +448,9 @@ struct OverallStatsCard: View {
                      icon: "checkmark.circle", a11yValue: todaySpoken(today))
             StatItem(value: "\(bestStreak.value)", label: bestStreak.inWeeks ? "Best Streak (weeks)" : "Best Streak", icon: "flame")
                 .overlay(alignment: .leading) { Divider().frame(height: 40) }
-            StatItem(value: "\(Int(avgCompletion * 100))%", label: "30d Avg", icon: "chart.line.uptrend.xyaxis",
-                     a11yLabel: "30-day average")
+            StatItem(value: avgCompletion.map { "\(StatsInsights.percent($0))%" } ?? "–", label: "30d Avg",
+                     icon: "chart.line.uptrend.xyaxis", a11yLabel: "30-day average",
+                     a11yValue: avgCompletion == nil ? "No rate yet" : nil)
                 .overlay(alignment: .leading) { Divider().frame(height: 40) }
         }
         .padding()
@@ -724,8 +730,15 @@ struct HabitDetailStatsCard: View {
                     Text("30-Day Rate")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text("\(Int(stats.completionRate(days: 30) * 100))%")
-                        .font(.title2.bold())
+                    // The Overview's rule (Q10): the row this detail was opened from prints the same.
+                    if let rate = stats.countedRate(days: 30) {
+                        Text(verbatim: "\(StatsInsights.percent(rate))%")
+                            .font(.title2.bold())
+                    } else {
+                        Text(verbatim: "–")
+                            .font(.title2.bold())
+                            .accessibilityLabel("No rate yet")
+                    }
                 }
                 .accessibilityElement(children: .combine)
 

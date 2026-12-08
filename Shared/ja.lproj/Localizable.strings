@@ -700,6 +700,7 @@
 "vs 30 days ago" = "30日前と比べて";
 "Strength %lld, 30-day rate %lld%%" = "定着度 %lld、30日達成率 %lld%%";
 "Strength %lld, no 30-day rate yet" = "定着度 %lld、30日達成率はまだありません";
+"No rate yet" = "達成率はまだありません";
 "Shows this habit's statistics" = "この習慣の統計を表示します";
 "Nothing to count yet: the Overview starts with the first day a habit is due" = "まだ集計できる日がありません。習慣の最初の予定日から概要が始まります";
 "Edit Group" = "グループを編集";

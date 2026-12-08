@@ -700,6 +700,7 @@
 "vs 30 days ago" = "frente a hace 30 días";
 "Strength %lld, 30-day rate %lld%%" = "Fuerza %lld, tasa 30 días %lld%%";
 "Strength %lld, no 30-day rate yet" = "Fuerza %lld, aún sin tasa de 30 días";
+"No rate yet" = "Aún sin tasa";
 "Shows this habit's statistics" = "Muestra las estadísticas de este hábito";
 "Nothing to count yet: the Overview starts with the first day a habit is due" = "Aún no hay nada que contar: la visión general empieza con el primer día en que toca un hábito";
 "Edit Group" = "Editar grupo";

@@ -139,7 +139,7 @@ final class StatsRenderTests: XCTestCase {
         XCTAssertFalse(before.isCompleted(on: day(-21)))
         XCTAssertEqual(before.currentStreak(), 20)
         XCTAssertEqual(before.bestStreak, 20)
-        let rateBefore = before.completionRate(days: 30)
+        let rateBefore = try XCTUnwrap(before.countedRate(days: 30))
         let strengthBefore = before.strength
 
         let target = day(-21), context = self.context!
@@ -153,13 +153,13 @@ final class StatsRenderTests: XCTestCase {
         XCTAssertTrue(after.isCompleted(on: target), "the cell")
         XCTAssertEqual(after.currentStreak(), 30, "the streak")
         XCTAssertEqual(after.bestStreak, 30, "the best streak")
-        XCTAssertGreaterThan(after.completionRate(days: 30), rateBefore, "the rate")
+        XCTAssertGreaterThan(try XCTUnwrap(after.countedRate(days: 30)), rateBefore, "the rate")
         XCTAssertGreaterThan(after.strength, strengthBefore, "the strength")
 
         let stored = try fresh(read)
         XCTAssertEqual(after.completedDayKeys, stored.completedDayKeys)
         XCTAssertEqual(after.strength, stored.strength)
-        XCTAssertEqual(after.completionRate(days: 30), stored.completionRate(days: 30))
+        XCTAssertEqual(after.countedRate(days: 30), stored.countedRate(days: 30))
     }
 
     /// The in-place edit: a count day at 3 of 8 raised to 8 keeps its one record, so the record

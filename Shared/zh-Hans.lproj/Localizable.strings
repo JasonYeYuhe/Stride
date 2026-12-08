@@ -700,6 +700,7 @@
 "vs 30 days ago" = "较30日前";
 "Strength %lld, 30-day rate %lld%%" = "习惯强度 %lld，30日完成率 %lld%%";
 "Strength %lld, no 30-day rate yet" = "习惯强度 %lld，暂无30日完成率";
+"No rate yet" = "暂无完成率";
 "Shows this habit's statistics" = "显示此习惯的统计";
 "Nothing to count yet: the Overview starts with the first day a habit is due" = "暂无可统计的数据：概览从习惯第一个应打卡的日子开始";
 "Edit Group" = "编辑分组";
