@@ -707,10 +707,10 @@
 "Delete…" = "删除…";
 "%@, %lld of %lld done" = "%1$@，已完成 %2$lld/%3$lld";
 "See how last week went." = "看看上周过得怎么样。";
-"Weekly Review on Mondays" = "每周一推送每周回顾";
+"Weekly Review on Mondays" = "每周一提醒查看回顾";
 "Mondays at 9:00. Opens last week's review." = "每周一 9:00。打开上周的回顾。";
 "Notes" = "备注";
-"Share Week" = "分享本周";
+"Share Week" = "分享这一周";
 "Include notes" = "包含备注";
 "Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride 无法在此设备上验证这笔购买。如果你已被扣款，请点按“恢复购买”——恢复不会再次扣费。";
 "Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "你的设备存储空间可能不足。请释放一些空间，然后点按“重试”。（错误 %@ %lld）";

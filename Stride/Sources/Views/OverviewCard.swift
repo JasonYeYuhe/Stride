@@ -47,8 +47,13 @@ struct OverviewCard: View {
     static func percentText(_ rate: Double) -> String { "\(StatsInsights.percent(rate))%" }
 
     /// The rate's change in points, truncated as the percents are (a change of 5.9 points
-    /// reads +5, as 62.9 % reads 62 %).
-    static func ratePoints(_ change: Double) -> Int { StatsInsights.percent(change) }
+    /// reads +5, as 62.9 % reads 62 %) — but not below a whole point the subtraction only just
+    /// missed: 0.6 − 0.4 is 0.19999999999999996, which truncated read +19 beside 60 % and 40 %
+    /// (Gemini N7).
+    static func ratePoints(_ change: Double) -> Int {
+        let points = change * 100
+        return Int(points + (points < 0 ? -1e-9 : 1e-9))
+    }
 
     /// The strength's change in points of the 0–100 score, rounded as the score is
     /// (`HabitScore.displayValue`).

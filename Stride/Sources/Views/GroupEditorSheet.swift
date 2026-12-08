@@ -182,8 +182,14 @@ enum GroupEditing {
     /// archived ones too — is ungrouped and touched, the group deleted, the context saved, and
     /// only then the tombstone queued (`trackDeletion`, `SyncService.trackDeletedGroup`). The
     /// members are fetched here, so a caller showing only active habits (Today) misses none.
+    ///
+    /// A failed save is taken back, as a habit's deletion is (`SettingsHabitDeletion.delete`):
+    /// what the context held unsaved is saved first, so the `rollback()` after a failed delete
+    /// takes back only the delete. Left dirty, the next autosave committed the deletion and the
+    /// ungrouped members with no tombstone queued, and the server sent the group back (Gemini N1).
     static func delete(_ group: HabitGroup, in context: ModelContext,
                        trackDeletion: (String) -> Void) throws {
+        if context.hasChanges { try context.save() }
         let groupID = group.id
         let members = try context.fetch(FetchDescriptor<Habit>()).filter { $0.groupId == groupID }
         for habit in members {
@@ -192,7 +198,12 @@ enum GroupEditing {
         }
         let id = group.id.uuidString
         context.delete(group)
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
         trackDeletion(id)
     }
 

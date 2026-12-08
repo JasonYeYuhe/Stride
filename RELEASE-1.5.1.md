@@ -92,9 +92,12 @@ Charts, no macOS widgets, nothing free moves behind Pro).
 - **The Overview** (pure `Shared/OverviewMath.swift`, a view `Views/OverviewCard.swift`), for a
   set of habits (All = every active habit; a group = its active members):
   - **30-day rate:** the mean of the members' non-nil `countedRate(days: 30)`. **Its change** is
-    against the 30 days before, over the members whose two windows are both non-nil only; when
-    fewer than two members qualify, no change is shown. A member younger than 60 days therefore
-    never inflates the change.
+    against the 30 days before, over the members that had begun by the first of those 60 days
+    (`OverviewMath.hasWholePreviousWindow`) and have both windows; with none, no change is shown. A
+    member younger than 60 days therefore never inflates the change: `countedRate` clamps to the
+    start day, so a 31-day-old habit had a one-day "previous window" (Gemini N6). The change in
+    points is truncated as the percents are, never below a whole point the subtraction only just
+    missed (60 % after 40 % reads +20, Gemini N7).
   - **Mean strength** now; **its change** over members at least 30 days old only (`strengthDelta30`
     reports everything a younger habit has gained, HabitScore.swift:62-66).
   - **Members ranked by strength**, highest first, each with **its own `countedRate(days: 30)`**,
@@ -143,7 +146,9 @@ Charts, no macOS widgets, nothing free moves behind Pro).
   the same way on every device.
 - **Delete (free), with a confirmation:** "Delete “Health”? Its 3 habits stay, without a group."
   (`confirmationDialog`, destructive). `deleteGroup` (:1258-1272) is unchanged: it ungroups and
-  touches each member, deletes, queues the tombstone.
+  touches each member, deletes, queues the tombstone. A failed save is taken back (pending changes
+  saved first, then `rollback()`), as a habit's deletion is: left dirty, the next autosave committed
+  the delete with no tombstone and the server sent the group back (Gemini N1).
 - **Context menu and actions:** Settings' group row and Today's group header get a context menu
   (Edit…, Delete…) and the same as `accessibilityActions`; Today's header keeps its tap = fold.
   On the Mac this is the right-click menu the 1.4.2 spec asked for.
@@ -241,6 +246,12 @@ Charts, no macOS widgets, nothing free moves behind Pro).
   habit and the first two lines; a tap dismisses the review and opens History on that day
   (`ShellRequest.history(habitID:day:)`, ShellState.swift:278). Hidden when the week has none.
   Any week, Pro (it is inside the review).
+- **Never after today (Gemini N2).** A record keyed after the review's today (made in a zone ahead,
+  or synced from one) is not listed: the strip draws that day as future and History's window ends
+  today, where it showed today in the header while the note editor wrote the future day. History
+  also clamps the day it is opened on to today.
+- **Share reads them on the tap** when the page's task has not yet (a tap right after paging), so
+  "Include notes" is never missing for a week that has notes (Gemini P6).
 - **Performance:** StatsPerformanceTests' review bounds (:209, :254) gain the notes read (their
   comments at :206, :251-252 reserve it); the bound is 5× its first measurement, as the others.
 
@@ -257,8 +268,11 @@ Charts, no macOS widgets, nothing free moves behind Pro).
 
 **D7 — Pro claims (D11 lockstep), one commit.**
 - **Habit Groups:** the paywall row (ProPaywallView.swift:497-507) "Organize habits into
-  collapsible groups" becomes "Groups with their own colour, and an Overview of each in
-  Statistics". **Advanced Analytics** gains "and an Overview of all your habits". **Weekly
+  collapsible groups" becomes "Create groups, and see an Overview of each in Statistics" — not
+  "their own colour": recolouring an existing group is free (Gemini P2). The locked group card in
+  Statistics says the same (D11). AddHabitView's footer "Habit groups are a Stride Pro feature."
+  (shown to a lapsed user picking among groups that are free to use) becomes "New groups are a
+  Stride Pro feature." in the same commit (×6). **Advanced Analytics** gains "and an Overview of all your habits". **Weekly
   Review** gains "and your notes" (1.5.0's D8 deferred it) and "a Monday reminder if you want one".
 - The six STRIDE PRO description blocks, the review notes, the IAP review notes (`iap_copy.py`,
   owner's go) and the test pins (LocalizationSourceScanTests.swift:213-231) change in the same
@@ -325,9 +339,11 @@ review request's content into the inbox so the tap path can be driven without wa
 
 - **Critical path:** G0 → G1 → G3 (the hot file, TodayView and SettingsView) → G6 → G7. G2, G4 and
   G5 run beside G3 (no shared file; G4's row is placed by G3).
-- **Cut order at the 01-22 freeze:** D6 (the share image); then D1's 8-week trend (the Overview keeps
-  its numbers and ranking); then the Mac context menus (the accessibility actions stay). X3, D2,
-  D3's sheet, recolour, reorder and the delete confirmation are not cut: they are the release.
+- **Cut order at the 01-22 freeze** (revised 12-08, Gemini P7: D6 and the trend are merged, so
+  cutting them saves no time; what is left is verification and store work): Q9's 7th store frame
+  (×6 locales × 3 families); then D8.7 / Q4's darker green if its capture is not done; then D6 (the
+  share image) only if it fails its gate. X3, D1, D2, D3 and D5 are not cut: they are the
+  release.
 - **Reviews:** this plan by Gemini via agy on a throwaway copy before G1; a whole-branch review at
   the freeze (two agy models, two lenses each), then Claude lenses: "a number a user can disprove"
   (Overview, "2/3", notes), sync of recolour/reorder/delete, rule 4 and the notification's
@@ -406,7 +422,8 @@ review request's content into the inbox so the tap path can be driven without wa
    the performance test; HabitStats is not changed.
 7. **The freeze sits after the holidays.** Estimates ran 35–50 % low before; the cut order protects
    02-12. If G3 is late, D6 and the trend go first.
-8. **Disk.** Nothing simulator-based runs below 30 GB; G6 needs the Trash emptied.
+8. **Disk.** Nothing simulator-based runs below 30 GB. On 12-08: 28 GB free, 2.7 GB in the Trash,
+   so emptying it is not enough: G6 and every hosted run wait until the owner frees space.
 
 ## Owner decisions
 
@@ -419,15 +436,15 @@ review request's content into the inbox so the tap path can be driven without wa
 | Q5 | Perfect days: (a) a check-in on a rest day counts as done and due; (b) a times-per-week habit counts as due until its week is met. Keep both (as Today's card showed it) or change | Keep both |
 | Q6 | O18: one demo group ("Health": Morning Run, Stretch, Water) added on production by a new ops script, add-only, rehearsed on a production copy first, while no review is open | Yes, at G6 |
 | Q7 | Release authority for 1.5.1: the per-step go as before 12-02, or the same delegation as 1.5.0 from the freeze | Ask at the freeze |
-| Q8 | D7's three sentences (draft above) | Approve or edit at G7 |
+| Q8 | D7's three sentences (draft above, revised 12-08: no colour claim) and the AddHabitView footer | Approve or edit at G7 |
 | Q9 | Store frames: replace the Weekly Review frame's position 6 with the Overview, or add it as 7th (iPhone allows 10) | Add as the 7th, in all 6 locales |
-| Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. Leave the rows as they are in 1.5.1, or move them to `countedRate` too (every Stats frame and its tests change) | Leave them in 1.5.1; decide for 1.5.2 |
+| Q10 | Statistics' per-habit 30-day figure counts an open today as missed and reads 0 % when nothing was due (`completionRate`), unlike the Overview's `countedRate`. **Reopened 12-08 (Gemini P1):** on All, the free card's "30d Avg" (`completionRate`) sits directly above the Overview's "30-Day Rate" (`countedRate`) for the same habits, so before the day's check-ins the two differ on one screen; and a ranked row's rate differs from the detail its tap opens. Leave them, or move "30d Avg" and the rows to `countedRate` in 1.5.1 (a free number changes; every Stats frame and its tests change, and G6 recaptures them anyway) | Move both to `countedRate` in G6: one 30-day number in Statistics |
 
 ## Review log
 
 **Claude adversarial review (read-only subagent, code at `2e99f1a`, 2026-12-05).** Gemini via agy
 could not run: "Individual quota reached", resets about 12-08 09:00 JST. Gemini 4 Neon High and
-Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, before G1.
+Gemini 4 Hydrogen High (Argon is no longer offered) reviewed it on 12-08, after G1–G5 (below).
 
 | # | Finding | Verdict | Where it went |
 |---|---|---|---|
@@ -443,6 +460,30 @@ Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, befor
 | R10 | "Below Morning Motivation" is inside `if reminderEnabled` (SettingsView.swift:270) | **Accepted, confirmed in code** | D4 The switch (own section) |
 | — | Citations: `reorderHabits` touches every habit; "UserDefaults not in a backup" | Accepted | D3 no longer cites it as the model; D4 wording |
 
+
+**Gemini via agy, 2026-12-08, on a `git archive` of `ec39e4d` (G1–G5 merged).** Two lenses:
+Gemini 4 Neon High (correctness and data safety against the code, N1–N8) and Gemini 4 Hydrogen
+High (product, Pro value, schedule, l10n, P1–P8). Each finding checked against the code by the
+integrator before it was taken.
+
+| # | Finding | Verdict | Where it went |
+|---|---|---|---|
+| N1 | A failed save in a group's delete left the delete and the ungrouped members dirty, with no tombstone queued; the next autosave committed them and the server sent the group back | **Accepted, confirmed in code** (GroupEditorSheet.swift `delete`) | D3 Delete; fixed (pending saved first, `rollback()` on failure) |
+| N2 | The review's notes listed a day after today; its tap opened History showing today while the note editor wrote the future day | **Accepted, confirmed in code** | D5 Never after today; `WeeklyReviewNotes.notes(…through:)`, History clamps to today; a StrideTests case |
+| N3 | Adding the review request before the replan shrinks the habits to 57 can make 65 pending for a moment | Not taken | The replace already adds before it removes (v2 review, finding 2), so a shrink has the same +1 moment; it needs 4 pending snoozes and a base plan of exactly 58. Risk 2 |
+| N4 | (a) a "not wanted" pass that read the list before an earlier add landed returned without removing; (b) the switch's turn-on passes `entitled: true` after the permission prompt | (a) **Accepted**: the removal now runs whenever it is not wanted. (b) Not taken: a lapse during the prompt is removed by the next foreground refresh, and the tap opens nothing for a non-Pro user | NotificationService `applyReviewRule` |
+| N5 | A warm tap reads `isPro` from before the foreground refresh | Not taken | A user who lapsed while suspended can open last week's review once; the same refresh removes the request. Waiting on every warm tap would hold a frontmost Mac's click for up to 5 s |
+| N6 | `countedRate(…endingDaysAgo: 30)` clamps to the start day, so a 31-day-old habit's one missed first day read as +100 points; the plan's "younger than 60 days never inflates" was not true | **Accepted, confirmed in code** | D1; `OverviewMath.hasWholePreviousWindow`; a StrideTests case |
+| N7 | The change in points truncated 0.19999999999999996 to +19 beside 60 % and 40 % | **Accepted** | D1; `OverviewCard.ratePoints`; a hosted case |
+| N8 | Data safety 5 had no write check for the Overview and the share image; 4's late-store cold launch has no test | **Accepted** | Both write checks added (hosted); the cold-launch test with a late store goes to G6 |
+| P1 | On All, "30d Avg" (`completionRate`) sits above the Overview's "30-Day Rate" (`countedRate`) for the same habits | **Accepted** | Q10 reopened, recommendation now: both to `countedRate` in G6 |
+| P2 | D7's draft claims group colour as Pro, but recolouring is free; AddHabitView's footer calls groups Pro to a lapsed user who may use them | **Accepted** (the picker stays: a lapsed user picks among their groups) | D7, Q8 |
+| P3 | Pro users land on the first habit, not All | Not taken | The workstream's decision stands (free baselines, the sweep's and store frames' anchors); All is the first chip. 1.5.2 can revisit with data |
+| P4 | A tap after a lapse opens nothing; the row does not reread on a Pro change; no opt-in inside the review | Not taken | Rule 4 (a tap never shows the paywall; the app opens on Today); the row rereads whenever Settings shows; an opt-in in the review is new UI, a 1.5.2 candidate |
+| P5 | Settings hides Groups when a free user deletes the last one; archived members are ungrouped unnamed | Not taken | 1.5.0's Settings for a free user with no group (progress log, 12-05); the archived members keep their data |
+| P6 | Share could open before the notes were read; no "hide habit names" | Partly | The tap reads them first (D5); hiding names is a 1.5.2 candidate |
+| P7 | The cut order cuts merged work; disk and store work are the real risk | **Accepted** | Cut order revised; risk 8 with 12-08's numbers |
+| P8 | es "Su 1 hábito", zh "每周一推送每周回顾" and "分享本周", ja "週をシェア", ko "주간 공유" and "을(를)" | **Accepted** | es one-form without the number; zh "每周一提醒查看回顾" / "分享这一周"; ja "この週をシェア"; ko "주간 리뷰 공유", "‘%@’ 그룹을 삭제할까요?" |
 
 ## Progress log
 
@@ -504,3 +545,13 @@ Gemini 4 Hydrogen High (Argon is no longer offered) review this file then, befor
   the 3/3 green on Today's header is `Color.readableText` against the card, so its contrast on the
   page background is checked with Q4's capture; the Mac paywall and the iPad week strip at AX5 are
   captured.
+- 2026-12-08, **the Gemini review** (Review log, N1–N8 and P1–P8), run once agy's quota came back,
+  on a `git archive` of `ec39e4d`. Taken and fixed: N1, N2, N4 (a), N6, N7, N8 (write checks),
+  P6 (the tap's read), P8; folded into the plan: P1 (Q10 reopened), P2 (D7 and Q8), P7 (cut order,
+  risk 8). StrideTests 965 / 0 (2 skipped) in Tokyo and Los Angeles; the app and its hosted tests
+  build for the iOS simulator; StrideMac builds; xcodegen drift clean.
+  **Not run: the hosted suite.** 28 GB free is under the 30 GB floor, so no simulator was booted;
+  the new hosted cases (the Overview's and the share's write checks, `ratePoints`) and the hosted
+  code these fixes touch (GroupEditing's delete, History's clamp, the review rule's removal, the
+  share's read) run first in G6. **For G6, added:** Data safety 4's cold launch with a late store
+  (hosted); Q10's move to `countedRate` if the owner agrees.

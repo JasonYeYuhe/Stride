@@ -489,6 +489,11 @@ final class NotificationService {
                                                             authorized: authorized, entitled: entitled)
         else { return }
         let exists = pending.contains(ReminderPlan.reviewIdentifier)
+        // Not wanted: removed even when the list did not show it — an earlier pass's add may still
+        // be on its way to the center (Gemini N4). Removing an absent id is nothing.
+        if !wanted, !exists {
+            center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.reviewIdentifier])
+        }
         guard wanted != exists else { return }
         if wanted {
             let request = SendableRequest(request: reviewNotificationRequest())

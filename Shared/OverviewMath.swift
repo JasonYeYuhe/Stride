@@ -63,8 +63,9 @@ enum OverviewMath {
     struct Overview: Equatable {
         /// The mean of the members' non-nil 30-day counted rates, 0…1.
         let rate: Double
-        /// The mean 30-day rate less the mean of the 30 days before, both over the members with
-        /// both windows only (−1…1); nil when fewer than `minimumMembersForRateChange` (one) have both.
+        /// The mean 30-day rate less the mean of the 30 days before, both over the members that had
+        /// begun by the first of those 60 days (`hasWholePreviousWindow`) only (−1…1); nil when
+        /// fewer than `minimumMembersForRateChange` (one) qualify.
         let rateChange: Double?
         /// The members' mean strength now, 0…1.
         let strength: Double
@@ -101,10 +102,12 @@ enum OverviewMath {
         let rates = members.map { $0.stats.countedRate(days: rateDays) }
         guard let rate = mean(rates) else { return .empty }
 
-        // The change of the rate: only members with both windows (review R5).
+        // The change of the rate: only members with both windows, the one before whole (review
+        // R5, Gemini N6).
         var now: [Double] = [], before: [Double] = []
         for (member, current) in zip(members, rates) {
-            guard let current, let previous = member.stats.countedRate(days: rateDays, endingDaysAgo: rateDays)
+            guard let current, hasWholePreviousWindow(member.stats, today: today),
+                  let previous = member.stats.countedRate(days: rateDays, endingDaysAgo: rateDays)
             else { continue }
             now.append(current)
             before.append(previous)
@@ -153,6 +156,14 @@ enum OverviewMath {
     /// start. A habit is "at least 30 days old" in that sense (D1).
     static func isOldEnoughForStrengthChange(_ stats: HabitStats) -> Bool {
         stats.strengthSeries.scores.count > strengthChangeDays
+    }
+
+    /// Whether the habit had begun by the first day of the 30 days before the rate's window (60
+    /// days ending today). `countedRate(days:endingDaysAgo:)` clamps to `startDay`, so a habit 31
+    /// days old has a "previous window" of one day, and its first missed day read as a change of
+    /// +100 points (Gemini N6, 2026-12-08). A member younger than that is left out of the change.
+    static func hasWholePreviousWindow(_ stats: HabitStats, today: Date) -> Bool {
+        HabitStats.dayNumber(ofKey: stats.startDay) <= HabitStats.dayNumber(ofKey: today) - 2 * rateDays + 1
     }
 
     private static func mean(_ values: [Double?]) -> Double? {

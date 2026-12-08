@@ -33,7 +33,7 @@ struct WeeklyReviewView: View {
     /// entry per habit holding its whole history, so a page costs no rebuild.
     @State private var pagedWeek: WeeklyReviewMath.WeekRange?
     /// The notes of the week shown (RELEASE-1.5.1.md D5), read once per week page — when the page
-    /// first shows that week, by `readNotes(for:)` — and never per render: a render rebuilds the
+    /// first shows that week, by `readNotes(for:through:)` — and never per render: a render rebuilds the
     /// summary from the cache, which is free, but the notes need a store fetch. Kept for one week
     /// only; paging away and back reads them again.
     @State private var weekNotes: WeekNotes?
@@ -47,6 +47,8 @@ struct WeeklyReviewView: View {
     /// first, then the day's other live notes.
     private struct WeekNotes {
         let week: WeeklyReviewMath.WeekRange
+        /// The review's today they were read through (a day-key): a day after it is not listed.
+        let today: Date
         let notes: [WeeklyReviewNotes.DayNotes]
     }
     #if DEBUG
@@ -189,7 +191,7 @@ struct WeeklyReviewView: View {
                         // The week's notes (RELEASE-1.5.1.md D5): read when the page first shows a
                         // week, not per render. On the whole page, so it runs whether or not the
                         // week has notes to draw.
-                        .task(id: summary.week) { readNotes(for: summary.week) }
+                        .task(id: [summary.week.monday, summary.today]) { readNotes(for: summary.week, through: summary.today) }
                 } else {
                     emptyState
                 }
@@ -507,7 +509,7 @@ struct WeeklyReviewView: View {
 
     // MARK: - Notes of the week (RELEASE-1.5.1.md D5)
 
-    /// The notes `readNotes(for:)` read for `week`, or none while they have not been read yet.
+    /// The notes `readNotes(for:through:)` read for `week`, or none while they have not been read yet.
     private func notes(of week: WeeklyReviewMath.WeekRange) -> [WeeklyReviewNotes.DayNotes] {
         guard let weekNotes, weekNotes.week == week else { return [] }
         return weekNotes.notes
@@ -517,10 +519,11 @@ struct WeeklyReviewView: View {
     /// fetchDescriptor`, review R8), matched against the review's habits. It only reads, so
     /// nothing is touched or synced (Data safety 5). A failed fetch lists nothing, as a week
     /// without notes does.
-    private func readNotes(for week: WeeklyReviewMath.WeekRange) {
-        guard weekNotes?.week != week else { return }
+    private func readNotes(for week: WeeklyReviewMath.WeekRange, through today: Date) {
+        guard weekNotes?.week != week || weekNotes?.today != today else { return }
         let fetched = (try? modelContext.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
-        weekNotes = WeekNotes(week: week, notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week))
+        weekNotes = WeekNotes(week: week, today: today,
+                              notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today))
     }
 
     /// "Notes" under the breakdown: each habit's day with a note, by day, then in the rows'
@@ -622,6 +625,9 @@ struct WeeklyReviewView: View {
     /// The toolbar's share button: the share sheet (its preview, "Include notes", the ShareLink).
     private func shareButton(_ summary: Summary) -> some View {
         Button {
+            // Read now if the page's task has not yet (a tap right after paging): otherwise the
+            // sheet had no notes and no "Include notes" (Gemini P6).
+            readNotes(for: summary.week, through: summary.today)
             sharing = shareContent(summary)
         } label: {
             Label("Share Week", systemImage: "square.and.arrow.up")

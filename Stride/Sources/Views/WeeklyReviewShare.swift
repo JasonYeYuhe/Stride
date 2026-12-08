@@ -202,7 +202,8 @@ enum WeeklyReviewShare {
         let stats = StatsCache.shared.stats(for: habits, today: today, calendar: calendar)
         let fetched = (try? context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
         return content(habits: habits, groups: groups, stats: stats, week: week, today: today, calendar: calendar,
-                       notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week), locale: locale)
+                       notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today),
+                       locale: locale)
     }
     #endif
 }

@@ -593,7 +593,7 @@ extension StatsPerformanceTests {
 
         let (notes, seconds) = timed { () -> [WeeklyReviewNotes.DayNotes]? in
             guard let fetched = try? store.context.fetch(WeeklyReviewNotes.fetchDescriptor(for: lastWeek)) else { return nil }
-            return WeeklyReviewNotes.notes(of: store.habits, fetched: fetched, week: lastWeek)
+            return WeeklyReviewNotes.notes(of: store.habits, fetched: fetched, week: lastWeek, through: store.today)
         }
         let noted = (lastWeek.mondayNumber...lastWeek.sundayNumber).filter { $0 % 3 == 0 }.count
         XCTAssertEqual(notes?.count, 50 * noted, "every habit's noted days of last week")

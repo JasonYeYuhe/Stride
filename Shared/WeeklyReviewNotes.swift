@@ -63,15 +63,20 @@ enum WeeklyReviewNotes {
     ///     its `records` as loaded (ghosts included; they are matched against `fetched`).
     ///   - fetched: what `fetchDescriptor(for: week)` returned: the week's live records.
     ///   - week: the week; a fetched record outside it is ignored.
+    ///   - today: the review's today (a day-key). A day after it is left out, as the strip draws it
+    ///     as a future day and History's dot and window stop at today: a record keyed tomorrow (made
+    ///     in a zone ahead, or synced from one) listed a note History would open on today, where an
+    ///     edit wrote it to the future day (Gemini N2, 2026-12-08).
     static func notes(of habits: [(id: UUID, records: [HabitRecord])], fetched: [HabitRecord],
-                      week: WeeklyReviewMath.WeekRange) -> [DayNotes] {
+                      week: WeeklyReviewMath.WeekRange, through today: Date) -> [DayNotes] {
+        let last = min(week.sundayNumber, HabitStats.dayNumber(ofKey: today))
         let live = Set(fetched.lazy.filter { !$0.isDeleted }.map(\.persistentModelID))
         var result: [(day: Int, order: Int, notes: DayNotes)] = []
         for (order, habit) in habits.enumerated() {
             var byDay: [Int: [HabitRecord]] = [:]
             for record in habit.records where live.contains(record.persistentModelID) && !record.isDeleted {
                 let day = HabitStats.dayNumber(ofKey: record.date)
-                guard day >= week.mondayNumber, day <= week.sundayNumber else { continue }
+                guard day >= week.mondayNumber, day <= last else { continue }
                 byDay[day, default: []].append(record)
             }
             for (day, records) in byDay {
@@ -82,9 +87,10 @@ enum WeeklyReviewNotes {
         return result.sorted { ($0.day, $0.order) < ($1.day, $1.order) }.map(\.notes)
     }
 
-    /// `notes(of:fetched:week:)` for the habits themselves: their ids and `records`.
-    static func notes(of habits: [Habit], fetched: [HabitRecord], week: WeeklyReviewMath.WeekRange) -> [DayNotes] {
-        notes(of: habits.map { (id: $0.id, records: $0.records) }, fetched: fetched, week: week)
+    /// `notes(of:fetched:week:through:)` for the habits themselves: their ids and `records`.
+    static func notes(of habits: [Habit], fetched: [HabitRecord], week: WeeklyReviewMath.WeekRange,
+                      through today: Date) -> [DayNotes] {
+        notes(of: habits.map { (id: $0.id, records: $0.records) }, fetched: fetched, week: week, through: today)
     }
 
     /// One day's notes from its live records, or nil when none has a note to list.

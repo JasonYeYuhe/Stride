@@ -710,8 +710,8 @@
 "Weekly Review on Mondays" = "매주 월요일 주간 리뷰";
 "Mondays at 9:00. Opens last week's review." = "매주 월요일 9:00. 지난주 리뷰를 엽니다.";
 "Notes" = "메모";
-"Share Week" = "주간 공유";
+"Share Week" = "주간 리뷰 공유";
 "Include notes" = "메모 포함";
 "Stride couldn't verify this purchase on your device. If you were charged, click Restore Purchases — restoring never charges you again." = "Stride가 이 기기에서 구매를 확인하지 못했습니다. 요금이 청구되었다면 '구매 복원'을 클릭하세요. 복원 시 다시 청구되지 않습니다.";
 "Your device may be out of storage. Free up some space, then click Try Again. (Error %@ %lld)" = "기기의 저장 공간이 부족할 수 있습니다. 공간을 확보한 후 '다시 시도'를 클릭하세요. (오류 %@ %lld)";
-"Delete “%@”?" = "‘%@’을(를) 삭제할까요?";
+"Delete “%@”?" = "‘%@’ 그룹을 삭제할까요?";

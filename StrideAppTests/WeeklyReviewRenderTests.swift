@@ -773,7 +773,7 @@ final class WeeklyReviewRenderTests: XCTestCase {
         let fetched = try context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))
         return WeeklyReviewShare.content(habits: habits, groups: [], stats: stats, week: week, today: today,
                                          calendar: .current,
-                                         notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week),
+                                         notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today),
                                          locale: appLocale)
     }
 
@@ -802,6 +802,8 @@ final class WeeklyReviewRenderTests: XCTestCase {
     /// off none of their words is in it, with notes on the kept note and the losing one are.
     func testTheShareSheetLeavesNotesOutByDefault() async throws {
         try notedAccount()
+        if context.hasChanges { try context.save() }
+        let before = try storeSnapshot()
         let content = try shareContent(now: Self.local(6, 1, 9))
         XCTAssertEqual(content.notes.count, 2)
         XCTAssertEqual(content.relation, .lastWeek)
@@ -831,6 +833,9 @@ final class WeeklyReviewRenderTests: XCTestCase {
         try await waitUntil("the card with notes") { self.has(appLocalized("Notes"), in: on) }
         XCTAssertTrue(labels(in: on).contains { $0.contains("Kept note") })
         XCTAssertTrue(labels(in: on).contains { $0.contains("Losing note") })
+        // Data safety 5 (Gemini N8): the share sheet and both pictures write nothing.
+        XCTAssertFalse(context.hasChanges, "nothing pending")
+        XCTAssertEqual(try storeSnapshot(), before, "row counts and every updatedAt unchanged")
     }
 
     /// A week without notes offers no "Include notes": there is nothing to include.

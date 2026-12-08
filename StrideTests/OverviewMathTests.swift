@@ -145,6 +145,26 @@ final class OverviewMathTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(overview([new, young("Younger")])).rateChange, "none has a previous window")
     }
 
+    /// The 30 days before must be whole: a habit 31 days old has a "previous window" of its first
+    /// day only, and a missed first day read as +100 points (Gemini N6). It counts from the 60th
+    /// day: begun by 2 May for today, 30 June.
+    func testTheRateChangeNeedsTheWholeThirtyDaysBefore() throws {
+        let month = habit("A month old", created: key(5, 31))
+        checkIn(month, on: keys(key(6, 1), through: key(6, 29)))
+        let alone = try XCTUnwrap(overview([month]))
+        XCTAssertEqual(alone.rate, 1)
+        XCTAssertNil(alone.rateChange, "one missed first day is not a change of +100 points")
+
+        let sixty = habit("Sixty days", created: key(5, 2))
+        checkIn(sixty, on: keys(key(6, 1), through: key(6, 29)))
+        let whole = try XCTUnwrap(overview([sixty, month]))
+        XCTAssertEqual(try XCTUnwrap(whole.rateChange), 1, accuracy: 1e-12, "only Sixty days: 0 in May, 1 in June")
+
+        let fiftyNine = habit("Fifty-nine days", created: key(5, 3))
+        checkIn(fiftyNine, on: keys(key(6, 1), through: key(6, 29)))
+        XCTAssertNil(try XCTUnwrap(overview([fiftyNine])).rateChange)
+    }
+
     /// The change of the strength is over the members at least 30 days old only: a younger habit's
     /// `strengthDelta30` is everything it has gained.
     func testTheStrengthChangeLeavesOutYoungMembers() throws {

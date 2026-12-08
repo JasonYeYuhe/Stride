@@ -199,6 +199,8 @@ final class StatsOverviewRenderTests: XCTestCase {
         let alternate = try habit("Yoga", order: 1, group: nil, days: Array(stride(from: -45, through: 0, by: 2)))
         let young = try habit("Nap", order: 2, group: nil, days: -6...(-2), createdDaysAgo: 8)
         let habits = [every, alternate, young]
+        if context.hasChanges { try context.save() }
+        let before = try storeSnapshot()
         let shell = ShellState(launchArguments: [])
         shell.statsScope = .all
         let window = try host(StatsView(shell: shell, isPro: true))
@@ -218,6 +220,9 @@ final class StatsOverviewRenderTests: XCTestCase {
             self.spoken(self.identifiedElement(OverviewCard.rateIdentifier, in: window)).contains(ratePrinted)
                 && self.memberRows(in: window).count == 3
         }
+        // Data safety 5 (Gemini N8): the Overview writes nothing.
+        XCTAssertFalse(context.hasChanges, "nothing pending")
+        XCTAssertEqual(try storeSnapshot(), before, "row counts and every updatedAt unchanged")
         let rows = memberRows(in: window)
         XCTAssertEqual(rows.compactMap { identifier(of: $0) }, overview.ranking.map { OverviewCard.memberIdentifier($0.id) },
                        "strongest first")
@@ -231,6 +236,17 @@ final class StatsOverviewRenderTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(rows.last).accessibilityActivate(), "a row's tap")
         XCTAssertEqual(shell.statsScope, .habit(last.id), "selects that habit's chip")
         try await waitUntil("that habit's detail") { self.memberRows(in: window).isEmpty && self.hasEditHistory(in: window) }
+    }
+
+    /// The change is truncated as the percents are, but never below a whole point the subtraction
+    /// only just missed: 60 % after 40 % reads +20, not +19 (Gemini N7).
+    func testTheRateChangeReadsTheWholePointsItIs() {
+        XCTAssertEqual(OverviewCard.ratePoints(0.6 - 0.4), 20)
+        XCTAssertEqual(OverviewCard.ratePoints(0.4 - 0.5), -10)
+        XCTAssertEqual(OverviewCard.ratePoints(0.2 - 0.7), -50)
+        XCTAssertEqual(OverviewCard.ratePoints(0.059), 5, "5.9 points read +5, as 62.9 % reads 62 %")
+        XCTAssertEqual(OverviewCard.ratePoints(-0.059), -5)
+        XCTAssertEqual(OverviewCard.ratePoints(0), 0)
     }
 
     // MARK: - A habit: unchanged
@@ -301,6 +317,23 @@ final class StatsOverviewRenderTests: XCTestCase {
     // MARK: - Helpers
 
     /// The day-key `offset` days from today.
+    /// Every row's updatedAt by its identity, and the row counts (Data safety 5).
+    private struct StoreSnapshot: Equatable {
+        let counts: [Int]
+        let stamps: [PersistentIdentifier: Date?]
+    }
+
+    private func storeSnapshot() throws -> StoreSnapshot {
+        let habits = try context.fetch(FetchDescriptor<Habit>())
+        let records = try context.fetch(FetchDescriptor<HabitRecord>())
+        let groups = try context.fetch(FetchDescriptor<HabitGroup>())
+        var stamps: [PersistentIdentifier: Date?] = [:]
+        for h in habits { stamps[h.persistentModelID] = h.updatedAt }
+        for r in records { stamps[r.persistentModelID] = r.updatedAt }
+        for g in groups { stamps[g.persistentModelID] = g.updatedAt }
+        return StoreSnapshot(counts: [habits.count, records.count, groups.count], stamps: stamps)
+    }
+
     private func day(_ offset: Int) -> Date {
         HabitCalendar.utc.date(byAdding: .day, value: offset, to: todayKey)!
     }

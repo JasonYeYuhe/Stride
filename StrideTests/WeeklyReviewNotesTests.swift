@@ -64,8 +64,8 @@ final class WeeklyReviewNotesTests: XCTestCase {
         try context.fetch(Notes.fetchDescriptor(for: week))
     }
 
-    private func notes(_ habits: [Habit]) throws -> [DayNotes] {
-        Notes.notes(of: habits, fetched: try fetched(), week: week)
+    private func notes(_ habits: [Habit], through today: Date? = nil) throws -> [DayNotes] {
+        Notes.notes(of: habits, fetched: try fetched(), week: week, through: today ?? key(6, 7))
     }
 
     // MARK: - The fetch
@@ -188,6 +188,19 @@ final class WeeklyReviewNotesTests: XCTestCase {
     }
 
     // MARK: - Nothing written (Data safety 5)
+    /// A day after the review's today is left out (Gemini N2): a record keyed Friday read on
+    /// Thursday (made in a zone ahead) is not listed, as the strip draws Friday as a future day and
+    /// History would open it on today.
+    func testADayAfterTodayIsLeftOut() throws {
+        let read = habit("Read")
+        record(read, key(6, 4), note: "Thursday")
+        record(read, key(6, 5), note: "Tokyo Friday")
+        try context.save()
+        XCTAssertEqual(try notes([read], through: key(6, 4)).map(\.all), [["Thursday"]])
+        XCTAssertEqual(try notes([read], through: key(6, 5)).map(\.all), [["Thursday"], ["Tokyo Friday"]])
+        XCTAssertEqual(try notes([read], through: key(6, 20)).count, 2, "a past week: all of it")
+    }
+
 
     func testReadingTheNotesWritesNothing() throws {
         let water = habit("Water", kind: .count)
