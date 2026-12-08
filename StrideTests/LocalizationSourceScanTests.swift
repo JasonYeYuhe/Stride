@@ -88,6 +88,7 @@ final class LocalizationSourceScanTests: XCTestCase {
             "failure.code",   // StoreOpenFailure.code: the store error screen's number
             "days",           // the paywall's trial length (PaywallModel.trialDays), 1.4.2 D4
             "points",         // Weekly Review's change against the previous week, 1.4.2 D8
+            "StatsInsights.percent(rate)",   // the 8-Week Trend's bar label (1.5.1, S3)
         ]
         let strings = [
             "error", "newError", "email", "habitName", "habit.emoji", "habit.name", "unit",

@@ -192,6 +192,47 @@ final class ReviewNotificationTests: XCTestCase {
         XCTAssertTrue(service.isReviewNotificationOn, "the rule never writes the switch")
     }
 
+    /// The last habit gone before any answer in this process (a background launch's sync pull: no
+    /// window, so no refresh): the full pass removes the request all the same. Removing it needs
+    /// no Pro answer; only adding it does (second review round, S2).
+    func testTheLastHabitGoneRemovesItBeforeAnyAnswer() throws {
+        setSwitch(true)
+        seedReview()
+        service.scheduleAllHabitReminders(modelContainer: container)
+        XCTAssertNotNil(center.pending[reviewID], "a habit: kept, with no answer yet")
+
+        habit.isArchived = true
+        try context.save()
+        service.scheduleAllHabitReminders(modelContainer: container)
+        XCTAssertNil(center.pending[reviewID], "no habit: removed")
+        XCTAssertTrue(service.isReviewNotificationOn, "the switch stays on")
+    }
+
+    /// A lapse (`.none`) still waiting on the center when the first habit comes back: the full
+    /// pass's re-run carries the lapse, not the Pro answer before it, so no request is added for
+    /// a lapsed user (second review round, S1).
+    func testARefreshWaitingWhenTheFirstHabitComesBackKeepsItsAnswer() async throws {
+        setSwitch(true)
+        habit.isArchived = true
+        try context.save()
+        await service.applyReviewRule(entitled: true, modelContainer: container)
+        XCTAssertNil(center.pending[reviewID], "no habit: not added")
+        let before = center.writes.count
+
+        center.answersPendingLater = true
+        let rule = service!, store = container!
+        let lapse = Task { await rule.applyReviewRule(entitled: false, modelContainer: store) }
+        try await Task.sleep(for: .milliseconds(50))
+        habit.isArchived = false
+        try context.save()
+        service.scheduleAllHabitReminders(modelContainer: container)
+        await lapse.value
+
+        try await waitUntil("the re-run's pass") { self.center.writes[before...].contains(.remove([self.reviewID])) }
+        XCTAssertNil(center.pending[reviewID], "lapsed: no request")
+        XCTAssertFalse(center.writes[before...].contains(.add(reviewID)))
+    }
+
     /// `.unverified` changes nothing either way: a pending request stays, a missing one is not
     /// added.
     func testAnUnverifiedRefreshChangesNothing() async {

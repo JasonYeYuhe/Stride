@@ -22,8 +22,8 @@ App Store Connect carries 1.5.0's notes over to the new records, so both are rep
   groups are a Stride Pro feature.") and the six STRIDE PRO blocks say the same in all 6 locales.
   The notes' Pro sentence uses the en-US STRIDE PRO block's words, as 1.5.0's did. The share image
   is not claimed on its own (it is inside the review, D6); the notes only say where it is.
-  **Not yet in step:** the IAP review notes (`iap_copy.py`'s `PRO_REVIEW_NOTE`) still list 1.5.0's
-  three claims; change them before `iap_copy.py --yes`.
+  **In step since 14d013a:** the IAP review notes (`iap_copy.py`'s `PRO_REVIEW_NOTE`) use this
+  file's Pro sentence; only the ASC write (`iap_copy.py --yes`) remains.
 - **What stays free (Q2), said in the Pro sentence:** Today's "2/3" and every edit of an existing
   group (rename, recolour, reorder, delete). New Group and a group's Overview are the only Pro
   parts of groups: on groups, a reviewer on the free demo account meets the crown only there.

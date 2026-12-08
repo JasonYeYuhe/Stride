@@ -288,7 +288,8 @@ final class GroupEditorTests: XCTestCase {
     }
 
     /// The group deleted while the editor is open (a pulled tombstone, or the Mac's Settings
-    /// window): Save does not write its id back (data safety 7).
+    /// window): the picker reads None at once (S5), and Save does not write its id back (data
+    /// safety 7).
     func testAGroupDeletedWhileTheEditorIsOpenIsNotSavedBack() async throws {
         let work = try groups(["Work"])[0]
         let habit = Habit(name: "Run")
@@ -300,8 +301,15 @@ final class GroupEditorTests: XCTestCase {
         try await waitUntil("the editor loaded") {
             self.saveButton(in: window).map { !$0.accessibilityTraits.contains(.notEnabled) } ?? false
         }
+        let picker = { (value: String) in
+            !self.elements(in: window) {
+                $0.accessibilityLabel == appLocalized("Group") && $0.accessibilityValue == value
+            }.isEmpty
+        }
+        try await waitUntil("the picker reads Work") { picker("Work") }
         try GroupEditing.delete(work, in: context) { _ in }
         XCTAssertNil(habit.groupId)
+        try await waitUntil("the picker reads None") { picker(appLocalized("None")) }
         let deleted = habit.stamp
 
         var save: NSObject?

@@ -37,8 +37,8 @@ struct WeeklyReviewView: View {
     /// it, never per render: a render rebuilds the summary from the cache, which is free, but the
     /// notes need a store fetch. Kept for one week only; paging away and back reads them again.
     @State private var weekNotes: WeekNotes?
-    /// The share image's renderings (D6), one per week and setting, kept while the review is open:
-    /// the share sheet asks it, and it draws only what it has not drawn yet.
+    /// The share image's renderings (D6), one per week, setting and store state, kept while the
+    /// review is open: the share sheet asks it, and it draws only what it has not drawn yet.
     @State private var shareRenderer = WeeklyReviewShare.Renderer()
     /// The week being shared: its sheet is up while set (only on the share button's tap, rule 4).
     @State private var sharing: WeeklyReviewShare.Content?
@@ -650,7 +650,8 @@ struct WeeklyReviewView: View {
         let stats = cache.stats(for: habits, today: summary.today, calendar: calendar)
         return WeeklyReviewShare.content(habits: habits, groups: groups, stats: stats, week: summary.week,
                                          today: summary.today, calendar: calendar,
-                                         notes: notes(of: summary.week), locale: appLocale)
+                                         notes: notes(of: summary.week), generation: cache.generation,
+                                         locale: appLocale)
     }
 
     // MARK: - Sections and rows

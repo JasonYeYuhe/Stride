@@ -374,6 +374,21 @@ final class StatsInsightsTests: XCTestCase {
         XCTAssertEqual(s.countedRate(ofWeekStarting: day(6, 8)), 1)
     }
 
+    /// "5 times a week" created on a Wednesday owes 5 × 5 ÷ 7 that week, so one check-in is
+    /// 0.27999999999999997 and two 0.5599999999999999. The Trend prints the week as the review's
+    /// row does (`StatsInsights.percent`): 28 and 56, where its bare `Int(rate * 100)` printed 27
+    /// and 55 beside the review's 28 and 56 (second review round, S3).
+    func testATimesPerWeekCreationWeekPrintsItsWholePercent() {
+        let one = habit(.timesPerWeek, timesPerWeek: 5, created: day(6, 3))
+        checkIn(one, on: [day(6, 3)])
+        let two = habit(.timesPerWeek, timesPerWeek: 5, created: day(6, 3))
+        checkIn(two, on: [day(6, 3), day(6, 4)])
+
+        let rates = [one, two].map { stats($0, today: day(6, 9)).countedRate(ofWeekStarting: day(6, 1)) }
+        XCTAssertEqual(rates.map { $0.map { Int($0 * 100) } }, [27, 55], "the float the bare print truncated")
+        XCTAssertEqual(rates.map { $0.map(StatsInsights.percent) }, [28, 56])
+    }
+
     // MARK: - D7: Pro is right in its first week (RELEASE-1.4.2.md)
     //
     // Insights' D7 rules: the weekday line's 12-week window, minimums and gap; the record line;

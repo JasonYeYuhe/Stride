@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 /// title, the ring and rate, the change in points, the perfect days, and each habit's name, strip
 /// and rate by section; the notes only when asked for. It is drawn with `ImageRenderer` exactly as
 /// ShareStreakView draws its card (scale 2, a fixed 380-pt width, the picked language handed over
-/// in `.environment(\.locale)`, a UIImage or an NSImage), once per week and setting
+/// in `.environment(\.locale)`, a UIImage or an NSImage), once per week, setting and store state
 /// (`Renderer`), at the default text size whatever the UI's (it is a picture, not the UI), in the
 /// light scheme. Nothing is uploaded: no account, no URL, only the image the share sheet hands
 /// where the user sends it. Nothing is written to the store.
@@ -33,6 +33,9 @@ enum WeeklyReviewShare {
         let sections: [Section]
         /// The week's notes, kept record's first (D5); drawn only with "Include notes".
         let notes: [Note]
+        /// StatsCache's `generation` the stats and the notes were read at: after a save (a sync
+        /// pull, a note edited in another window) the week is drawn again, as the page shows it.
+        let generation: Int
 
         var id: Int { week.mondayNumber }
     }
@@ -65,12 +68,12 @@ enum WeeklyReviewShare {
     }
 
     /// The picture of `week` for `habits` (the review's: not archived, in its order) with their
-    /// `stats` (StatsCache's, built for `today`, a day-key), in `groups`' order: the same
-    /// `WeeklyReviewMath` the page draws from.
+    /// `stats` (StatsCache's, built for `today`, a day-key, at `generation`), in `groups`' order:
+    /// the same `WeeklyReviewMath` the page draws from.
     @MainActor
     static func content(habits: [Habit], groups: [HabitGroup], stats: [HabitStats], week: WeeklyReviewMath.WeekRange,
                         today: Date, calendar: Calendar, notes: [WeeklyReviewNotes.DayNotes],
-                        locale: Locale) -> Content {
+                        generation: Int, locale: Locale) -> Content {
         let inputs = zip(habits, stats).map { WeeklyReviewMath.HabitInput(habit: $0, stats: $1) }
         let review = WeeklyReviewMath.review(of: inputs, week: week, groupOrder: groups.map(\.id))
         let thisWeek = WeeklyReviewMath.weekRange(containing: today, in: calendar)
@@ -100,7 +103,8 @@ enum WeeklyReviewShare {
                        dates: WeeklyReviewView.dates(of: week, today: today, locale: locale),
                        rate: review.overall, changePoints: review.changePoints,
                        perfectDays: WeeklyReviewMath.perfectDayCount(of: inputs, week: week),
-                       showsSectionHeaders: !groups.isEmpty, sections: sections, notes: listed)
+                       showsSectionHeaders: !groups.isEmpty, sections: sections, notes: listed,
+                       generation: generation)
     }
 
     // MARK: - Rendering
@@ -147,13 +151,14 @@ enum WeeklyReviewShare {
         return Image(systemName: "photo")
     }
 
-    /// The renderings of one open review: each (week, include notes) drawn once, then kept. The
-    /// sheet asks again whenever "Include notes" changes or it is opened again on a week already
-    /// drawn; neither redraws.
+    /// The renderings of one open review: each (week, include notes) drawn once per store state
+    /// (`Content.generation`), then kept. The sheet asks again whenever "Include notes" changes or
+    /// it is opened again on a week already drawn; neither redraws until a save changed the store.
     @MainActor
     final class Renderer {
         private struct Key: Hashable {
             let week: Int
+            let generation: Int
             let includeNotes: Bool
         }
 
@@ -165,7 +170,7 @@ enum WeeklyReviewShare {
 
         func image(for content: Content, includeNotes: Bool, locale: Locale) -> Image {
             lastIncludeNotes = includeNotes
-            let key = Key(week: content.week.mondayNumber, includeNotes: includeNotes)
+            let key = Key(week: content.week.mondayNumber, generation: content.generation, includeNotes: includeNotes)
             if let image = images[key] { return image }
             let image = WeeklyReviewShare.render(content, includeNotes: includeNotes, locale: locale)
             renderCount += 1
@@ -205,7 +210,7 @@ enum WeeklyReviewShare {
         let fetched = (try? context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
         return content(habits: habits, groups: groups, stats: stats, week: week, today: today, calendar: calendar,
                        notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today),
-                       locale: locale)
+                       generation: StatsCache.shared.generation, locale: locale)
     }
     #endif
 }

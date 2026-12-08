@@ -785,8 +785,9 @@ final class WeeklyReviewRenderTests: XCTestCase {
 
     // MARK: - 1.5.1 D6: share the week as an image
 
-    /// The share picture of last week for the noted account, with the review's own stats and notes.
-    private func shareContent(now: Date) throws -> WeeklyReviewShare.Content {
+    /// The share picture of last week for the noted account, with the review's own stats and notes,
+    /// as read at `generation`.
+    private func shareContent(now: Date, generation: Int = 0) throws -> WeeklyReviewShare.Content {
         let (habits, _, stats) = try expected(now: now)
         let today = WeeklyReviewMath.today(now: now, calendar: .current)
         let week = WeeklyReviewMath.weekRange(containing: today, in: .current).previous
@@ -794,7 +795,7 @@ final class WeeklyReviewRenderTests: XCTestCase {
         return WeeklyReviewShare.content(habits: habits, groups: [], stats: stats, week: week, today: today,
                                          calendar: .current,
                                          notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today),
-                                         locale: appLocale)
+                                         generation: generation, locale: appLocale)
     }
 
     /// The picture is drawn once per week and setting: asking again for the same week, with notes
@@ -814,6 +815,21 @@ final class WeeklyReviewRenderTests: XCTestCase {
         XCTAssertNotEqual(thursday.week, content.week)
         _ = renderer.image(for: thursday, includeNotes: false, locale: appLocale)
         XCTAssertEqual(renderer.renderCount, 3, "another week")
+    }
+
+    /// A save while the review is open (a sync pull, a note edited in another window) bumps the
+    /// cache's generation: the same week and setting is drawn again from the store as it is now,
+    /// once, not the first picture with the old notes and rates (second review round, S4).
+    func testTheShareImageIsDrawnAgainAfterASave() throws {
+        try notedAccount()
+        let renderer = WeeklyReviewShare.Renderer()
+        _ = renderer.image(for: try shareContent(now: Self.local(6, 1, 9)), includeNotes: true, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 1)
+
+        let saved = try shareContent(now: Self.local(6, 1, 9), generation: 1)
+        _ = renderer.image(for: saved, includeNotes: true, locale: appLocale)
+        _ = renderer.image(for: saved, includeNotes: true, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 2, "drawn again after the save, once")
     }
 
     /// The share button opens the share sheet, which draws the picture with notes OFF (D6's

@@ -204,10 +204,22 @@ Charts, no macOS widgets, nothing free moves behind Pro).
   not tell" look the same. It now returns an outcome, `.entitled | .none | .unverified`, and
   publishes a refresh generation (`entitlementsLoaded`). The notification's rule runs after each
   refresh through an injected hook (hosted tests pass a fake center, never the host app's):
-  - `.entitled` (or DEBUG `-demoPro`) and switch on and authorized → add (or keep) the request;
+  - `.entitled` (or DEBUG `-demoPro`) and switch on and authorized and the store has an unarchived
+    habit → add (or keep) the request; a store the rule cannot read counts as having one, so it
+    never removes the request;
   - `.none` → remove it; the switch's stored value stays on, so a renewal brings it back;
-  - `.unverified` → change nothing.
+  - `.unverified` → change nothing. A cancelled entitlements read is `.unverified` too (whole-branch
+    review F4): a short read is no answer, and nothing is written, counted or told.
   Never from the cold `isPro == false` before the first refresh.
+- **No habit, no request (whole-branch review F3; second round S1, S2).** The habit condition is
+  also applied by every full plan pass (`makePlan`, which every save reaches within about 2 s):
+  - with the switch on and no unarchived habit, the pass removes the request at once. Removing it
+    needs no Pro answer, so a background launch's sync pull that took the last habit removes it
+    before any refresh;
+  - when the store crosses zero habits either way, the pass runs the rule again with the last
+    answer of this process (a refresh's or the switch's, kept when that pass starts, so a re-run
+    never outdates a newer answer with an older one). Before the first answer of the process there
+    is nothing to re-run with: a cold launch's plan never adds the request, the next refresh does.
 - **Language:** `languageDidChange` (:390-394) re-adds it with the new text when it exists.
 - **The tap (reviews R2, R3, R9):**
   - `NotificationRouter.route` gains `.weeklyReview(delivered: Date)` for category `stride.review`,
@@ -262,9 +274,10 @@ Charts, no macOS widgets, nothing free moves behind Pro).
 
 **D6 — Share the week as an image (X6, cut first).**
 - A share button in the review's toolbar (‹ › header :234-261 keeps its place). The image is
-  rendered **once per week and setting** with `ImageRenderer`, as ShareStreakView does
-  (:213-238: scale 2, a fixed 380-pt width, `.environment(\.locale)`, the macOS branch), and handed
-  to `ShareLink` with `SharePreview`.
+  rendered **once per week and setting** (and again after a save while the review is open: the
+  renderer keys on StatsCache's generation too, second round S4) with `ImageRenderer`, as
+  ShareStreakView does (:213-238: scale 2, a fixed 380-pt width, `.environment(\.locale)`, the
+  macOS branch), and handed to `ShareLink` with `SharePreview`.
 - **Contents:** the week's title, the ring and rate, the change in points, the perfect days, and
   each habit's name, strip and rate, by section. **Notes are off by default**; a toggle in the
   share sheet's preview turns them on. No account, no URL, nothing uploaded.
@@ -291,8 +304,9 @@ Charts, no macOS widgets, nothing free moves behind Pro).
   ("notification", not "reminder": the free Reminders are another section); the footer "New
   groups are a Stride Pro feature.". The other five locales are in Shared/*.lproj and the six
   STRIDE PRO blocks in metadata/; ja also fixed 前の30日間比, 30日前比 and 毎週月曜に週間レビューを通知.
-  The IAP review notes (`iap_copy.py`'s `PRO_REVIEW_NOTE`) still name 1.5.0's three claims: they
-  change before `iap_copy.py --yes`.
+  The IAP review notes followed in 14d013a: `PRO_REVIEW_NOTE` (`iap_copy.py`, also `setup_iap.py`'s
+  creation note) uses the review notes' Pro sentence; only the ASC write (`iap_copy.py --yes`)
+  remains.
 - Today's "2/3" and every edit of an existing group are free and are not claimed as Pro anywhere.
 
 **D8 — Carried from 1.5.0 (X4), each with its own small test or capture.**
@@ -332,8 +346,9 @@ review request's content into the inbox so the tap path can be driven without wa
    reorder on A arrive on B.
 3. **A lapsed user keeps every group** and can rename, recolour, reorder and delete them; Today's
    "2/3" stays; only the Overview and New Group show the lock (hosted, Pro off).
-4. **The review notification exists only for a confirmed Pro user who switched it on**, and a cold
-   launch never removes it (ReminderPlan / hosted, with a fake store that answers late).
+4. **The review notification exists only for a confirmed Pro user who switched it on** and has a
+   habit, and a cold launch never removes it for want of an answer (ReminderPlan / hosted, with a
+   fake store that answers late); only a store with no unarchived habit removes it without one (D4).
 5. **Notes, the Overview and the share image write nothing:** row counts and every `updatedAt`
    unchanged (hosted); the share image is never written outside the share sheet.
 6. **Upgrade from 1.5.0** keeps every reminder and the evening overlay unchanged while the switch
@@ -350,7 +365,7 @@ review request's content into the inbox so the tap path can be driven without wa
 | **G1** pure rules | `OverviewMath`; per-section `DailyProgress`; `WeeklyReviewNotes`; `HabitStats.countedRate(days:)`; the review request in `ReminderPlan` (id, trigger, 57 only while it exists); `NotificationRouter`'s `.weeklyReview(delivered:)` | Shared/OverviewMath.swift (new), Shared/WeeklyReviewNotes.swift (new), Shared/ReminderPlan.swift, Shared/NotificationRouter.swift, Shared/HabitStats.swift, their tests | Overview = its members' cached stats; young members; the 8 weeks; `countedRate` nil and young cases; notes kept first, losing notes shown, ghosts out; budget 58/57 by the review id; router's week from the delivery date | M, first |
 | **G2** Statistics | D1: `StatsScope`, chips, one read, the Overview card, the second ProLockedCard | StatsView.swift, Views/OverviewCard.swift (new), ShellState.swift, StatsPerformanceTests | chips order and fallback; one fetch per render; Pro off shows the lock with no numbers; launch anchors still land | M, after G1 |
 | **G3** groups and Today | D2 and D3; D8.2 and D8.6 (TodayView) | TodayView.swift, Views/GroupEditorSheet.swift (new), AddHabitView.swift, SettingsView.swift, WeeklyReviewView.swift's group sort (one line, before G5 starts), Shared/SyncReconciler.swift (`removeGroup` clears members), TodayRenderTests, a new GroupEditorTests, SyncReconcileTests | header numbers = card; collapsed shows it; sheet validation; a move writes and touches one row; the `id` tie-break; delete asks and ungroups; a dangling id saves as nil; context menu and actions; lapsed user can edit | M–L, after G1 |
-| **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only; replaces G1's placeholder `case .weeklyReview: return .ignored` and passes `response.notification.date` to `route`), StrideWidget/Sources/StrideWidget.swift (one line: `budget: ReminderPlan.budget(pendingIdentifiers:)` at :244), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled`; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
+| **G4** the notification | D4 except the Settings row (G3 owns SettingsView: G4 ships `Views/ReviewNotificationRow.swift`, G3 places it) | NotificationService.swift, NotificationActionHandler.swift (`willPresent` for the review only; replaces G1's placeholder `case .weeklyReview: return .ignored` and passes `response.notification.date` to `route`), StrideWidget/Sources/StrideWidget.swift (one line: `budget: ReminderPlan.budget(pendingIdentifiers:)` at :244), StoreService.swift (the refresh outcome and generation, the injected hook), Views/ReviewNotificationRow.swift (new), ContentView.swift, StrideApp.swift (the inbox and `-reviewNotification`), NotificationServiceTests, a new ShellInboxTests | exists iff on + authorized + `.entitled` + an unarchived habit; `.unverified` and the cold launch change nothing; `.none` removes it; renewal restores it; language re-title; the tap waits for the first refresh, opens the delivery's previous week for Pro, nothing for free, nothing after 10 s or with a sheet up | M, after G1 |
 | **G5** the review | D5's list and D6; D8.1, D8.3 and D8.4 (ProPaywallView, StoreService string, AppStoreLaunch) | WeeklyReviewView.swift, ProPaywallView.swift, AppStoreLaunch.swift, WeeklyReviewRenderTests, StoreLaunchTests, StatsPerformanceTests (notes bound, after G2 lands) | notes list and tap; share renders once and leaves notes out by default; icon frame scales; Mac bar inset | M, after G1 |
 | **G6** verification | DemoData: groups with colours and a Mac-sized set; `-openStats`, `-shareReview`; the a11y sweep's new frames (Statistics All and a group, Today's headers, the editor sheet, the review's notes, at default and AX5); `mac_variant` in 6 locales; the rehearsal's `colorHex` digest and the group scenario; D8.5's clock; O18 rehearsed on a production copy | Shared/DemoData.swift, scripts/a11y_sweep.sh, scripts/mac_variant/*, scripts/sync_rehearsal/*, StrideAppTests/HabitHistoryTests.swift, server/ops/demo-add-group.js (new) | free baselines unchanged; blank-frame check; rehearsal green with the new scenario | M, after G2–G5 |
 | **G7** release | D7 lockstep; strings ×6 (integrator); What's New ×6; metadata; review notes; store frames (an Overview frame as the 7th, Q9); progress log | ProPaywallView.swift (claims only, after G5), metadata/, scripts/release.py, docs/review-notes-1.5.1.md, LocalizationSourceScanTests, this file | gates | M |
@@ -424,9 +439,11 @@ review request's content into the inbox so the tap path can be driven without wa
 
 ## Risks
 
-1. **The notification's Pro check races the cold launch.** D4: only a refresh that returns
-   `.entitled` or `.none` adds or removes it; the tap waits for the first refresh (5 s) inside a
-   10-second window. An unverified or missing answer leaves it as it was.
+1. **The notification's Pro check races the cold launch.** D4: only an answer (a refresh's
+   `.entitled` or `.none`, or the switch) adds or removes it; a full pass applies the last answer
+   again when the store crosses zero habits, and removes it with no answer when there is no habit.
+   The tap waits for the first refresh (5 s) inside a 10-second window. An unverified or missing
+   answer leaves it as it was.
 2. **The budget is 57 while the review notification exists.** Over budget, the planner turns every
    specific-days habit into a daily trigger (ReminderPlan.swift:420-426), it never drops one. Only
    a user with a base plan of exactly 58 who turns the switch on meets it; nobody near that count
@@ -436,8 +453,9 @@ review request's content into the inbox so the tap path can be driven without wa
    gate 2 compares it with the rows.
 5. **A notification tap can arrive while a sheet is up.** It is dropped (`issue` refuses), never
    queued into a later surprise.
-6. **The notes read is a new fetch in the review.** One date-range fetch per week page, bounded by
-   the performance test; HabitStats is not changed.
+6. **The notes read is a new fetch in the review.** One date-range fetch per week page, and again
+   after each save while the page is open (F2), bounded by the performance test; HabitStats is not
+   changed.
 7. **The freeze sits after the holidays.** Estimates ran 35–50 % low before; the cut order protects
    02-12. If G3 is late, D6 and the trend go first.
 8. **Disk.** Nothing simulator-based runs below 30 GB. On 12-08: 28 GB free, 2.7 GB in the Trash,
@@ -502,6 +520,41 @@ integrator before it was taken.
 | P6 | Share could open before the notes were read; no "hide habit names" | Partly | The tap reads them first (D5); hiding names is a 1.5.2 candidate |
 | P7 | The cut order cuts merged work; disk and store work are the real risk | **Accepted** | Cut order revised; risk 8 with 12-08's numbers |
 | P8 | es "Su 1 hábito", zh "每周一推送每周回顾" and "分享本周", ja "週をシェア", ko "주간 공유" and "을(를)" | **Accepted** | es one-form without the number; zh "每周一提醒查看回顾" / "分享这一周"; ja "この週をシェア"; ko "주간 리뷰 공유", "‘%@’ 그룹을 삭제할까요?" |
+
+**Whole-branch review, 2026-12-08, of the branch at `14d013a`** (the freeze's review, run early
+under the owner's delegation). Four Claude lenses found nine defects (F1–F9); a skeptic checked
+each against the code: 9 confirmed, 0 refuted; all nine fixed in `eda1c61`. **The Gemini half did
+not run** (Gemini 4 Neon XHigh and Hydrogen XHigh via agy): Neon's full-diff call timed out at
+900 s, then every call hit agy's 429 "Individual quota reached". It is still owed.
+
+| # | Finding | Verdict | Where it went |
+|---|---|---|---|
+| F1 | The Overview's 30-Day Rate and Statistics' 30d Avg printed a point below the exact mean of whole-percent rows (20 % and 70 % → 44 %): `StatsInsights.percent` truncated with no tolerance | **Confirmed** | Fixed in eda1c61: `percent` truncates with `ratePoints`' 1e-9 (N7); an OverviewMathTests case |
+| F2 | The review's notes (and the share image's) were not read again when the store changed while it was open | **Confirmed** | Fixed in eda1c61: the read is keyed on StatsCache's generation too (D5, risk 6); a hosted case |
+| F3 | D4's "never a request if the user has no habits" was not implemented | **Confirmed** (blocker) | Fixed in eda1c61: `reviewRequestWanted` gains `hasHabits`, read from the store; a full pass runs the rule again when the store crosses zero habits (D4 No habit, no request); hosted cases, and ReviewNotificationTests' store has a habit |
+| F4 | A cancelled entitlements read was reported as `.none` and removed the review request | **Confirmed** | Fixed in eda1c61: a cancelled read is `.unverified`, nothing written (D4 Knowing Pro); a hosted case |
+| F5 | Overview ranking: the Strength and 30-Day Rate headers did not sit over their numbers | **Confirmed** | Fixed in eda1c61: each column as wide in the header as in every row, trailing-aligned |
+| F6 | Q4: the iOS menu Pickers drew their value in the root tint, #34C759 (2.2:1 on white) | **Confirmed** | Fixed in eda1c61: Frequency, Group and Language `.tint(Color.textGreen)` on iOS |
+| F7 | Mac: the Weekly Review switched off while the first permission prompt was up was ignored, then the request added | **Confirmed** | Fixed in eda1c61: allowed while the row reads off turns it off again |
+| F8 | A group deleted while the habit editor was open was saved back as a dangling `groupId` | **Confirmed** | Fixed in eda1c61: Save maps the id (data safety 7); a hosted case |
+| F9 | Two retired keys left in the five translated catalogs | **Confirmed** | Fixed in eda1c61: both removed, and the equally orphaned "Create"; both pinned as retired |
+
+**Second round, 2026-12-08, on `eda1c61`.** Three Claude skeptics tried to break eda1c61 (the
+rule, the UI, the tests and this file); each finding was checked against the code before it was
+fixed. Numbered S1–S10 here (the skeptics' R1–R10, renamed so they do not collide with 12-05's).
+
+| # | Finding | Verdict | Where it went |
+|---|---|---|---|
+| S1 | The full pass's re-run raised the rule's generation over a refresh still waiting on the center and applied the older captured answer: a lapse during the first habit's return could add the request for a lapsed user | **Confirmed** (nit: two center round trips, the next refresh fixes it) | Fixed: a refresh's or the switch's answer is kept when its pass starts, the re-run reads it when it starts (D4 No habit, no request); a hosted case |
+| S2 | Removing the request with the last habit needed a cached Pro answer: a background launch's sync pull (no window, no refresh) left it for Monday | **Confirmed** (nit) | Fixed: with the switch on and no habit a full pass removes it, no answer needed (D4); a hosted case |
+| S3 | F1 left the 8-Week Trend on bare `Int(rate * 100)`: a 5×/week habit started on a Wednesday with one check-in read 27 % in the Trend and 28 % in the review, Insights and Today | **Confirmed** | Fixed: TrendCard's labels and VoiceOver value print through `StatsInsights.percent`; a StrideTests case |
+| S4 | F2 half-done: the share picture was still kept per (week, setting) for the review's life, so a share after a save showed the old notes and rates | **Confirmed** | Fixed: the renderer keys on the content's StatsCache generation too (D6); a hosted case |
+| S5 | F8: the picker kept an untagged selection after the group's delete, blank until Save wrote None | **Confirmed** (nit) | Fixed: the editor maps the selection when the groups change; the hosted F8 case checks the picker reads None |
+| S6 | The large widget rounded today's percent (2 of 3: 67 %) while its VoiceOver, the medium widget and Today truncate (66 %) | **Confirmed**, from 1.3.0 (0a59bf3), not eda1c61 | Fixed: `.rounded(rule: .down)`, as its rows' percent |
+| S7 | This file still gave the rule before eda1c61 (G4's "iff", risk 1's "only a refresh", risk 6's one fetch) and recorded none of its new mechanisms | **Confirmed** | D4 Knowing Pro and No habit, no request; D6; data safety 4; G4; risks 1 and 6 |
+| S8 | No review-log rows or progress-log entry for the whole-branch review and eda1c61 | **Confirmed** | The two tables above; the progress log |
+| S9 | docs/review-notes-1.5.1.md still said `PRO_REVIEW_NOTE` lists 1.5.0's claims | **Confirmed** | Reworded: in step since 14d013a, only the ASC write remains |
+| S10 | D7 and G7's "Still open" still said the IAP review notes name 1.5.0's claims | **Confirmed** | D7 and the G7 entry reworded |
 
 ## Progress log
 
@@ -660,6 +713,28 @@ integrator before it was taken.
   - **Still open:** gate 4's Mac half (right-click Edit…/Delete…, drag to reorder) and the Mac
     six-locale sweep, both waiting on an unlocked screen; iOS swipe-to-delete with its confirmation
     on the simulator (the iOS review notes name it); a real StoreKit renewal on a device; the
-    IAP review notes (D7); the hosted suite and the a11y sweep on the final tree (the paywall rows
-    are longer: `PaywallRenderTests.testTheIPadSheetShowsEveryPlanAboveTheBar` may need a look,
-    and the paywall frames a recapture); the store frames in 6 locales.
+    IAP review notes' ASC write (`iap_copy.py --yes`, D7); the hosted suite and the a11y sweep on
+    the final tree (the paywall rows are longer:
+    `PaywallRenderTests.testTheIPadSheetShowsEveryPlanAboveTheBar` may need a look, and the
+    paywall frames a recapture); the store frames in 6 locales.
+- 2026-12-08 (night), **the whole-branch review, two rounds** (Review log, F1–F9 and S1–S10; under
+  the owner's delegation, run before the freeze).
+  - **First round, on `14d013a`:** four Claude lenses found 9; a skeptic confirmed 9 and refuted 0;
+    all nine fixed in `eda1c61` (the largest, F3: D4's habit condition, now in D4 No habit, no
+    request). **The Gemini half did not run** (Gemini 4 Neon XHigh and Hydrogen XHigh via agy):
+    Neon's full-diff call timed out at 900 s, then every call hit agy's 429 "Individual quota
+    reached". It is still owed, on the final tree. At `eda1c61`: StrideTests 968 / 0 (2 skipped)
+    in Tokyo and Los Angeles; the app and both test bundles build for the iOS simulator; the Mac
+    variant builds and passes its preflight. Its five new or changed hosted cases compile and have
+    not run.
+  - **Second round, on `eda1c61`:** three Claude skeptics found ten; all ten held and are fixed in
+    the commit after it (S6 dates from 1.3.0). S1 and S2 tighten the habit condition (an answer is
+    kept when its pass starts; no habit removes the request with no answer), S3 the Trend's
+    percent, S4 the share picture after a save, S5 the group picker, S6 the large widget's
+    percent; S7–S10 bring this file and the review notes in step. StrideTests 969 / 0 (2
+    skipped) in Tokyo and Los Angeles; the app and its test bundles build for the iOS simulator;
+    the Mac variant builds and passes its preflight. The new hosted checks (S1, S2, S4 and S5's
+    picker) compile and have not run.
+  - **Still open from the review:** the hosted suite on the final tree, with eda1c61's five cases
+    and this round's four; gate 3 again on the final tree, since the rule now also needs a habit
+    (its PASS was on a38140a, before it); the Gemini half.

@@ -385,7 +385,7 @@ struct TrendCard: View {
                                         .scaledSystemFont(size: 8)
                                     Spacer()
                                     if let rate = point.rate {
-                                        Text("\(Int(rate * 100))")
+                                        Text("\(StatsInsights.percent(rate))")
                                             .scaledSystemFont(size: 9)
                                     }
                                 }
@@ -399,7 +399,7 @@ struct TrendCard: View {
                                 // The column is bottom-aligned: a week with no rate keeps only its
                                 // date, under an empty slot.
                                 if let rate = point.rate {
-                                    Text("\(Int(rate * 100))")
+                                    Text("\(StatsInsights.percent(rate))")
                                         .scaledSystemFont(size: 9)
                                         .foregroundStyle(.secondary)
                                     RoundedRectangle(cornerRadius: 4)
@@ -419,10 +419,11 @@ struct TrendCard: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Week of \(point.spokenDate)")
-                    // The bar's own label truncates; rounding here would speak a different number.
+                    // The bar's own label (`StatsInsights.percent`, as the review's row prints the
+                    // same week's rate); rounding here would speak a different number.
                     // A week the habit has begun with nothing counted yet says only its date, as
                     // its empty slot: "Not started" was false for it (review of bab8acf, 2026-10-22).
-                    .accessibilityValue(point.rate.map { Text(verbatim: "\(Int($0 * 100))%") }
+                    .accessibilityValue(point.rate.map { Text(verbatim: "\(StatsInsights.percent($0))%") }
                                         ?? (point.beforeStart ? Text("Not started") : Text(verbatim: "")))
                 }
             }

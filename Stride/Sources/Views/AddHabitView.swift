@@ -280,6 +280,12 @@ struct AddHabitView: View {
                     }
                 }
             }
+            // The picked group deleted while the sheet is open (a pulled tombstone, or the Mac's
+            // Settings window): the picker reads None at once, as Save will write (S5), instead of
+            // a selection it has no tag for.
+            .onChange(of: groups.map(\.id)) { _, _ in
+                selectedGroupId = GroupEditing.liveGroupID(selectedGroupId, in: groups)
+            }
         }
         #if os(macOS)
         // A grouped Form has no ideal height either; without this the sheet's size is a guess.

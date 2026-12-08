@@ -590,8 +590,9 @@ struct LargeWidgetView: View {
                 // A formatted percent, not a "\(n)%" key: no catalog has one, and the
                 // formatter puts the sign where each language wants it.
                 // Past accessibility3 it truncated to "5…"; the ring alone still says it.
+                // Rounded down, as its VoiceOver label, the medium widget and Today: 2 of 3 is 66 %.
                 if !isHuge && entry.totalCount > 0 {
-                    Text(entry.progress, format: .percent.precision(.fractionLength(0)))
+                    Text(entry.progress, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
                         .font(.caption2.bold())
                         .minimumScaleFactor(0.6)
                 }

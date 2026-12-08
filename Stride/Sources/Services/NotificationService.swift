@@ -471,9 +471,10 @@ final class NotificationService {
     private var reviewRuleGeneration = 0
 
     /// What the rule last ran with while the switch was on: Pro as the last refresh (or the
-    /// switch's turn-on) said it, and whether the store had an unarchived habit. A full plan pass
-    /// (`makePlan`, which every save reaches) that finds the last habit gone, or the first one
-    /// back, runs the rule again with that answer (D4: never the request while there is no habit).
+    /// switch's turn-on) said it, kept when that pass starts, and whether the store had an
+    /// unarchived habit. A full plan pass (`makePlan`, which every save reaches) that finds the
+    /// first habit back, or the last one gone, runs the rule again with that answer (D4: never the
+    /// request while there is no habit).
     private var reviewRuleEntitled: Bool?
     private var reviewRuleSawHabits: Bool?
 
@@ -487,6 +488,11 @@ final class NotificationService {
     /// the removal is with the center.
     func applyReviewRule(entitled: Bool?, modelContainer: ModelContainer?) async {
         guard let entitled else { return }
+        // Kept before the waits: a full pass's re-run that starts meanwhile outdates this pass, and
+        // it runs with this answer, never with the one before it (second review round, S1).
+        if isReviewNotificationOn {
+            reviewRuleEntitled = entitled
+        }
         reviewRuleGeneration &+= 1
         let generation = reviewRuleGeneration
         let authorized = Self.delivers(await center.authorizationStatus())
@@ -500,7 +506,6 @@ final class NotificationService {
             return (try? ModelContext(container).fetchCount(unarchived)).map { $0 > 0 }
         }
         if isReviewNotificationOn {
-            reviewRuleEntitled = entitled
             reviewRuleSawHabits = hasHabits
         }
         guard let wanted = ReminderPlan.reviewRequestWanted(isOn: isReviewNotificationOn, authorized: authorized,
@@ -768,13 +773,20 @@ final class NotificationService {
                                             calendar: calendar, today: today.dayKey)
             }
         }
-        // The review request's rule had a habit and now none, or the other way round (an archive,
-        // a delete, a sync pull, the first habit added): it runs again with the answer it had, so
-        // the request goes with the last habit and comes back with the first (D4).
+        // No habit: never the review request (D4), whatever Pro is, so its removal needs no answer
+        // (a background launch's sync pull that took the last habit, before any refresh: S2). No
+        // replan: with no habit, the budget plans nothing.
         let hasHabits = !habits.isEmpty
-        if isReviewNotificationOn, let entitled = reviewRuleEntitled, let saw = reviewRuleSawHabits, saw != hasHabits {
+        if isReviewNotificationOn, !hasHabits {
+            center.removePendingNotificationRequests(withIdentifiers: [ReminderPlan.reviewIdentifier])
+        }
+        // The review request's rule had a habit and now none, or the other way round (an archive,
+        // a delete, a sync pull, the first habit added): it runs again with the last answer, read
+        // when the run starts (a refresh that started before it kept its own: S1), so the request
+        // goes with the last habit and comes back with the first (D4).
+        if isReviewNotificationOn, reviewRuleEntitled != nil, let saw = reviewRuleSawHabits, saw != hasHabits {
             reviewRuleSawHabits = hasHabits
-            Task { await applyReviewRule(entitled: entitled, modelContainer: container) }
+            Task { await applyReviewRule(entitled: reviewRuleEntitled, modelContainer: container) }
         }
         let progress = DailyProgress(of: habits.compactMap { stats[$0.id] }, on: today.dayKey)
         let reminderHabits = habits.filter { ReminderPlan.Settings($0) != nil }
