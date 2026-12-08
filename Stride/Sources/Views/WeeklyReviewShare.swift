@@ -189,16 +189,18 @@ enum WeeklyReviewShare {
 
     /// This week's picture from the store, as the review would share it: the habits it lists, the
     /// groups in its order, StatsCache's stats for today, the week's notes (`-shareReview`).
+    /// `weeksBack` 1 is last week's (`-shareReviewWeek last`: the demo's notes are on last week).
     @MainActor
     static func currentWeek(in context: ModelContext, now: Date = Date(), calendar: Calendar = .current,
-                            locale: Locale) -> Content? {
+                            weeksBack: Int = 0, locale: Locale) -> Content? {
         let habitsDescriptor = FetchDescriptor<Habit>(predicate: #Predicate { !$0.isArchived },
                                                       sortBy: [SortDescriptor(\.sortOrder)])
         let groupsDescriptor = FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.id)])
         guard let habits = try? context.fetch(habitsDescriptor), !habits.isEmpty,
               let groups = try? context.fetch(groupsDescriptor) else { return nil }
         let today = WeeklyReviewMath.today(now: now, calendar: calendar)
-        let week = WeeklyReviewMath.weekRange(containing: today, in: calendar)
+        let day = calendar.date(byAdding: .day, value: -7 * weeksBack, to: today) ?? today
+        let week = WeeklyReviewMath.weekRange(containing: day, in: calendar)
         let stats = StatsCache.shared.stats(for: habits, today: today, calendar: calendar)
         let fetched = (try? context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
         return content(habits: habits, groups: groups, stats: stats, week: week, today: today, calendar: calendar,

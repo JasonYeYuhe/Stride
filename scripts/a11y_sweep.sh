@@ -81,7 +81,8 @@
 #   44_settings_groups_*, 44_settings_weekly_review_*  Settings' Groups (`settingsGroups@bottom`)
 #                           and Weekly Review sections, Pro and free (the crowns).
 #   45_review_from_notification_pro, _free  the notification's tap, cold (`-reviewNotification`).
-#   46_share_notes_off, _on the share image, written by the app (`-shareReview <path>`).
+#   46_share_notes_off, _on last week's share image (the demo's notes are there), written by the
+#                           app (`-shareReview <path> -shareReviewWeek last`).
 # The store set (`--set store`, O9): 01_today, 02_stats, 03_history and 04_settings (free, the
 # standard set, as 1.4.1's), then 05_weekly_review (last week) and 06_advanced_analytics (Insights
 # with the PRO chip), both `-demoPro`. scripts/screenshots.sh sizes and files them.
@@ -573,9 +574,13 @@ if [[ "$SET" == pro ]]; then
         /usr/bin/trash "$OUT/$file" "$container/tmp/$file" 2>/dev/null || true
         xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
         xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -stride_onboarding_completed YES -inlineCard none \
-            "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" "${PRO[@]}" -shareReview "$container/tmp/$file" \
+            "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" "${PRO[@]}" -shareReview "$container/tmp/$file" -shareReviewWeek last \
             "${extra[@]+"${extra[@]}"}" >/dev/null 2>&1 || true
-        sleep "$SETTLE"
+        # Up to three settles: a first launch after a size change draws late.
+        for _ in 1 2 3; do
+            sleep "$SETTLE"
+            [[ -f "$container/tmp/$file" ]] && break
+        done
         [[ -f "$container/tmp/$file" ]] && cp "$container/tmp/$file" "$OUT/$file"
         if [[ -f "$OUT/$file" ]] && "$FRAME_CHECK" "$OUT/$file" >/dev/null; then
             CAPTURED=$((CAPTURED + 1))

@@ -489,8 +489,9 @@ struct StrideApp: App {
         writeLaunchShareReview(in: context)
     }
 
-    /// `-shareReview <path> [-shareReviewNotes]` (RELEASE-1.5.1.md D6, D9): this week's share
-    /// image, as the review's share sheet draws it (notes off unless `-shareReviewNotes`), written
+    /// `-shareReview <path> [-shareReviewNotes] [-shareReviewWeek last]` (RELEASE-1.5.1.md D6,
+    /// D9): this week's (or last week's) share image, as the review's share sheet draws it (notes
+    /// off unless `-shareReviewNotes`), written
     /// to `<path>` as a PNG for the capture (G6), since `simctl` cannot tap the share button.
     /// DEBUG-only like `-openReview`; it prints what it did. A Release build writes the picture
     /// nowhere but the share sheet (Data safety 5).
@@ -500,7 +501,8 @@ struct StrideApp: App {
         guard let flag = arguments.firstIndex(of: "-shareReview"), flag + 1 < arguments.count else { return }
         let url = URL(fileURLWithPath: arguments[flag + 1])
         let includeNotes = arguments.contains("-shareReviewNotes")
-        guard let content = WeeklyReviewShare.currentWeek(in: context, now: now, locale: appLocale),
+        let weeksBack = arguments.firstIndex(of: "-shareReviewWeek").map { $0 + 1 < arguments.count && arguments[$0 + 1] == "last" ? 1 : 0 } ?? 0
+        guard let content = WeeklyReviewShare.currentWeek(in: context, now: now, weeksBack: weeksBack, locale: appLocale),
               let data = WeeklyReviewShare.pngData(content, includeNotes: includeNotes, locale: appLocale)
         else {
             print("[shareReview] nothing to draw (no habits)")
