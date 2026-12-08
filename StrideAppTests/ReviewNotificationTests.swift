@@ -182,6 +182,41 @@ final class ReviewNotificationTests: XCTestCase {
         store.stopListeningForTransactions()
     }
 
+    /// Data safety 4 with a store that answers late (Gemini N8): the request is pending from the
+    /// last run, the launch plans the habits (and plans again, as a foreground does) before the
+    /// first entitlements refresh, and the refresh then says "could not tell" before it says Pro.
+    /// The request is never removed or added again, and the habits plan with 57 around it the
+    /// whole time: a launch never reads "no answer yet" as "not Pro".
+    func testAColdLaunchWhoseStoreAnswersLateKeepsIt() async throws {
+        let habits = try insertExactly58()
+        setSwitch(true)
+        seedReview()
+        let review = reviewID
+        let writes = {
+            self.center.writes.filter {
+                switch $0 {
+                case .add(let id): id == review
+                case .remove(let ids): ids.contains(review)
+                }
+            }
+        }
+        let reviewWrites = writes()
+        let fallback = Set(habits.map { ReminderPlan.legacyIdentifier(for: $0.id) })
+
+        service.scheduleAllHabitReminders(modelContainer: container)
+        service.scheduleAllHabitReminders(modelContainer: container)
+        XCTAssertNotNil(center.pending[reviewID], "before any answer")
+        XCTAssertEqual(habitIDs(), fallback, "the launch plans with 57 while it exists")
+
+        await service.applyReviewRule(entitled: nil, modelContainer: container)
+        XCTAssertNotNil(center.pending[reviewID], "unverified")
+        await service.applyReviewRule(entitled: true, modelContainer: container)
+        XCTAssertNotNil(center.pending[reviewID], "entitled")
+        XCTAssertEqual(writes(), reviewWrites, "never removed, never added again")
+        XCTAssertEqual(habitIDs(), fallback)
+        XCTAssertLessThanOrEqual(center.pending.count, 64)
+    }
+
     /// The outcome of one pass: any verified entitlement is Pro; none verified but one failed is
     /// "could not tell"; none at all is "not Pro" (review R4).
     func testTheRefreshOutcomeFromVerifiedAndUnverifiedEntitlements() {

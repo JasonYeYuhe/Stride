@@ -229,11 +229,23 @@ final class HabitHistoryTests: XCTestCase {
     /// keeps the text, and Discard Changes puts the stored note back and goes on — here to the
     /// day that was picked. Nothing is ever written for the draft.
     func testAChangedNoteOverTheCapIsNeverDroppedWithoutAsking() async throws {
+        // The day History opens on is the 15th of last month, and the other day is the 14th: the
+        // same month on every run (RELEASE-1.5.1.md D8.5). It was today and yesterday, so on the
+        // 1st the pick crossed a month, whose animated page change dropped CI's pick on 12-01.
+        let calendar = Calendar.current
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: today))
+        var parts = calendar.dateComponents([.year, .month], from: lastMonth)
+        parts.day = 15
+        parts.hour = 12
+        let opened = try XCTUnwrap(calendar.date(from: parts))
+        let offset = try XCTUnwrap(calendar.dateComponents([.day], from: calendar.startOfDay(for: opened),
+                                                           to: calendar.startOfDay(for: today)).day)
         let long = String(repeating: "日記 note ", count: 75)
-        let water = try habit("History Probe Over Cap", .count, records: [(0, 2, long), (1, 3, nil)])
+        let water = try habit("History Probe Over Cap", .count, createdDaysAgo: offset + 30,
+                              records: [(offset, 2, long), (offset + 1, 3, nil)])
         let shell = ShellState(launchArguments: [])
         let window = try await hostShell(shell)
-        shell.request = .history(habitID: water.id, day: today)
+        shell.request = .history(habitID: water.id, day: opened)
         try await waitUntil("History is presented") { self.host?.presentedViewController != nil }
         let noteLabel = appLocalized("Note")
         try await waitUntil("the editor shows the whole note") { self.value(of: noteLabel, in: window) == long }
@@ -251,33 +263,20 @@ final class HabitHistoryTests: XCTestCase {
         XCTAssertEqual(value(of: noteLabel, in: window), long + "!", "the text is kept")
 
         // Another day asks too, and the day stays until the answer.
-        let todayCell = "history.day." + HistoryLink.dayString(of: todayKey)
-        let yesterdayCell = "history.day." + HistoryLink.dayString(of: HabitCalendar.dayKey(for: try daysAgo(1)))
-        let sameMonth = Calendar.current.isDate(try daysAgo(1), equalTo: today, toGranularity: .month)
+        let openedCell = "history.day." + HistoryLink.dayString(of: HabitCalendar.dayKey(for: opened))
+        let pickedDay = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: opened))
+        let pickedCell = "history.day." + HistoryLink.dayString(of: HabitCalendar.dayKey(for: pickedDay))
         try await scrollHistoryToTop(in: window)
-        if !sameMonth {
-            // On the 1st, yesterday is in the month before; showing it writes and asks nothing.
-            // The month changes with an animation: on CI's runner a pick made while the new grid
-            // was still coming in was dropped (12-01, the first run on a 1st), so the pick waits
-            // for the page to settle and is made again if no question came.
-            try await activate(identified: "history.previousMonth", in: window)
-            try await scrollHistoryToTop(in: window)
-        }
-        try await activate(identified: yesterdayCell, in: window)
-        if !sameMonth, !(try await alertAppears(titled: capQuestion, within: .seconds(8))) {
-            try await activate(identified: yesterdayCell, in: window)
-        }
+        try await activate(identified: pickedCell, in: window)
         let atDay = try await alert(titled: capQuestion)
-        if sameMonth {
-            XCTAssertTrue(isSelected(todayCell, in: window), "today stays selected while it asks")
-        }
+        XCTAssertTrue(isSelected(openedCell, in: window), "the opened day stays selected while it asks")
 
         // Discard Changes: the stored note is back, untouched, and the picked day follows.
         try await answer(atDay, appLocalized("Discard Changes"))
         // The note field got its focus back as the alert went, and the page may have scrolled to
         // it, the picked day's row out of the tree: back to the grid, as before the pick.
         try await scrollHistoryToTop(in: window)
-        try await waitUntil("the picked day is selected") { self.isSelected(yesterdayCell, in: window) }
+        try await waitUntil("the picked day is selected") { self.isSelected(pickedCell, in: window) }
         XCTAssertEqual(saves, 0, "nothing written for the draft")
         XCTAssertEqual(try stored(water).first { $0.value == 2 }?.note, long, "the stored note, whole")
 
@@ -819,21 +818,6 @@ final class HabitHistoryTests: XCTestCase {
         } else if let field = field as? UITextField {
             field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
             field.insertText(text)
-        }
-    }
-
-    /// Whether an alert with `title` is up within `limit`, without failing the test when not.
-    private func alertAppears(titled title: String, within limit: Duration) async throws -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while true {
-            // Checked once more after the last sleep: an alert up by the deadline counts.
-            var controller = window?.rootViewController?.presentedViewController
-            while let presented = controller {
-                if let alert = presented as? UIAlertController, alert.title == title { return true }
-                controller = presented.presentedViewController
-            }
-            guard ContinuousClock.now < deadline else { return false }
-            try await Task.sleep(for: .milliseconds(50))
         }
     }
 
