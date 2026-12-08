@@ -71,8 +71,15 @@ struct OverviewCard: View {
                     .accessibilityIdentifier(Self.emptyIdentifier)
             case .overview(let overview):
                 tiles(overview)
+                // `-statsScrollTo overviewMembers|overviewTrend` (DEBUG, the sweep's AX frames: the
+                // card runs several screens there). Release builds carry no id.
+                #if DEBUG
+                ranking(overview).id("overviewMembers")
+                trend(overview).id("overviewTrend")
+                #else
                 ranking(overview)
                 trend(overview)
+                #endif
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

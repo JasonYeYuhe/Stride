@@ -41,8 +41,10 @@ struct ReviewNotificationRow: View {
                     title
                 }
                 .tint(.green)
+                .sweepAnchor("settingsWeeklyReview")
             } else {
                 lockedRow
+                    .sweepAnchor("settingsWeeklyReview")
             }
         } header: {
             Text("Weekly Review")

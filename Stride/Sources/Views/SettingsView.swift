@@ -116,6 +116,19 @@ struct SettingsView: View {
                 #if DEBUG
                 // `-scrollTo syncHeld` etc.: the Sync rows below the fold (SweepScroll).
                 .task { await SweepScroll.scroll(proxy) }
+                // `-openGroupEditor new|<group name>` (RELEASE-1.5.1.md G6): the editor sheet, which
+                // only a tap opens, for the sweep's frames. A name no group has opens nothing.
+                .task {
+                    let arguments = CommandLine.arguments
+                    guard let flag = arguments.firstIndex(of: "-openGroupEditor"), flag + 1 < arguments.count else { return }
+                    let wanted = arguments[flag + 1]
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if wanted == "new" {
+                        groupEditor = .new
+                    } else if let group = allGroups.first(where: { $0.name == wanted }) {
+                        groupEditor = .edit(group)
+                    }
+                }
                 #endif
         }
     }
@@ -430,6 +443,8 @@ struct SettingsView: View {
                             moveGroups(from: indices, to: destination)
                         }
                         newGroupRow
+                            // `-scrollTo settingsGroups@bottom`: the section's rows above it (SweepScroll).
+                            .sweepAnchor("settingsGroups")
                     }
                 }
 

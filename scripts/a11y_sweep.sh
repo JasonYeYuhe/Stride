@@ -70,6 +70,18 @@
 #                           accessibility sizes also `_at_cta` and `_at_terms`
 #                           (`-paywallScrollTo`), where the bar is in the scroll (gate 2).
 #   Top-only still: the review's highlights at the very bottom.
+#   1.5.1 (RELEASE-1.5.1.md G6, gate 5):
+#   40_stats_all_pro[_at_overview], 40_stats_group_Health_pro[_at_overview]
+#                           Statistics on All and on Health (`-openStats all|group:<name>`): the
+#                           chips and the Overview; at accessibility sizes also _at_overviewMembers
+#                           and _at_overviewTrend.
+#   41_stats_*_free_at_overview  free over the same data: the locked Overview card.
+#   42_review_last_at_reviewNotes  the review's notes (`-scrollTo reviewNotes`).
+#   43_group_editor_new, _edit     the group editor sheet (`-openGroupEditor new|<name>`).
+#   44_settings_groups_*, 44_settings_weekly_review_*  Settings' Groups (`settingsGroups@bottom`)
+#                           and Weekly Review sections, Pro and free (the crowns).
+#   45_review_from_notification_pro, _free  the notification's tap, cold (`-reviewNotification`).
+#   46_share_notes_off, _on the share image, written by the app (`-shareReview <path>`).
 # The store set (`--set store`, O9): 01_today, 02_stats, 03_history and 04_settings (free, the
 # standard set, as 1.4.1's), then 05_weekly_review (last week) and 06_advanced_analytics (Insights
 # with the PRO chip), both `-demoPro`. scripts/screenshots.sh sizes and files them.
@@ -525,6 +537,54 @@ if [[ "$SET" == pro ]]; then
     capture --card reminder 27_today_reminder_offer.png -tab 0 "${PRO[@]}"
     capture 28_today_rows_pro.png -tab 0 "${PRO[@]}" -scrollTo todayHabits
     capture 28_today_rows_free.png -tab 0 "${FREE_OVER_PRO[@]}" -scrollTo todayHabits
+    # RELEASE-1.5.1.md G6 and gate 5 (header): Statistics' All and a group (the Overview, and the
+    # locked card for free), the group editor, Settings' Groups and Weekly Review sections, the
+    # review's notes, the notification's tap, and the share image. Today's "2/3" headers are in
+    # 20_pro_today and 28_today_rows_*.
+    for scope in all group:Health; do
+        name="${scope/group:/group_}"
+        capture "40_stats_${name}_pro.png" -tab 1 "${PRO[@]}" -openStats "$scope"
+        capture "40_stats_${name}_pro_at_overview.png" -tab 1 "${PRO[@]}" -openStats "$scope" -statsScrollTo overview
+        if [[ "$SIZE" == accessibility-* ]]; then
+            for anchor in overviewMembers overviewTrend; do
+                capture "40_stats_${name}_pro_at_$anchor.png" -tab 1 "${PRO[@]}" -openStats "$scope" -statsScrollTo "$anchor"
+            done
+        fi
+        capture "41_stats_${name}_free_at_overview.png" -tab 1 "${FREE_OVER_PRO[@]}" -openStats "$scope" -statsScrollTo overview
+    done
+    capture 42_review_last_at_reviewNotes.png -tab 1 "${PRO[@]}" -openReview last -scrollTo reviewNotes
+    capture 43_group_editor_new.png -tab 2 "${PRO[@]}" -openGroupEditor new
+    capture 43_group_editor_edit.png -tab 2 "${PRO[@]}" -openGroupEditor Health
+    capture 44_settings_groups_pro.png -tab 2 "${PRO[@]}" -scrollTo settingsGroups@bottom
+    capture 44_settings_groups_free.png -tab 2 "${FREE_OVER_PRO[@]}" -scrollTo settingsGroups@bottom
+    capture 44_settings_weekly_review_pro.png -tab 2 "${PRO[@]}" -scrollTo settingsWeeklyReview
+    capture 44_settings_weekly_review_free.png -tab 2 "${FREE_OVER_PRO[@]}" -scrollTo settingsWeeklyReview
+    # `-reviewNotification`: the tap, cold. Pro opens last week's review; free stays on Today.
+    capture 45_review_from_notification_pro.png -tab 0 "${PRO[@]}" -reviewNotification
+    capture 45_review_from_notification_free.png -tab 0 "${FREE_OVER_PRO[@]}" -reviewNotification
+    # The share image (`-shareReview <path>`, D6), notes off and on: the app writes the PNG
+    # itself (simctl cannot tap Share) into its own container's tmp, which it may always write
+    # (a path under ~/Documents may be refused it), and it is copied out from there; then the same
+    # blank-frame check.
+    container="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)"
+    for notes in off on; do
+        file="46_share_notes_$notes.png"
+        extra=(); [[ "$notes" == on ]] && extra=(-shareReviewNotes)
+        /usr/bin/trash "$OUT/$file" "$container/tmp/$file" 2>/dev/null || true
+        xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+        xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -stride_onboarding_completed YES -inlineCard none \
+            "${LANG_ARGS[@]+"${LANG_ARGS[@]}"}" "${PRO[@]}" -shareReview "$container/tmp/$file" \
+            "${extra[@]+"${extra[@]}"}" >/dev/null 2>&1 || true
+        sleep "$SETTLE"
+        [[ -f "$container/tmp/$file" ]] && cp "$container/tmp/$file" "$OUT/$file"
+        if [[ -f "$OUT/$file" ]] && "$FRAME_CHECK" "$OUT/$file" >/dev/null; then
+            CAPTURED=$((CAPTURED + 1))
+            echo "    ✓ $file"
+        else
+            BLANK_FILES+=("$OUT/$file")
+            echo "    ✗ $file was not written, or is blank"
+        fi
+    done
     # Every fixture PaywallFixture names (Shared/PaywallModel.swift), in its order.
     for fixture in loading loadFailed trial ineligible unknownEligibility noOffer pro yen \
                    purchasing pending restored nothingFound restoreFailed purchaseFailed unlocked; do
