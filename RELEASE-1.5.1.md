@@ -593,3 +593,23 @@ integrator before it was taken.
   - **Left for G6:** `mac_variant` in 6 locales (it puts windows on the owner's screen: asked);
     Q4's before/after capture; O18 on a production copy (owner's go); the "Mac-sized" demo set,
     only if the Mac captures look empty with the Pro set.
+- 2026-12-08 (night), **G6, the second pass** (owner: "现在可以跑 Mac 截图，O18 演练也同意").
+  - **O18 rehearsed on a production copy** (`scripts/rehearse_o18/rehearse_o18.sh`, an online
+    `.backup` in `/root/rehearsal-o18-*`, removed after): the dry run writes nothing; the run adds
+    one `habit_groups` row and changes exactly three `habits` rows (`group_id`, `updated_at`,
+    `client_updated_at`), nothing else in any of the 10 tables; a second run changes nothing,
+    exit 0; integrity ok. On the copy at `127.0.0.1:3199` the demo's full pull has one "Health"
+    `#34C759`, upper-case id, members Morning Run, Stretch and Water, totals equal to the arrays
+    (8 habits, 680 entries, 1 group); a `?since` pull from before the run brings exactly the group
+    and its three members. Production's demo account had no group before. The production run
+    stays an owner's go, while no review is open (Submission checklist).
+  - Found in passing: production's `routes/sync.js` (2026-10-20) lacks the rehearsal-only
+    entry-date-guard hook of `2c3a4e9` (`testEntryDateGuardOff`, mounted only under
+    `NODE_ENV=test` with `STRIDE_TEST_HOOKS=1`); production behaves the same. No deploy for it.
+  - **Mac:** `capture.sh --set groups` added (frames 40–45 as the iOS sweep, 28_today_pro,
+    31_paywall_trial_at_plans). The English full-width trial: 17 frames, none blank; the Overview
+    reads 85 % with "30d Avg" 85 %, the editor sheet and Settings' rows come up in the Settings
+    window. The six-locale `--set all` run stopped after 44 frames when the screen locked
+    (19:03, exit 3, frontmost loginwindow); the real store's directory unchanged. It reruns with
+    the screen unlocked. The variant held only a stale `stride_session_account` (the local demo
+    account, no Keychain token), so the sweep ran with `--force`.
