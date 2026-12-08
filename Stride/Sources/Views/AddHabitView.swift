@@ -503,7 +503,7 @@ struct AddHabitView: View {
             Text("Group")
         } footer: {
             if !store.isPro {
-                Text("Habit groups are a Stride Pro feature.")
+                Text("New groups are a Stride Pro feature.")
             }
         }
     }

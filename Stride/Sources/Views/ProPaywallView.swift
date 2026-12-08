@@ -508,7 +508,7 @@ struct ProPaywallView: View {
         switch trigger {
         case .analytics: Text("See what's changing, not just where you are")
         case .weeklyReview, .today: Text("Look back at any week")
-        case .groups: Text("Organize your habits into groups")
+        case .groups: Text("Create groups and see an Overview of each")
         case .settings, .onboarding: Text("Almost everything is free. Pro adds three things.")
         case .lapsed: Text("Welcome back")
         }
@@ -545,11 +545,11 @@ struct ProPaywallView: View {
             ForEach(Self.featureOrder(for: trigger), id: \.self) { feature in
                 switch feature {
                 case .habitGroups:
-                    ProFeatureRow(icon: "folder.fill", color: .blue, title: "Habit Groups", subtitle: "Organize habits into collapsible groups")
+                    ProFeatureRow(icon: "folder.fill", color: .blue, title: "Habit Groups", subtitle: "Create groups and see an Overview of each in Statistics")
                 case .advancedAnalytics:
-                    ProFeatureRow(icon: "chart.line.uptrend.xyaxis", color: .green, title: "Advanced Analytics", subtitle: "Insights, the 8-week trend, the strength chart and your top 5 streaks")
+                    ProFeatureRow(icon: "chart.line.uptrend.xyaxis", color: .green, title: "Advanced Analytics", subtitle: "Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits")
                 case .weeklyReview:
-                    ProFeatureRow(icon: "calendar.badge.clock", color: .orange, title: "Weekly Review", subtitle: "Any week at a glance: what improved and what is at risk")
+                    ProFeatureRow(icon: "calendar.badge.clock", color: .orange, title: "Weekly Review", subtitle: "Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one")
                 }
             }
         }

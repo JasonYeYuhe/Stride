@@ -175,7 +175,7 @@
 "Group name" = "グループ名";
 "Create" = "作成";
 "Organize related habits together." = "関連する習慣をまとめて整理します。";
-"Habit groups are a Stride Pro feature." = "習慣グループは Stride Pro の機能です。";
+"New groups are a Stride Pro feature." = "新しいグループの作成は Stride Pro の機能です。";
 "Reminder" = "リマインダー";
 "Time" = "時刻";
 "You'll receive a daily reminder for this habit." = "この習慣について毎日リマインダーが届きます。";
@@ -241,7 +241,7 @@
 "30-day rate" = "30日達成率";
 "last 14 days" = "直近14日";
 "Habit Groups" = "習慣グループ";
-"Organize habits into collapsible groups" = "習慣を折りたたみ可能なグループに整理";
+"Create groups and see an Overview of each in Statistics" = "グループを作成して、統計でグループごとの概要を確認";
 "Lifetime" = "買い切り";
 "Billed annually" = "年払い";
 "One-time purchase — yours forever" = "一度の購入でずっと使えます";
@@ -524,8 +524,8 @@
    paywall (it replaced "8-week trends, insights & weekly review", removed in 1.4.1), and the
    paywall's subtitle for Weekly Review. "Your top 5 streaks", never "your best streaks": the free
    card keeps its Best Streak tile. */
-"Insights, the 8-week trend, the strength chart and your top 5 streaks" = "インサイト、8週間の推移、定着度のグラフ、連続記録トップ5";
-"Any week at a glance: what improved and what is at risk" = "どの週でも、伸びた習慣と達成が危うい習慣がひと目でわかる";
+"Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits" = "インサイト、8週間の推移、定着度のグラフ、連続記録トップ5、すべての習慣の概要";
+"Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one" = "どの週でも、伸びた習慣、達成が危うい習慣、その週のメモがひと目でわかる。希望すれば毎週月曜に通知も届きます";
 
 /* Subscription status in Settings (D12), on iOS and in the Mac Settings window. "Plan" is the row
    whose value is Monthly, Yearly or Lifetime; each %@ is a date. "Manage Subscription" opens
@@ -590,7 +590,7 @@
    "Pro ended" row. "Pro adds three things" are the three feature rows under it. */
 "See what's changing, not just where you are" = "今の位置だけでなく、何が変わっているかがわかる";
 "Look back at any week" = "どの週でも振り返れる";
-"Organize your habits into groups" = "習慣をグループに整理";
+"Create groups and see an Overview of each" = "グループを作成して、グループごとの概要を確認";
 "Almost everything is free. Pro adds three things." = "ほとんどの機能は無料です。Proでは3つの機能が加わります。";
 "Welcome back" = "おかえりなさい";
 
@@ -696,8 +696,8 @@
 /* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */
 "All" = "すべて";
 "Overview" = "概要";
-"vs the 30 days before" = "前の30日間と比べて";
-"vs 30 days ago" = "30日前と比べて";
+"vs the 30 days before" = "前の30日間比";
+"vs 30 days ago" = "30日前比";
 "Strength %lld, 30-day rate %lld%%" = "定着度 %lld、30日達成率 %lld%%";
 "Strength %lld, no 30-day rate yet" = "定着度 %lld、30日達成率はまだありません";
 "No rate yet" = "達成率はまだありません";
@@ -708,7 +708,7 @@
 "Delete…" = "削除…";
 "%@, %lld of %lld done" = "%1$@、%3$lld件中%2$lld件完了";
 "See how last week went." = "先週の振り返りを見てみましょう。";
-"Weekly Review on Mondays" = "毎週月曜に週間レビュー";
+"Weekly Review on Mondays" = "毎週月曜に週間レビューを通知";
 "Mondays at 9:00. Opens last week's review." = "毎週月曜 9:00。先週のレビューを開きます。";
 "Notes" = "メモ";
 "Share Week" = "この週をシェア";

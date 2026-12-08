@@ -162,7 +162,7 @@ final class StatsOverviewRenderTests: XCTestCase {
         let window = try host(StatsView(shell: shell, isPro: false))
 
         let analytics = appLocalized("Advanced Analytics")
-        let analyticsMessage = appLocalized("Insights, the 8-week trend, the strength chart and your top 5 streaks")
+        let analyticsMessage = appLocalized("Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits")
         var card: NSObject?
         try await waitUntil("All's locked card") {
             card = self.elements(in: window) { ($0.accessibilityLabel ?? "").hasPrefix(analytics) }.first

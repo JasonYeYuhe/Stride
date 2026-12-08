@@ -185,23 +185,29 @@ final class LocalizationSourceScanTests: XCTestCase {
 
     // MARK: - Pro claims (1.4.1 D11)
 
+    /// What Habit Groups holds since 1.5.1 (RELEASE-1.5.1.md D7), word for word, on the paywall and
+    /// on Statistics' locked card: New Group and a group's Overview. Today's "2/3" and every edit of
+    /// an existing group are free and claimed nowhere.
+    private static let habitGroups = "Create groups and see an Overview of each in Statistics"
+
     /// What Advanced Analytics holds, word for word, on the paywall and on Statistics' locked card.
-    private static let advancedAnalytics = "Insights, the 8-week trend, the strength chart and your top 5 streaks"
+    /// 1.5.1 (D7) adds All's Overview.
+    private static let advancedAnalytics = "Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits"
 
     /// What Weekly Review holds since 1.5.0 (RELEASE-1.5.0.md D8): any week, not only the last one.
     /// The paywall row says it; the six STRIDE PRO bullets say it in their own words
-    /// (`weeklyReviewBullets`). "and your notes" joins it in 1.5.1, with the notes.
-    private static let weeklyReview = "Any week at a glance: what improved and what is at risk"
+    /// (`weeklyReviewBullets`). 1.5.1 (D7) adds the week's notes and the opt-in Monday notification.
+    private static let weeklyReview = "Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one"
 
     /// Each STRIDE PRO block's Weekly Review text after its title and separator, word for word
     /// (RELEASE-1.4.2.md D11: the body pinned in all six locales once the sentence changes).
     private static let weeklyReviewBullets: [String: String] = [
-        "en-US": "any week at a glance: what improved and what is at risk",
-        "es-ES": "cualquier semana de un vistazo, con lo que ha mejorado y lo que está en riesgo.",
-        "ja": "どの週でも、伸びた習慣と達成が危うい習慣がひと目でわかる",
-        "ko": "어느 주든 한눈에: 향상된 습관과 달성이 위태로운 습관",
-        "zh-Hans": "随时回顾任意一周，哪些习惯进步了、哪些可能完不成，一目了然",
-        "zh-Hant": "隨時回顧任何一週，哪些習慣進步了、哪些可能完不成，一目了然",
+        "en-US": "any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one",
+        "es-ES": "cualquier semana de un vistazo, con lo que ha mejorado, lo que está en riesgo y tus notas, además de una notificación cada lunes si quieres.",
+        "ja": "どの週でも、伸びた習慣、達成が危うい習慣、その週のメモがひと目でわかる。希望すれば毎週月曜に通知も届きます",
+        "ko": "어느 주든 한눈에: 향상된 습관, 달성이 위태로운 습관, 그 주의 메모. 원하면 매주 월요일 알림도 받을 수 있습니다",
+        "zh-Hans": "随时回顾任意一周，哪些习惯进步了、哪些可能完不成、当周的备注，一目了然；需要的话，每周一还能收到通知",
+        "zh-Hant": "隨時回顧任何一週，哪些習慣進步了、哪些可能完不成、當週的備註，一目了然；需要的話，每週一還能收到通知",
     ]
 
     /// Every place the app says what Stride Pro is names the same set (RELEASE-1.4.1.md D11):
@@ -217,16 +223,16 @@ final class LocalizationSourceScanTests: XCTestCase {
         let app = try Self.swiftFiles(under: "Stride/Sources")
         let paywall = try Self.captures(#"ProFeatureRow\(icon: "[^"]*", color: \.[A-Za-z]+, title: "([^"]*)", subtitle: "([^"]*)"\)"#, in: app)
         XCTAssertEqual(paywall, [
-            ["Habit Groups", "Organize habits into collapsible groups"],
+            ["Habit Groups", Self.habitGroups],
             ["Advanced Analytics", Self.advancedAnalytics],
             ["Weekly Review", Self.weeklyReview],
         ], "the paywall's feature rows (ProPaywallView)")
 
         // Statistics' two locked cards (RELEASE-1.5.1.md D1): a group's Overview is Habit Groups,
         // All's Overview and a habit's Pro cards are Advanced Analytics. Weekly Review is Pro, but
-        // Stats' toolbar button sells it. Both messages change with D7's claims, in one commit (G7).
+        // Stats' toolbar button sells it. Both messages changed with D7's claims, in one commit (G7).
         let lockedCards = try Self.captures(#"ProLockedCard\(\s*title: "([^"]*)",\s*message: "([^"]*)""#, in: app)
-        XCTAssertEqual(lockedCards, [["Habit Groups", "Organize habits into collapsible groups"],
+        XCTAssertEqual(lockedCards, [["Habit Groups", Self.habitGroups],
                                      ["Advanced Analytics", Self.advancedAnalytics]], "Statistics' ProLockedCards")
 
         // The paywall's three rows in one line, under "Upgrade to Pro".
@@ -244,6 +250,17 @@ final class LocalizationSourceScanTests: XCTestCase {
         // 1.4.1-1.4.2's Weekly Review row and its trigger subtitle, both about last week only (D8).
         for retired in ["A look back at how your week went", "See how your week went"] {
             XCTAssertFalse(keys.contains(retired), "the source sells last week only again: \"\(retired)\"")
+            XCTAssertFalse(try Self.japaneseKeys().contains(retired), "\"\(retired)\" is back in the catalogs")
+        }
+        // AddHabitView's footer: only New Group is Pro; a lapsed user still picks among their groups (D7).
+        XCTAssertTrue(keys.contains("New groups are a Stride Pro feature."), "AddHabitView's footer (D7)")
+        // 1.5.0's claims and footer that D7 replaced, and the `.groups` subtitle that sold organizing
+        // habits into groups, which is free.
+        for retired in ["Organize habits into collapsible groups", "Habit groups are a Stride Pro feature.",
+                        "Insights, the 8-week trend, the strength chart and your top 5 streaks",
+                        "Any week at a glance: what improved and what is at risk",
+                        "Organize your habits into groups"] {
+            XCTAssertFalse(keys.contains(retired), "the source uses 1.5.0's claim again: \"\(retired)\"")
             XCTAssertFalse(try Self.japaneseKeys().contains(retired), "\"\(retired)\" is back in the catalogs")
         }
     }
@@ -266,7 +283,7 @@ final class LocalizationSourceScanTests: XCTestCase {
         XCTAssertEqual(cases, [
             [".analytics", "See what's changing, not just where you are"],
             [".weeklyReview, .today", "Look back at any week"],
-            [".groups", "Organize your habits into groups"],
+            [".groups", "Create groups and see an Overview of each"],
             [".settings, .onboarding", "Almost everything is free. Pro adds three things."],
             [".lapsed", "Welcome back"],
         ], "the paywall's trigger subtitles (D4, D11)")
@@ -315,7 +332,7 @@ final class LocalizationSourceScanTests: XCTestCase {
             // The app's own words (English has no Localizable.strings: the key is the text).
             let catalog: [String: String]
             if language == "en" {
-                catalog = Dictionary(uniqueKeysWithValues: (titles + ["Insights", "Strength", "History"]).map { ($0, $0) })
+                catalog = Dictionary(uniqueKeysWithValues: (titles + ["Insights", "Strength", "History", "Overview"]).map { ($0, $0) })
             } else {
                 catalog = try Self.catalog(language)
             }
@@ -337,6 +354,10 @@ final class LocalizationSourceScanTests: XCTestCase {
             XCTAssertTrue(analytics.contains(insights), "\(locale): Advanced Analytics names \(insights): \(bullets[1])")
             XCTAssertTrue(analytics.contains(strength) && analytics.contains("5"),
                           "\(locale): Advanced Analytics names the \(strength) chart and the top 5 streaks: \(bullets[1])")
+            // D7: a group's Overview is Habit Groups, All's is Advanced Analytics.
+            let overview = try word("Overview").lowercased()
+            XCTAssertTrue(bodies[0].lowercased().contains(overview), "\(locale): Habit Groups names a group's \(overview): \(bullets[0])")
+            XCTAssertTrue(analytics.contains(overview), "\(locale): Advanced Analytics names the \(overview) of all habits: \(bullets[1])")
             XCTAssertGreaterThanOrEqual(text.lowercased().components(separatedBy: strength).count - 1, 2,
                                         "\(locale): Strength is named twice, the free score in the statistics paragraph and the Pro chart")
             XCTAssertTrue(fixPastDays.lowercased().contains(history), "\(locale): the fix-past-days sentence uses the app's \(history)")
@@ -346,9 +367,9 @@ final class LocalizationSourceScanTests: XCTestCase {
         let en = try String(contentsOf: Self.repositoryRoot.appendingPathComponent("metadata/en-US/description.txt"), encoding: .utf8)
         let lines = en.components(separatedBy: "\n")
         for line in ["Stride Pro adds three things:",
-                     "• Habit Groups — organize habits into collapsible groups",
-                     "• Advanced Analytics — Insights, the 8-week Trend chart, the Strength chart and your top 5 streaks",
-                     "• Weekly Review — any week at a glance: what improved and what is at risk"] {
+                     "• Habit Groups — create groups and see an Overview of each in Statistics",
+                     "• Advanced Analytics — Insights, the 8-week Trend chart, the Strength chart, your top 5 streaks and an Overview of all your habits",
+                     "• Weekly Review — any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one"] {
             XCTAssertTrue(lines.contains(line), "en-US lacks D11's line \"\(line)\"")
         }
         XCTAssertTrue(en.contains("a strength score that recovers from a missed day"), "en-US statistics paragraph")

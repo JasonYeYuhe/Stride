@@ -175,7 +175,7 @@
 "Group name" = "Nombre del grupo";
 "Create" = "Crear";
 "Organize related habits together." = "Agrupa hábitos relacionados.";
-"Habit groups are a Stride Pro feature." = "Los grupos de hábitos son una función de Stride Pro.";
+"New groups are a Stride Pro feature." = "Crear grupos nuevos es una función de Stride Pro.";
 "Reminder" = "Recordatorio";
 "Time" = "Hora";
 "You'll receive a daily reminder for this habit." = "Recibirás un recordatorio diario para este hábito.";
@@ -241,7 +241,7 @@
 "30-day rate" = "tasa 30 días";
 "last 14 days" = "últimos 14 días";
 "Habit Groups" = "Grupos de hábitos";
-"Organize habits into collapsible groups" = "Organiza tus hábitos en grupos plegables";
+"Create groups and see an Overview of each in Statistics" = "Crea grupos y consulta la visión general de cada uno en Estadísticas";
 "Lifetime" = "De por vida";
 "Billed annually" = "Facturación anual";
 "One-time purchase — yours forever" = "Pago único, para siempre";
@@ -524,8 +524,8 @@
    paywall (it replaced "8-week trends, insights & weekly review", removed in 1.4.1), and the
    paywall's subtitle for Weekly Review. "Your top 5 streaks", never "your best streaks": the free
    card keeps its Best Streak tile. */
-"Insights, the 8-week trend, the strength chart and your top 5 streaks" = "Análisis, la tendencia de 8 semanas, el gráfico de fuerza y tus 5 rachas más largas";
-"Any week at a glance: what improved and what is at risk" = "Cualquier semana de un vistazo: lo que ha mejorado y lo que está en riesgo";
+"Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits" = "Análisis, la tendencia de 8 semanas, el gráfico de fuerza, tus 5 rachas más largas y una visión general de todos tus hábitos";
+"Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one" = "Cualquier semana de un vistazo: lo que ha mejorado, lo que está en riesgo y tus notas, además de una notificación cada lunes si quieres";
 
 /* Subscription status in Settings (D12), on iOS and in the Mac Settings window. "Plan" is the row
    whose value is Monthly, Yearly or Lifetime; each %@ is a date. "Manage Subscription" opens
@@ -590,7 +590,7 @@
    "Pro ended" row. "Pro adds three things" are the three feature rows under it. */
 "See what's changing, not just where you are" = "Mira qué está cambiando, no solo dónde estás";
 "Look back at any week" = "Repasa cualquier semana";
-"Organize your habits into groups" = "Organiza tus hábitos en grupos";
+"Create groups and see an Overview of each" = "Crea grupos y consulta la visión general de cada uno";
 "Almost everything is free. Pro adds three things." = "Casi todo es gratis. Pro añade tres cosas.";
 "Welcome back" = "Te damos la bienvenida de nuevo";
 

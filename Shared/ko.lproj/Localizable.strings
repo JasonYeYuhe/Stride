@@ -175,7 +175,7 @@
 "Group name" = "그룹 이름";
 "Create" = "만들기";
 "Organize related habits together." = "관련된 습관을 함께 정리하세요.";
-"Habit groups are a Stride Pro feature." = "습관 그룹은 Stride Pro 기능입니다.";
+"New groups are a Stride Pro feature." = "새 그룹 만들기는 Stride Pro 기능입니다.";
 "Reminder" = "알림";
 "Time" = "시간";
 "You'll receive a daily reminder for this habit." = "이 습관에 대해 매일 알림을 받게 됩니다.";
@@ -241,7 +241,7 @@
 "30-day rate" = "30일 달성률";
 "last 14 days" = "최근 14일";
 "Habit Groups" = "습관 그룹";
-"Organize habits into collapsible groups" = "습관을 접을 수 있는 그룹으로 정리";
+"Create groups and see an Overview of each in Statistics" = "그룹을 만들고 통계에서 그룹별 개요 확인";
 "Lifetime" = "평생";
 "Billed annually" = "매년 결제";
 "One-time purchase — yours forever" = "한 번 구매로 평생 사용";
@@ -524,8 +524,8 @@
    paywall (it replaced "8-week trends, insights & weekly review", removed in 1.4.1), and the
    paywall's subtitle for Weekly Review. "Your top 5 streaks", never "your best streaks": the free
    card keeps its Best Streak tile. */
-"Insights, the 8-week trend, the strength chart and your top 5 streaks" = "인사이트, 8주 추세, 습관 강도 차트 및 연속 기록 상위 5개";
-"Any week at a glance: what improved and what is at risk" = "어느 주든 한눈에: 향상된 습관과 달성이 위태로운 습관";
+"Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits" = "인사이트, 8주 추세, 습관 강도 차트, 연속 기록 상위 5개 및 모든 습관의 개요";
+"Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one" = "어느 주든 한눈에: 향상된 습관, 달성이 위태로운 습관, 그 주의 메모. 원하면 매주 월요일 알림도 받을 수 있습니다";
 
 /* Subscription status in Settings (D12), on iOS and in the Mac Settings window. "Plan" is the row
    whose value is Monthly, Yearly or Lifetime; each %@ is a date. "Manage Subscription" opens
@@ -590,7 +590,7 @@
    "Pro ended" row. "Pro adds three things" are the three feature rows under it. */
 "See what's changing, not just where you are" = "지금의 위치뿐 아니라 무엇이 변하고 있는지 확인하세요";
 "Look back at any week" = "어느 주든 돌아보세요";
-"Organize your habits into groups" = "습관을 그룹으로 정리하세요";
+"Create groups and see an Overview of each" = "그룹을 만들고 그룹별 개요를 확인하세요";
 "Almost everything is free. Pro adds three things." = "거의 모든 기능은 무료입니다. Pro는 세 가지를 더합니다.";
 "Welcome back" = "다시 오신 것을 환영합니다";
 

@@ -299,12 +299,12 @@ struct StatsView: View {
                 if group == nil {
                     analyticsLockedCard(habitPreview: nil, weeks: weeks)
                 } else {
-                    // Habit Groups' card, in the paywall row's words (D11; D7 changes both in
+                    // Habit Groups' card, in the paywall row's words (D11; D7 changed both in
                     // one commit). A paywall opened for `.groups`, resuming nothing: the
                     // Overview is here, under the sheet, once Pro is unlocked.
                     ProLockedCard(
                         title: "Habit Groups",
-                        message: "Organize habits into collapsible groups",
+                        message: "Create groups and see an Overview of each in Statistics",
                         previewWeeks: weeks
                     ) {
                         guard !isPro else { return }
@@ -325,7 +325,7 @@ struct StatsView: View {
     private func analyticsLockedCard(habitPreview: HabitStats?, weeks: [Double]?) -> some View {
         ProLockedCard(
             title: "Advanced Analytics",
-            message: "Insights, the 8-week trend, the strength chart and your top 5 streaks",
+            message: "Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits",
             preview: habitPreview,
             previewWeeks: weeks
         ) { shell.issue(.lockedAnalyticsCard, isPro: isPro) }

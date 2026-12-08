@@ -49,7 +49,7 @@ PRO_REVIEW_NOTE = (
     "Stride Pro adds three things: Habit Groups; Advanced Analytics (Insights, the 8-week Trend "
     "chart, the Strength chart and your top 5 streaks); and Weekly Review (any week at a glance: "
     "what improved and what is at risk). Everything else is "
-    "free, including the Strength score and History. The paywall is under Settings > Upgrade to "
+    "free, including each habit's Strength score and History. The paywall is under Settings > Upgrade to "
     "Pro (on the Mac, Stride > Settings…), or Unlock with Pro on the Advanced Analytics card in "
     "Statistics."
 )

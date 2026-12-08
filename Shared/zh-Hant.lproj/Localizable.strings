@@ -175,7 +175,7 @@
 "Group name" = "分組名稱";
 "Create" = "建立";
 "Organize related habits together." = "將相關習慣整理在一起。";
-"Habit groups are a Stride Pro feature." = "習慣分組是 Stride Pro 功能。";
+"New groups are a Stride Pro feature." = "新增分組是 Stride Pro 功能。";
 "Reminder" = "提醒";
 "Time" = "時間";
 "You'll receive a daily reminder for this habit." = "你將每天收到此習慣的提醒。";
@@ -241,7 +241,7 @@
 "30-day rate" = "30日完成率";
 "last 14 days" = "最近 14 天";
 "Habit Groups" = "習慣分組";
-"Organize habits into collapsible groups" = "將習慣整理到可摺疊的分組中";
+"Create groups and see an Overview of each in Statistics" = "新增分組，並在統計中查看每個分組的概覽";
 "Lifetime" = "終身";
 "Billed annually" = "按年付費";
 "One-time purchase — yours forever" = "一次購買，永久擁有";
@@ -524,8 +524,8 @@
    paywall (it replaced "8-week trends, insights & weekly review", removed in 1.4.1), and the
    paywall's subtitle for Weekly Review. "Your top 5 streaks", never "your best streaks": the free
    card keeps its Best Streak tile. */
-"Insights, the 8-week trend, the strength chart and your top 5 streaks" = "洞察、8 週趨勢、習慣強度圖表和連續紀錄前 5 名";
-"Any week at a glance: what improved and what is at risk" = "隨時回顧任何一週，哪些習慣進步了、哪些可能完不成，一目了然";
+"Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits" = "洞察、8 週趨勢、習慣強度圖表、連續紀錄前 5 名，以及所有習慣的概覽";
+"Any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one" = "隨時回顧任何一週，哪些習慣進步了、哪些可能完不成、當週的備註，一目了然；需要的話，每週一還能收到通知";
 
 /* Subscription status in Settings (D12), on iOS and in the Mac Settings window. "Plan" is the row
    whose value is Monthly, Yearly or Lifetime; each %@ is a date. "Manage Subscription" opens
@@ -590,7 +590,7 @@
    "Pro ended" row. "Pro adds three things" are the three feature rows under it. */
 "See what's changing, not just where you are" = "不只看現在的位置，更看清正在發生的變化";
 "Look back at any week" = "回顧任何一週";
-"Organize your habits into groups" = "把你的習慣整理成分組";
+"Create groups and see an Overview of each" = "新增分組，並查看每個分組的概覽";
 "Almost everything is free. Pro adds three things." = "幾乎所有功能都免費。Pro 額外提供三項功能。";
 "Welcome back" = "歡迎回來";
 

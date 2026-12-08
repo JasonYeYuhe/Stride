@@ -860,7 +860,7 @@ extension StatsRenderTests {
     private func lockedCard(_ stats: HabitStats) -> some View {
         ProLockedCard(
             title: "Advanced Analytics",
-            message: "Insights, the 8-week trend, the strength chart and your top 5 streaks",
+            message: "Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits",
             preview: stats
         ) {}
     }
@@ -894,7 +894,7 @@ extension StatsRenderTests {
             ("missed a Tuesday", missedHabit, stats(missedHabit, today: Self.key(6, 5)), 2),
         ]
         let title = appLocalized("Advanced Analytics")
-        let message = appLocalized("Insights, the 8-week trend, the strength chart and your top 5 streaks")
+        let message = appLocalized("Insights, the 8-week trend, the strength chart, your top 5 streaks and an Overview of all your habits")
         let insightsHeader = appLocalized("Insights")
         // D7's empty states are drawn by the card, never counted as lines (W5).
         let emptyStates = [appLocalized("Insights appear after your first full week"),
