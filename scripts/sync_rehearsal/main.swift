@@ -56,6 +56,9 @@ func main() async -> Int32 {
         ("K2 both devices repair", scenarios.bothDevicesRepairTheSamePulledKeys),
         ("K3 Islamic civil keys on Gregorian", scenarios.islamicCivilKeysRepairedOnAGregorianDevice),
         ("K4 held keys, guard on", scenarios.heldOldBuildKeysRepairedUnderTheGuard),
+        // 1.5.1 (RELEASE-1.5.1.md D3, data safety 1 and 2): managing groups (GroupScenarios.swift).
+        ("G1 group recolour, reorder, delete", scenarios.groupRecolourReorderDelete),
+        ("G2 group whole-row last write", scenarios.groupWholeRowLastWriteWins),
         // Last: its sweep takes every tombstone in the throwaway database.
         ("S24 migrated marks, no list", scenarios.migratedMarksWithNoList),
     ]
