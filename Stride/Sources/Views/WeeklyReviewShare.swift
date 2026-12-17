@@ -436,6 +436,8 @@ struct WeeklyReviewShareCard: View {
                     .lineLimit(2)
                 DayStrip(states: row.strip, color: row.color)
             }
+            // Before the spacer: at equal priority the two halve the row and a short name wraps.
+            .layoutPriority(1)
             Spacer(minLength: 8)
             Group {
                 if let percent = row.rate.map(StatsInsights.percent) {

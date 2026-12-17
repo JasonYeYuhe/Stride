@@ -745,6 +745,8 @@ struct WeeklyReviewView: View {
                         DayStrip(states: strip, color: habit.color)
                             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     }
+                    // Before the spacer: at equal priority the two halve the row and a short name wraps.
+                    .layoutPriority(1)
                     Spacer(minLength: 0)
                     rateText(row)
                 }
