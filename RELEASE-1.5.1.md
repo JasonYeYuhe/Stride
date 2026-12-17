@@ -781,7 +781,36 @@ across a DST change west of UTC (DEBUG).
     synced to a second device.
   - **CI:** `3a337b5`'s push run is green, hosted tests included. Its pull-request run failed
     `testFullBuildOnTenHabitsTimesTwoYears` (1.35 s against 0.96 s) on a runner three to four
-    times slower than the push run's, on the same commit; rerun.
+    times slower than the push run's, on the same commit. The rerun failed another single reading
+    (a weekly review page, 5.5 ms against 4.5 ms). `6fa08d9`: the two tests take the fastest of
+    several runs, bounds unchanged; its push and pull-request runs are green.
   - **App Store Connect:** both 1.5.1 records made (`PREPARE_FOR_SUBMISSION`), with What's New,
     the metadata and the review notes in place, and the three IAP review notes updated and read
     back. Nothing submitted.
+- 2026-12-17, **store frames, and gates 2 and 5 on iOS.**
+  - **Store frames:** 168 (6 locales, iPhone and iPad, 7 each), all read, uploaded to the 1.5.1 iOS
+    draft in place of 1.5.0's, read back COMPLETE. The Watch frames are untouched; the Mac's wait
+    for the unlocked screen.
+  - **Gate 5, iOS: PASS.** The sweep's 466 PNGs (iPhone 17 Pro Max and iPad Pro 13", default and
+    AX5, `all` and `pro`; `g7/sweeps/`), on `3a337b5`, all read. One fix, `61088cb`: the name and
+    the spacer halved a review row, so "Morning Run" wrapped beside empty space in the share image
+    and "Read 30 min" in the review. Rechecked on iPhone 17 Pro only (the review and the share
+    image); the sweep was not run again.
+  - **Seen and left:** at AX5, Today's count ring stays 40 pt, as in 1.5.0, so a value of two or
+    more digits may not fit (from the code, not captured; the row also says "5/8 glasses"); on the
+    iPhone, Settings breaks a habit's name with a hyphen; on the iPad, Today's week strip still
+    opens with its leftmost day partly scrolled off (D8.2's margin shows once it is scrolled);
+    History's note dots touch the day digits.
+  - **Gate 2, demo-Pro:** the Overview (84 % and 74; Health 92 % and 73), the 8-week trend and the
+    review (83 %; groups 90 % and 76 %) agree wherever the same number is printed.
+    Each Overview figure is the mean of the member rows printed under it (84.7, 74.3; Health 92 and
+    73.3, shown rounded down), and Today's 1/2 and 1/3 add up to the card's 2/5. The losing-note
+    fixture is in the hosted suite.
+  - **CI on `61088cb`:** the push run green; the pull-request run failed
+    `testAWriteIsCountedUntilItsFileIsWritten`. The test's race, not the app's: it polled with
+    `Task.yield()`, which goes through the global pool, so on a busy runner the file was written
+    before it looked. It now starts the write with `Task.immediate`. Hosted suite with that change:
+    532 / 0 (3 skipped, StoreKitStatusTests); StrideTests 971 / 0 (2 skipped) in Tokyo and Los
+    Angeles.
+  - **Left, all on the unlocked Mac:** the 6-locale sweep and store frames, gate 4's Mac half, the
+    share sheet's look, signing, upload, submission.
