@@ -295,6 +295,10 @@ struct WeeklyReviewShareSheet: View {
             ShareLink(item: image, preview: SharePreview(title, image: image)) {
                 shareLabel
             }
+            #if os(macOS)
+            // The Mac draws a bordered bezel round the label: a grey frame around the green button.
+            .buttonStyle(.plain)
+            #endif
             .accessibilityIdentifier("review.share.link")
         } else {
             shareLabel

@@ -814,3 +814,31 @@ across a DST change west of UTC (DEBUG).
     Angeles.
   - **Left, all on the unlocked Mac:** the 6-locale sweep and store frames, gate 4's Mac half, the
     share sheet's look, signing, upload, submission.
+- 2026-12-17 (evening), **the unlocked Mac: gate 5's Mac half, the Mac store frames, the share sheet.**
+  - **The six-locale sweep** (`capture.sh --sweep`, all sets, `full` and `min`, on the variant
+    built from `bd7c968`; `g7/mac-sweep2/`, 724 PNGs, none blank). It ran in 38 chunks
+    (`set × lang × width`) that resume and retry a chunk when another app takes the front:
+    a screen-recording consent prompt, Universal Control and the Claude app each stopped a whole
+    run once. The 36 "OVERFLOWS" lines are the Settings-window frames (43, 44), where the
+    900 × 552 Settings window is larger than the 600 × 700 main window and is taken for it; no
+    sheet overflows. The owner's real store unchanged (modification time and directory listing).
+  - **Gate 5, Mac: PASS.** Read: every English frame; every `min` frame in es and ja; ko, zh-Hans
+    and zh-Hant's Today, paywall at the plans, Overview, the locked group card, the review and its
+    notes. Every string translated, nothing clipped; the Overview's figures as on iOS (84 % and 74;
+    Health 92 % and 73). Seen and left: the group editor shows "Group name" as the section title
+    and as the field's label (a Mac Form).
+  - **Mac store frames,** six locales (none but en-US had any; en-US still had 1.4.1's four):
+    `01_today` (28_today_pro), `02_overview` (40_stats_all_pro_at_overview), `03_weekly_review`
+    (25_review_last), `04_review_notes` (42_review_last_at_reviewNotes), 2880 × 1800, dark, taken
+    Thursday. Uploaded with `store_screenshots.py upload --platform MAC_OS --yes`; read back
+    COMPLETE in all six (`g7/asc-mac-screens*.log`).
+  - **Found: the Mac review had no share button.** A Mac sheet's bottom bar drops a
+    `.primaryAction` item, so D6's "Share Week" never showed on the Mac, while the Mac review
+    notes and What's New name it. On the Mac it is now `.automatic` (the bar's leading side, Done
+    trailing); iOS keeps `.primaryAction`. The share sheet's `ShareLink` drew the Mac's bordered
+    bezel round its green label (a grey frame); `.buttonStyle(.plain)` on the Mac. Checked on the
+    rebuilt variant: the button, the sheet, "Include notes" adding the four notes to the preview.
+    Not run: the share picker itself (a menu, out of reach of background control). Seen, not
+    changed: ShareStreakView's ShareLink has the same bezel on the Mac since 1.4.x.
+  - **Gate 4, Mac:** New Group (name, colour, Save) twice, PASS. Right-click Edit…/Delete… and the
+    drag to reorder need full-screen control (a context menu, a press-and-hold drag); still open.

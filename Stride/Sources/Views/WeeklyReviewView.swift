@@ -216,7 +216,7 @@ struct WeeklyReviewView: View {
                     Button("Done") { dismiss() }
                 }
                 if let summary {
-                    ToolbarItem(placement: .primaryAction) {
+                    ToolbarItem(placement: shareButtonPlacement) {
                         shareButton(summary)
                     }
                 }
@@ -634,6 +634,15 @@ struct WeeklyReviewView: View {
     }
 
     // MARK: - Share the week (RELEASE-1.5.1.md D6)
+
+    /// A Mac sheet's bottom bar drops `.primaryAction`: the button was missing on the Mac.
+    private var shareButtonPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .automatic
+        #else
+        .primaryAction
+        #endif
+    }
 
     /// The toolbar's share button: the share sheet (its preview, "Include notes", the ShareLink).
     private func shareButton(_ summary: Summary) -> some View {
