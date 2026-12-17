@@ -842,3 +842,14 @@ across a DST change west of UTC (DEBUG).
     changed: ShareStreakView's ShareLink has the same bezel on the Mac since 1.4.x.
   - **Gate 4, Mac:** New Group (name, colour, Save) twice, PASS. Right-click Edit…/Delete… and the
     drag to reorder need full-screen control (a context menu, a press-and-hold drag); still open.
+- 2026-12-18, **gate 4's Mac half, with full-screen control: a finding, fixed.**
+  - **Finding:** the Settings group rows could not be dragged on the Mac. adfc019 made the row a
+    Button for iOS's sake, and on the Mac a Button holds the mouse, so the List's drag never
+    started. The same press-hold-move on Active Habits (no Button) reordered Journal above Yoga,
+    so the input was sound; two tries on the groups, both directions, moved nothing.
+  - **Fix:** on the Mac the row is the plain label with `.onTapGesture` (opens the editor); iOS
+    keeps the Button (a tap gesture blocked its long press, 2026-12-08).
+  - **Checked on the rebuilt variant** (`-demo -demoPro -tab 2`): drag Mind above Health, the order
+    holds and Today's sections follow; a click opens Edit Group; right-click shows Edit… and
+    Delete…; Edit… saved a new colour; Delete… asks ("Its 3 habits stay, without a group") and
+    deleting removes the group. Gate 4's Mac half PASS. The real store untouched (Sep 9 11:12:07).

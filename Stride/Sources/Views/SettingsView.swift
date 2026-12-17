@@ -1299,23 +1299,31 @@ struct SettingsView: View {
     /// and Delete…; a trailing swipe deletes, asked first. Free, Pro or lapsed alike.
     private func groupRow(_ group: HabitGroup) -> some View {
         let memberCount = GroupEditing.activeMemberCount(of: group, in: allHabits)
-        // A Button, not `.onTapGesture`: on iOS the tap gesture kept the long press from lifting
-        // the row, so `.onMove` could not start (gate 4, 2026-12-08). Plain, so the Mac draws no
-        // push button and the name keeps the primary colour.
-        return Button {
-            groupEditor = .edit(group)
-        } label: {
-            HStack {
-                Circle().fill(group.color).frame(width: 10, height: 10)
-                Text(group.name)
-                Spacer()
-                Text("\(memberCount)")
-                    .font(.caption)
-                    .foregroundStyle(Color.secondary)
-            }
-            .contentShape(Rectangle())
+        let label = HStack {
+            Circle().fill(group.color).frame(width: 10, height: 10)
+            Text(group.name)
+            Spacer()
+            Text("\(memberCount)")
+                .font(.caption)
+                .foregroundStyle(Color.secondary)
         }
-        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        return Group {
+            #if os(macOS)
+            // A tap gesture, not a Button: on the Mac a Button holds the mouse, so the List's
+            // drag could not start and the groups could not be reordered (gate 4, 2026-12-18).
+            label.onTapGesture { groupEditor = .edit(group) }
+            #else
+            // A Button, not `.onTapGesture`: on iOS the tap gesture kept the long press from
+            // lifting the row, so `.onMove` could not start (gate 4, 2026-12-08).
+            Button {
+                groupEditor = .edit(group)
+            } label: {
+                label
+            }
+            .buttonStyle(.plain)
+            #endif
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(group.name), \(memberCount) habits")
         .accessibilityAddTraits(.isButton)
