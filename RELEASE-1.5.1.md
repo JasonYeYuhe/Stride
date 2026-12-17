@@ -556,6 +556,36 @@ fixed. Numbered S1–S10 here (the skeptics' R1–R10, renamed so they do not co
 | S9 | docs/review-notes-1.5.1.md still said `PRO_REVIEW_NOTE` lists 1.5.0's claims | **Confirmed** | Reworded: in step since 14d013a, only the ASC write remains |
 | S10 | D7 and G7's "Still open" still said the IAP review notes name 1.5.0's claims | **Confirmed** | D7 and the G7 entry reworded |
 
+**Third round, 2026-12-17, on `e840fd0`: the Gemini half** (Gemini 4 Neon High and Hydrogen High
+through agy, over a `git archive` copy with per-area diffs; five narrow reviews, the full-diff call
+having timed out on 12-08), and the two hosted tests CI failed on `e840fd0`. Each finding was checked
+against the code before it was fixed.
+
+| # | Finding | Verdict | What changed |
+|---|---|---|---|
+| T1 | The rule with an unreadable store (no container yet, a failed count) counted as having a habit: it could add the request with none, and forgot what it had seen, so the first habit did not bring it back | **Confirmed** | Unknown keeps the request as it is, there or not; the next full pass that reads the store runs the rule again; a hosted case |
+| T2 | The switch restored on to a new device (iOS never asked): a permission given at a habit's or the Daily Reminder's prompt added everything but the review request; and resubscribing from the locked row with the switch kept on never asked | **Confirmed** | `permissionGranted` runs the rule; the row's turn-on after a purchase asks even when the switch is already on; a hosted case |
+| T3 | "Notifications are disabled" stayed after the user had allowed them in the Settings app and come back; on the Mac, a switch turned off while the prompt was up still got the warning on "Don't Allow" | **Confirmed** | Cleared on `didBecomeActive` (only cleared: a whole re-read there would race the prompt); the refusal speaks only while the switch reads on. The Daily Reminder's warning has the first half since 1.4.x: follow-ups |
+| T4 | The share image's cache key left out the groups, whose saves do not move StatsCache's generation: a group renamed while the review was open kept its old name in the picture | **Confirmed** | Keyed by the whole content drawn; a hosted case |
+| T5 | A habit pulled with its notes while the review was open was listed without them (it has no entry in the cache, so its save bumps nothing) | **Confirmed** | The notes are read again when the review's habits change; a hosted case |
+| T6 | Edit Group and Delete… held the group's model while a sync pull or the Mac's other window could delete it | **Confirmed** (the trap itself was not reproduced) | The sheet and the dialog close when the group leaves the query; nothing reads or writes the deleted model; a hosted case |
+| T7 | Times per week, `countedRate(days: 30)`: this week's check-ins were dropped while the week owed nothing, so 0/3 last week and the goal met on Wednesday read 0 % until Saturday | **Confirmed** | The open week counts what is done towards its goal when that is more than it owes; a unit test |
+| T8 | Times per week, the previous 30 days: the window's last week, cut mid-week, counted only the check-ins up to the cut, so a habit met every week read 93 % there and the Overview showed an unearned +6 | **Confirmed** | A finished week counts with its whole rate, weighted by the days inside the window; a unit test in every zone of the suite |
+| T9 | The Weekly Review row presented its own paywall, and the row changes the moment a purchase lands: the paywall could go before Continue, and the switch never turned on (the 1.4.2 D8 failure) | **Confirmed by that precedent**, not reproduced (no purchase in a simctl launch) | Settings' list presents it, as New Group's |
+| T10 | New Group's crown was not spoken | **Confirmed** | Value "Stride Pro" in Settings and the habit editor |
+| T11 | New Group's two paywalls passed no `onEntitled`: Pro found while one was up closed it and opened nothing | **Confirmed** | Passed, as the review row does |
+| T12 | Copy (gate 8's nits and Hydrogen): zh's switch used 提醒, the free reminders' word (P8 had chosen it); es "1 de 1 hechos"; ja "振り返りを見てみましょう"; two ko phrases in What's New | **Accepted** | zh "周一的每周回顾通知" / "週一的每週回顧通知", es "hechos: 1 de 1", ja "先週を振り返ってみましょう。", ko reworded |
+| T13 | CI red on `e840fd0`: the picker check read a value iOS's menu button does not have (it speaks "Group, Work" as its label), and the language test planned over the host app's empty store, where S2 rightly removes the request | **Test faults** | Both tests corrected; the app was right |
+
+Not taken: a server row keeping a deleted group's id (`removeGroup`'s design, D3: every surface shows it
+Ungrouped, and touching it would push echoes); the share sheet not redrawing while it is open (the
+preview is the picture that will be sent). **Follow-ups for 1.5.2, all there before 1.5.1:** the
+review's change line when a habit of last week's ring has no rate yet this week
+(WeeklyReviewMath's `sameCohort`); Statistics' chips cannot be reached by keyboard focus; no Move
+Up / Move Down for groups or habits in the Mac's VoiceOver actions; Today's and the widgets' percent
+truncate a float (29 of 50 reads 57 %); the Daily Reminder's half of T3; `-shareReviewWeek last`
+across a DST change west of UTC (DEBUG).
+
 ## Progress log
 
 - 2026-12-05, **the plan.** Cut `release/1.5.1` at `2e99f1a` after 1.5.0 went live. Code surveyed by
@@ -738,3 +768,7 @@ fixed. Numbered S1–S10 here (the skeptics' R1–R10, renamed so they do not co
   - **Still open from the review:** the hosted suite on the final tree, with eda1c61's five cases
     and this round's four; gate 3 again on the final tree, since the rule now also needs a habit
     (its PASS was on a38140a, before it); the Gemini half.
+- 2026-12-17, **the third review round: the Gemini half** (Review log, T1–T13). Five narrow Gemini
+  reviews ran, thirteen items taken; T7 and T8 change a number every times-per-week user sees (the
+  30-day rate), T9 moves the Weekly Review row's paywall to Settings' list. T13: CI's two hosted
+  failures on `e840fd0` were the tests'.

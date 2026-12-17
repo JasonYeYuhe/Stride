@@ -724,6 +724,20 @@ final class WeeklyReviewRenderTests: XCTestCase {
         XCTAssertEqual(element(noteID(read, 5, 30), in: window)?.accessibilityValue, "Written on the iPad")
     }
 
+    /// A habit that arrives with its note while the review is open (a sync pull): the cache has no
+    /// entry for it, so its save bumps nothing, and its note is listed all the same (third round, T5).
+    func testANewHabitsNoteIsListedWhileTheReviewIsOpen() async throws {
+        let (run, _) = try notedAccount()
+        let window = try show(now: Self.local(6, 1, 9))
+        try await waitUntil("the notes") { self.element(self.noteID(run, 5, 27), in: window) != nil }
+
+        let swim = try habit("Swim", checkedIn: [Self.key(5, 29)])
+        swim.records.first?.note = "Pulled"
+        try context.save()
+        try await waitUntil("the new habit's note") { self.element(self.noteID(swim, 5, 29), in: window) != nil }
+        XCTAssertEqual(element(noteID(swim, 5, 29), in: window)?.accessibilityValue, "Pulled")
+    }
+
     /// A week without a note has no "Notes" heading and no row.
     func testNoNotesHeadingWhenTheWeekHasNone() async throws {
         try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)))
@@ -787,12 +801,12 @@ final class WeeklyReviewRenderTests: XCTestCase {
 
     /// The share picture of last week for the noted account, with the review's own stats and notes,
     /// as read at `generation`.
-    private func shareContent(now: Date, generation: Int = 0) throws -> WeeklyReviewShare.Content {
+    private func shareContent(now: Date, groups: [HabitGroup] = [], generation: Int = 0) throws -> WeeklyReviewShare.Content {
         let (habits, _, stats) = try expected(now: now)
         let today = WeeklyReviewMath.today(now: now, calendar: .current)
         let week = WeeklyReviewMath.weekRange(containing: today, in: .current).previous
         let fetched = try context.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))
-        return WeeklyReviewShare.content(habits: habits, groups: [], stats: stats, week: week, today: today,
+        return WeeklyReviewShare.content(habits: habits, groups: groups, stats: stats, week: week, today: today,
                                          calendar: .current,
                                          notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today),
                                          generation: generation, locale: appLocale)
@@ -830,6 +844,27 @@ final class WeeklyReviewRenderTests: XCTestCase {
         _ = renderer.image(for: saved, includeNotes: true, locale: appLocale)
         _ = renderer.image(for: saved, includeNotes: true, locale: appLocale)
         XCTAssertEqual(renderer.renderCount, 2, "drawn again after the save, once")
+    }
+
+    /// A group renamed, recoloured or moved while the review is open is in the next picture. The
+    /// cache's generation does not move for a group's save (third review round, T4).
+    func testTheShareImageIsDrawnAgainAfterAGroupChange() throws {
+        let group = HabitGroup(name: "Health")
+        context.insert(group)
+        try habit("Run", checkedIn: Self.keys((5, 18), (5, 31)), group: group) { _ in }
+        let renderer = WeeklyReviewShare.Renderer()
+        _ = renderer.image(for: try shareContent(now: Self.local(6, 1, 9), groups: [group]), includeNotes: false, locale: appLocale)
+        _ = renderer.image(for: try shareContent(now: Self.local(6, 1, 9), groups: [group]), includeNotes: false, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 1)
+
+        group.name = "Body"
+        try context.save()
+        _ = renderer.image(for: try shareContent(now: Self.local(6, 1, 9), groups: [group]), includeNotes: false, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 2, "renamed: drawn again")
+        group.colorHex = "#000000"
+        try context.save()
+        _ = renderer.image(for: try shareContent(now: Self.local(6, 1, 9), groups: [group]), includeNotes: false, locale: appLocale)
+        XCTAssertEqual(renderer.renderCount, 3, "recoloured: drawn again")
     }
 
     /// The share button opens the share sheet, which draws the picture with notes OFF (D6's

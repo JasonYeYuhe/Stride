@@ -233,6 +233,35 @@ final class ReviewNotificationTests: XCTestCase {
         XCTAssertFalse(center.writes[before...].contains(.add(reviewID)))
     }
 
+    /// The rule with no store it can read says nothing about its habits: a missing request is not
+    /// added, a pending one stays, and the next full pass that reads the store settles it (third
+    /// review round, T1).
+    func testAStoreItCannotReadLeavesTheRequestAsItIs() async throws {
+        setSwitch(true)
+        await service.applyReviewRule(entitled: true, modelContainer: nil)
+        XCTAssertNil(center.pending[reviewID], "not known to have a habit: not added")
+        service.scheduleAllHabitReminders(modelContainer: container)
+        try await waitUntil("added once the store is read") { self.center.pending[self.reviewID] != nil }
+
+        let other = NotificationService(center: center, defaults: scratch.defaults)
+        await other.applyReviewRule(entitled: true, modelContainer: nil)
+        XCTAssertNotNil(center.pending[reviewID], "pending: kept")
+    }
+
+    /// The switch restored on to a new device, where iOS never asked: the refresh adds nothing, and
+    /// the permission given anywhere — a habit's reminder here — adds the request then, not at the
+    /// next launch (third review round, T2).
+    func testAPermissionGivenElsewhereAddsIt() async throws {
+        setSwitch(true)
+        center.status = .notDetermined
+        await service.applyReviewRule(entitled: true, modelContainer: container)
+        XCTAssertNil(center.pending[reviewID])
+
+        let permission = await service.ensureReminderPermission(schedulingExistingIn: container)
+        XCTAssertEqual(permission, .allowed)
+        try await waitUntil("the request") { self.center.pending[self.reviewID] != nil }
+    }
+
     /// `.unverified` changes nothing either way: a pending request stays, a missing one is not
     /// added.
     func testAnUnverifiedRefreshChangesNothing() async {
@@ -347,12 +376,15 @@ final class ReviewNotificationTests: XCTestCase {
     }
 
     /// A language change re-titles the request while it exists, and never adds it when it does
-    /// not. Japanese, whatever the machine's language.
+    /// not. Japanese, whatever the machine's language. The language picker plans over the host
+    /// app's own store, which is empty here, and no habit means no request (S2): the picker's
+    /// call goes to a service of its own, and this one is told with the test's store.
     func testALanguageChangeRetitlesItOnlyWhenItExists() async throws {
         let manager = LanguageManager.shared
         let saved = manager.selectedLanguage
         let hadStored = UserDefaults.standard.object(forKey: "stride_app_language") != nil
-        NotificationService.testOverride = service
+        let picked = RecordingCenter()
+        NotificationService.testOverride = NotificationService(center: picked, defaults: scratch.defaults)
         addTeardownBlock { @MainActor in
             manager.selectedLanguage = saved
             if !hadStored { UserDefaults.standard.removeObject(forKey: "stride_app_language") }
@@ -361,6 +393,8 @@ final class ReviewNotificationTests: XCTestCase {
         if saved == .japanese { manager.selectedLanguage = .english }
 
         manager.selectedLanguage = .japanese
+        XCTAssertNotNil(picked.category(NotificationRouter.reviewCategory), "the picker tells the service")
+        service.languageDidChange(modelContainer: container)
         XCTAssertNil(center.pending[reviewID], "not pending: not added by a language change")
 
         manager.selectedLanguage = .english
@@ -369,6 +403,7 @@ final class ReviewNotificationTests: XCTestCase {
         XCTAssertEqual(center.pending[reviewID]?.content.title, "Your Weekly Review is ready")
 
         manager.selectedLanguage = .japanese
+        service.languageDidChange(modelContainer: container)
         XCTAssertEqual(center.pending[reviewID]?.content.title, "週間レビューの準備ができました")
         let trigger = try XCTUnwrap(center.trigger(reviewID))
         XCTAssertEqual(trigger.dateComponents.weekday, 2, "still Mondays")

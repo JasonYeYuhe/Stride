@@ -269,11 +269,16 @@ final class NotificationService {
     /// - the Daily Reminder, when it is on (v2 review, finding 1). A restore to a new phone brings
     ///   `reminderEnabled` back with nothing pending and the permission undecided, so the launch
     ///   skipped it; allowed later at the habit sheet's prompt, nothing added it until the next
-    ///   cold launch. First, so the habits' pass below finds it pending.
+    ///   cold launch. First, so the habits' pass below finds it pending;
+    /// - the Monday review request, when its switch is on (third review round, T2): the same
+    ///   restore, whose refresh found nothing that delivers. With Pro as the last refresh said it.
     func permissionGranted(schedulingExistingIn container: ModelContainer) {
         if isReminderEnabled { scheduleReminders(modelContainer: container) }
         scheduleAllHabitReminders(modelContainer: container)
         updateBadge(modelContainer: container)
+        if isReviewNotificationOn, reviewRuleEntitled != nil {
+            Task { await applyReviewRule(entitled: reviewRuleEntitled, modelContainer: container) }
+        }
     }
 
     /// The Save path of the habit sheet: permission first (asking if iOS never has), then the
@@ -498,20 +503,21 @@ final class NotificationService {
         let authorized = Self.delivers(await center.authorizationStatus())
         let pending = await pendingIdentifiers()
         guard generation == reviewRuleGeneration else { return }
-        // The store as it is now, after the waits. No store to read, or a failed count: counted as
-        // having a habit, so a store the rule could not read never removes the request.
+        let exists = pending.contains(ReminderPlan.reviewIdentifier)
+        // The store as it is now, after the waits. No store to read, or a failed count: nothing is
+        // known about its habits, so the request stays as it is, there or not (third round, T1), and
+        // the next full pass that reads the store runs the rule again (`makePlan`).
         let container = modelContainer ?? lastPlannedContainer
         let hasHabits = container.flatMap { container in
             let unarchived = FetchDescriptor<Habit>(predicate: #Predicate<Habit> { !$0.isArchived })
             return (try? ModelContext(container).fetchCount(unarchived)).map { $0 > 0 }
         }
-        if isReviewNotificationOn {
+        if isReviewNotificationOn, let hasHabits {
             reviewRuleSawHabits = hasHabits
         }
         guard let wanted = ReminderPlan.reviewRequestWanted(isOn: isReviewNotificationOn, authorized: authorized,
-                                                            entitled: entitled, hasHabits: hasHabits ?? true)
+                                                            entitled: entitled, hasHabits: hasHabits ?? exists)
         else { return }
-        let exists = pending.contains(ReminderPlan.reviewIdentifier)
         // Not wanted: removed even when the list did not show it — an earlier pass's add may still
         // be on its way to the center (Gemini N4). Removing an absent id is nothing.
         if !wanted, !exists {
@@ -783,8 +789,9 @@ final class NotificationService {
         // The review request's rule had a habit and now none, or the other way round (an archive,
         // a delete, a sync pull, the first habit added): it runs again with the last answer, read
         // when the run starts (a refresh that started before it kept its own: S1), so the request
-        // goes with the last habit and comes back with the first (D4).
-        if isReviewNotificationOn, reviewRuleEntitled != nil, let saw = reviewRuleSawHabits, saw != hasHabits {
+        // goes with the last habit and comes back with the first (D4). Also when the rule ran and
+        // could not read the store (nil: T1).
+        if isReviewNotificationOn, reviewRuleEntitled != nil, reviewRuleSawHabits != hasHabits {
             reviewRuleSawHabits = hasHabits
             Task { await applyReviewRule(entitled: reviewRuleEntitled, modelContainer: container) }
         }

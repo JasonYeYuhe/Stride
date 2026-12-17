@@ -18,7 +18,7 @@ enum WeeklyReviewShare {
 
     /// Everything the picture shows, as plain values: built once at the button's tap from the
     /// review's cached stats and its notes, never holding a model object.
-    struct Content: Identifiable {
+    struct Content: Identifiable, Hashable {
         let week: WeeklyReviewMath.WeekRange
         let relation: WeeklyReviewMath.Relation
         /// The week's dates, as the review's header writes them.
@@ -40,14 +40,14 @@ enum WeeklyReviewShare {
         var id: Int { week.mondayNumber }
     }
 
-    struct Section {
+    struct Section: Hashable {
         let title: String
         let color: Color
         let rate: Double?
         let rows: [Row]
     }
 
-    struct Row {
+    struct Row: Hashable {
         let id: UUID
         let emoji: String
         let name: String
@@ -57,7 +57,7 @@ enum WeeklyReviewShare {
         let endsBeforeStart: Bool
     }
 
-    struct Note {
+    struct Note: Hashable {
         let id: String
         /// "Mon, Nov 3" (`WeeklyReviewView.noteDay`).
         let day: String
@@ -151,14 +151,14 @@ enum WeeklyReviewShare {
         return Image(systemName: "photo")
     }
 
-    /// The renderings of one open review: each (week, include notes) drawn once per store state
-    /// (`Content.generation`), then kept. The sheet asks again whenever "Include notes" changes or
-    /// it is opened again on a week already drawn; neither redraws until a save changed the store.
+    /// The renderings of one open review: each (content, include notes) drawn once, then kept. The
+    /// sheet asks again whenever "Include notes" changes or it is opened again on a week already
+    /// drawn; neither redraws until a save changed the store. Keyed by everything drawn, since a
+    /// group renamed, recoloured or moved does not bump StatsCache's `generation` (third round, T4).
     @MainActor
     final class Renderer {
         private struct Key: Hashable {
-            let week: Int
-            let generation: Int
+            let content: Content
             let includeNotes: Bool
         }
 
@@ -170,7 +170,7 @@ enum WeeklyReviewShare {
 
         func image(for content: Content, includeNotes: Bool, locale: Locale) -> Image {
             lastIncludeNotes = includeNotes
-            let key = Key(week: content.week.mondayNumber, generation: content.generation, includeNotes: includeNotes)
+            let key = Key(content: content, includeNotes: includeNotes)
             if let image = images[key] { return image }
             let image = WeeklyReviewShare.render(content, includeNotes: includeNotes, locale: locale)
             renderCount += 1

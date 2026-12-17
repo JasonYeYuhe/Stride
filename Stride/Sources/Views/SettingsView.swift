@@ -21,6 +21,10 @@ struct SettingsView: View {
     /// New Group bought from the paywall continues into the editor once the paywall is gone
     /// (its `onDismiss`), as AddHabitView's New Group does (RELEASE-1.4.2.md D4).
     @State private var continuesToNewGroup = false
+    /// Likewise for the Weekly Review switch, which turns on once its paywall is gone (D4): the
+    /// row does it when `reviewTurnOnRequests` moves.
+    @State private var continuesToReview = false
+    @State private var reviewTurnOnRequests = 0
 
     @State private var showingDeleteAlert = false
     @State private var habitToDelete: Habit?
@@ -337,7 +341,10 @@ struct SettingsView: View {
                 // The Monday review notification's own section (RELEASE-1.5.1.md D4, review R10):
                 // after Reminders, never inside it, whose rows below the Daily Reminder exist only
                 // while it is on.
-                ReviewNotificationRow()
+                ReviewNotificationRow(turnOnRequests: reviewTurnOnRequests) {
+                    continuesToReview = false
+                    paywallTrigger = .weeklyReview
+                }
 
                 // Active habits
                 Section("Active Habits (\(activeHabits.count))") {
@@ -672,21 +679,30 @@ struct SettingsView: View {
                 AddHabitView(editingHabit: habit)
             }
             .sheet(item: $paywallTrigger, onDismiss: {
+                if continuesToReview {
+                    continuesToReview = false
+                    reviewTurnOnRequests += 1
+                }
                 // New Group bought here: the editor follows the paywall's dismissal (D3).
                 guard continuesToNewGroup else { return }
                 continuesToNewGroup = false
                 groupEditor = .new
             }) { trigger in
-                if trigger == .groups {
-                    ProPaywallView(trigger: trigger, onUnlock: { continuesToNewGroup = true })
-                } else {
+                switch trigger {
+                case .groups:
+                    ProPaywallView(trigger: trigger, onUnlock: { continuesToNewGroup = true },
+                                   onEntitled: { continuesToNewGroup = true })
+                case .weeklyReview:
+                    ProPaywallView(trigger: trigger, onUnlock: { continuesToReview = true },
+                                   onEntitled: { continuesToReview = true })
+                default:
                     ProPaywallView(trigger: trigger)
                 }
             }
             .sheet(item: $groupEditor) { target in
                 GroupEditorSheet(target: target)
             }
-            .groupDeletionDialog($groupToDelete,
+            .groupDeletionDialog($groupToDelete, in: allGroups,
                                  memberCount: { GroupEditing.activeMemberCount(of: $0, in: allHabits) },
                                  onDelete: deleteGroup)
             #if os(iOS)
@@ -1361,6 +1377,8 @@ struct SettingsView: View {
                 }
             }
         }
+        // The crown, said: the tap opens the paywall, not the editor.
+        .accessibilityValue(store.isPro ? Text(verbatim: "") : Text("Stride Pro"))
     }
 
     /// One row written per move, at the midpoint of its new neighbours (`GroupEditing.move`).

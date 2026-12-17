@@ -705,7 +705,7 @@
 "Delete…" = "删除…";
 "%@, %lld of %lld done" = "%1$@，已完成 %2$lld/%3$lld";
 "See how last week went." = "看看上周过得怎么样。";
-"Weekly Review on Mondays" = "每周一提醒查看回顾";
+"Weekly Review on Mondays" = "周一的每周回顾通知";
 "Mondays at 9:00. Opens last week's review." = "每周一 9:00。打开上周的回顾。";
 "Notes" = "备注";
 "Share Week" = "分享这一周";

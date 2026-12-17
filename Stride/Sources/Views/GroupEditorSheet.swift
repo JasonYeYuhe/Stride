@@ -270,10 +270,12 @@ enum GroupEditorTarget: Identifiable, Equatable {
     case new
     case edit(HabitGroup)
 
-    var id: String {
+    /// By the model's identifier, never its attributes: `.sheet(item:)` reads it again after the
+    /// group may have been deleted elsewhere (third review round, T6).
+    var id: AnyHashable {
         switch self {
         case .new: return "new"
-        case .edit(let group): return group.id.uuidString
+        case .edit(let group): return group.persistentModelID
         }
     }
 
@@ -313,6 +315,12 @@ struct GroupEditorSheet: View {
     static let nameIdentifier = "groupEditor.name"
 
     private var isNew: Bool { target == .new }
+
+    /// Whether the group being edited is no longer in the store.
+    private var isGone: Bool {
+        guard case .edit(let group) = target else { return false }
+        return !groups.contains { $0.persistentModelID == group.persistentModelID }
+    }
 
     var body: some View {
         NavigationStack {
@@ -355,6 +363,11 @@ struct GroupEditorSheet: View {
                 Text("Unable to save changes. Please try again.")
             }
             .onAppear(perform: load)
+            // The group deleted while the sheet is open (a sync pull, the Mac's other window):
+            // there is nothing left to edit, and writing to the deleted model could trap (T6).
+            .onChange(of: groups.map(\.persistentModelID)) { _, _ in
+                if isGone { dismiss() }
+            }
         }
         #if os(macOS)
         // A grouped Form has no ideal size; the sheet is small (two sections).
@@ -378,6 +391,7 @@ struct GroupEditorSheet: View {
 
     private func save() {
         guard let trimmed = GroupEditing.name(from: name) else { return }
+        guard !isGone else { return dismiss() }
         do {
             switch target {
             case .new:
@@ -404,16 +418,22 @@ extension View {
     /// The confirmation before a group is deleted (RELEASE-1.5.1.md D3): "Delete “Health”? Its 3
     /// habits stay, without a group." — destructive Delete, and Cancel. `group` is set by the
     /// Delete… action or swipe and cleared when the dialog closes; `memberCount` is the active
-    /// members the habits list shows.
-    func groupDeletionDialog(_ group: Binding<HabitGroup?>, memberCount: @escaping (HabitGroup) -> Int,
+    /// members the habits list shows. It closes by itself when the group leaves `groups`, the
+    /// caller's query (deleted by a sync pull or the Mac's other window): a deleted model is
+    /// neither read nor deleted again (third review round, T6).
+    func groupDeletionDialog(_ group: Binding<HabitGroup?>, in groups: [HabitGroup],
+                             memberCount: @escaping (HabitGroup) -> Int,
                              onDelete: @escaping (HabitGroup) -> Void) -> some View {
-        confirmationDialog(
-            group.wrappedValue.map { Text(GroupEditing.deletionQuestion(title: $0.name, memberCount: memberCount($0))) }
+        let asked = group.wrappedValue.flatMap { wanted in
+            groups.first { $0.persistentModelID == wanted.persistentModelID }
+        }
+        return confirmationDialog(
+            asked.map { Text(GroupEditing.deletionQuestion(title: $0.name, memberCount: memberCount($0))) }
                 ?? Text(verbatim: ""),
-            isPresented: Binding(get: { group.wrappedValue != nil },
+            isPresented: Binding(get: { asked != nil },
                                  set: { if !$0 { group.wrappedValue = nil } }),
             titleVisibility: .visible,
-            presenting: group.wrappedValue
+            presenting: asked
         ) { target in
             Button("Delete", role: .destructive) { onDelete(target) }
             Button("Cancel", role: .cancel) {}

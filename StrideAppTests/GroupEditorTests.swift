@@ -303,7 +303,8 @@ final class GroupEditorTests: XCTestCase {
         }
         let picker = { (value: String) in
             !self.elements(in: window) {
-                $0.accessibilityLabel == appLocalized("Group") && $0.accessibilityValue == value
+                // iOS's menu button speaks both as its label: "Group, Work".
+                $0.accessibilityLabel == "\(appLocalized("Group")), \(value)" && $0.accessibilityTraits.contains(.button)
             }.isEmpty
         }
         try await waitUntil("the picker reads Work") { picker("Work") }
@@ -320,6 +321,29 @@ final class GroupEditorTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(save).accessibilityActivate())
         try await waitUntil("saved") { habit.stamp != deleted && !self.context.hasChanges }
         XCTAssertNil(habit.groupId, "not the deleted group's id")
+    }
+
+    /// The group deleted while its own editor is open, saved by another context as a sync pull or
+    /// the Mac's other window does: the sheet closes, and nothing writes to the deleted group
+    /// (third review round, T6).
+    func testTheGroupEditorClosesWhenItsGroupIsDeleted() async throws {
+        let made = try groups(["Work", "Health"])
+        let window = try show(SheetHost(target: .edit(made[0])))
+        let presented = { window.rootViewController?.presentedViewController }
+        try await waitUntil("the editor") { presented() != nil && (presented()?.isBeingPresented == false) }
+        try GroupEditing.delete(made[0], in: context) { _ in }
+        try await waitUntil("the editor closed") { presented() == nil }
+        let left = try context.fetch(FetchDescriptor<HabitGroup>())
+        XCTAssertEqual(left.map(\.name), ["Health"])
+        XCTAssertFalse(context.hasChanges)
+    }
+
+    /// Presents the editor as Today and Settings do: a sheet on an item.
+    private struct SheetHost: View {
+        @State var target: GroupEditorTarget?
+        var body: some View {
+            Text(verbatim: "host").sheet(item: $target) { GroupEditorSheet(target: $0) }
+        }
     }
 
     // MARK: - Hosting

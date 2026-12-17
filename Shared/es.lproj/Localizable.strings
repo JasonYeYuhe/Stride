@@ -703,7 +703,7 @@
 "Edit Group" = "Editar grupo";
 "Edit…" = "Editar…";
 "Delete…" = "Eliminar…";
-"%@, %lld of %lld done" = "%1$@, %2$lld de %3$lld hechos";
+"%@, %lld of %lld done" = "%1$@, hechos: %2$lld de %3$lld";
 "See how last week went." = "Mira cómo te fue la semana pasada.";
 "Weekly Review on Mondays" = "Resumen semanal los lunes";
 "Mondays at 9:00. Opens last week's review." = "Los lunes a las 9:00. Abre el resumen de la semana pasada.";

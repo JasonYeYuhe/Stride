@@ -316,7 +316,8 @@ struct AddHabitView: View {
             showingNewGroup = true
         }) {
             // Continue dismisses the paywall, then calls this: the sheet follows the dismissal.
-            ProPaywallView(trigger: .groups, onUnlock: { continuesToNewGroup = true })
+            ProPaywallView(trigger: .groups, onUnlock: { continuesToNewGroup = true },
+                           onEntitled: { continuesToNewGroup = true })
         }
     }
 
@@ -513,6 +514,7 @@ struct AddHabitView: View {
                     }
                 }
             }
+            .accessibilityValue(store.isPro ? Text(verbatim: "") : Text("Stride Pro"))
         } header: {
             Text("Group")
         } footer: {

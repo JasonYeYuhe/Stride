@@ -704,7 +704,7 @@
 "Edit…" = "編集…";
 "Delete…" = "削除…";
 "%@, %lld of %lld done" = "%1$@、%3$lld件中%2$lld件完了";
-"See how last week went." = "先週の振り返りを見てみましょう。";
+"See how last week went." = "先週を振り返ってみましょう。";
 "Weekly Review on Mondays" = "毎週月曜に週間レビューを通知";
 "Mondays at 9:00. Opens last week's review." = "毎週月曜 9:00。先週のレビューを開きます。";
 "Notes" = "メモ";

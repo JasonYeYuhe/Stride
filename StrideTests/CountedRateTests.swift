@@ -195,6 +195,35 @@ final class CountedRateTests: XCTestCase {
         }
     }
 
+    /// The same habit in a window cut mid-week: the 30 days before Thursday 11 June end on Tuesday
+    /// 12 May, in a week finished long ago and met (Wednesday, Friday, Sunday). It read 93 % then,
+    /// and the Overview a change of +6 nobody earned (third review round, T8).
+    func testAWindowCutMidWeekCountsTheWholeFinishedWeek() {
+        let run = habit(.timesPerWeek, timesPerWeek: 3, created: key(3, 2))
+        checkIn(run, on: keys(key(3, 2), through: key(6, 10)).filter {
+            [4, 6, 1].contains(utc.component(.weekday, from: $0))
+        })
+        for calendar in zones {
+            let s = stats(run, today: key(6, 11), calendar: calendar)
+            XCTAssertEqual(s.countedRate(days: 30), 1, calendar.timeZone.identifier)
+            XCTAssertEqual(s.countedRate(days: 30, endingDaysAgo: 30), 1, calendar.timeZone.identifier)
+        }
+    }
+
+    /// This week's check-ins count as they are made, beside a missed week: 0 of 3 last week, then
+    /// Monday, Tuesday and Wednesday. The goal met on Wednesday read 0 % until Saturday (third
+    /// review round, T7).
+    func testThisWeeksCheckInsCountBesideAMissedWeek() {
+        let run = habit(.timesPerWeek, timesPerWeek: 3, created: key(6, 15))
+        checkIn(run, on: [key(6, 22)])
+        XCTAssertEqual(stats(run, today: key(6, 22), calendar: utc).countedRate(days: 30)!, 1.0 / 4, accuracy: 1e-12)
+        checkIn(run, on: [key(6, 23), key(6, 24)])
+        for day in 24...29 {
+            XCTAssertEqual(stats(run, today: key(6, day), calendar: utc).countedRate(days: 30)!, 3.0 / 6, accuracy: 1e-12,
+                           "June \(day): met on Wednesday, the same until the next week owes something")
+        }
+    }
+
     /// Behind in past weeks: each whole week owes its goal, and a week met twice over counts once.
     func testTimesPerWeekPastWeeksOweTheirGoal() {
         let run = habit(.timesPerWeek, timesPerWeek: 2, created: key(4, 1))

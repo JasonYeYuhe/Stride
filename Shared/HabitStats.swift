@@ -703,11 +703,13 @@ final class HabitStats {
     /// The rules are `countedRate(ofWeekStarting:)`'s, so a window and the review's weeks never
     /// disagree about what was due:
     /// - daily and specific days: completed scheduled days ÷ scheduled days (`dueRate`);
-    /// - times per week: each Monday week the window touches owes its share of the goal
-    ///   (`weeklyGoalRate`), except a week not counted to its Sunday yet (this week), which owes
-    ///   only what can no longer be made up (`goalSoFarRate`'s rule): "3 times a week" done
-    ///   Wednesday, Friday and Sunday is not behind on a Tuesday. A window whose only week owes
-    ///   nothing yet but holds a check-in is 100 %, as that week's counted rate is.
+    /// - times per week: each Monday week the window touches counts with its own counted rate
+    ///   (`countedRate(ofWeekStarting:)`), weighted by what it owes: a finished week its goal's
+    ///   share of the days inside the window — the whole week's rate, since a window cut on a
+    ///   Tuesday says nothing about a "3 times a week" done Wednesday, Friday and Sunday —, the
+    ///   week not counted to its Sunday yet only what can no longer be made up (`goalSoFarRate`'s
+    ///   rule), or what is already done towards its goal when that is more: a goal met on Wednesday
+    ///   counts on Wednesday (third review round, T7, T8).
     func countedRate(days: Int, endingDaysAgo: Int = 0) -> Double? {
         guard days > 0, endingDaysAgo >= 0 else { return nil }
         let end = todayNumber - endingDaysAgo
@@ -716,36 +718,30 @@ final class HabitStats {
         return countedWeeklyGoalRate(from: first, to: last)
     }
 
-    /// `countedRate(days:endingDaysAgo:)` for times per week: `weeklyGoalRate`'s shares, with the
-    /// open week (its Sunday after the last counted day, and the window reaching that day) owing
-    /// `goalSoFarRate`'s "owed" instead of a share of the days counted so far.
+    /// `countedRate(days:endingDaysAgo:)` for times per week (see there).
     private func countedWeeklyGoalRate(from start: Int, to last: Int) -> Double? {
         let first = max(start, startDayNumber)
         guard first <= last else { return nil }
         let goal = Double(max(1, timesPerWeek))
-        var earned = 0.0, expected = 0.0, doneWhileNothingOwed = false
+        var earned = 0.0, expected = 0.0
         var week = Self.monday(ofWeekContaining: first)
         while week <= last {
             let from = max(week, first), to = min(week + 6, last), sunday = week + 6
-            // From the Monday: the goal belongs to the week (`weeklyGoalRate`). Nothing is
-            // completed before `startDay`, so for the open week this is `goalSoFarRate`'s count.
-            let done = Double((week...to).reduce(0) { $0 + (completed.contains($1) ? 1 : 0) })
-            let owes: Double
-            if sunday > lastCountedDayNumber, to == lastCountedDayNumber {
-                owes = goal * Double(sunday - from + 1) / 7 - Double(sunday - to)
-                if owes <= 0 {
-                    if done > 0 { doneWhileNothingOwed = true }
-                    week += 7
-                    continue
-                }
+            if sunday <= lastCountedDayNumber {
+                let owes = goal * Double(to - from + 1) / 7
+                earned += owes * (countedRate(ofWeekStartingDay: week) ?? 0)
+                expected += owes
             } else {
-                owes = goal * Double(to - from + 1) / 7
+                // Nothing is completed before `startDay`, so this is `goalSoFarRate`'s count.
+                let done = Double((week...to).reduce(0) { $0 + (completed.contains($1) ? 1 : 0) })
+                let share = goal * Double(sunday - from + 1) / 7
+                let credit = min(done, share)
+                earned += credit
+                expected += max(share - Double(sunday - to), credit)
             }
-            earned += min(done, owes)
-            expected += owes
             week += 7
         }
-        guard expected > 0 else { return doneWhileNothingOwed ? 1 : nil }
+        guard expected > 0 else { return nil }
         return min(1, earned / expected)
     }
 

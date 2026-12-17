@@ -53,6 +53,10 @@ struct WeeklyReviewView: View {
         /// another window) bumps it, and the page and the share image read them again, as the
         /// strip and the rates are.
         let generation: Int
+        /// The review's habits they were matched against: one that arrives with its notes (a sync
+        /// pull, a restore from the archive) has no stats in the cache yet, so its save does not
+        /// bump `generation` (third review round, T5).
+        let habits: [UUID]
         let notes: [WeeklyReviewNotes.DayNotes]
     }
     #if DEBUG
@@ -195,7 +199,7 @@ struct WeeklyReviewView: View {
                         // The week's notes (RELEASE-1.5.1.md D5): read when the page first shows a
                         // week, and after a save changed the store, not per render. On the whole
                         // page, so it runs whether or not the week has notes to draw.
-                        .task(id: [summary.week.monday, summary.today, cache.generation] as [AnyHashable]) {
+                        .task(id: [summary.week.monday, summary.today, cache.generation, habits.map(\.id)] as [AnyHashable]) {
                             readNotes(for: summary.week, through: summary.today)
                         }
                 } else {
@@ -526,11 +530,12 @@ struct WeeklyReviewView: View {
     /// only reads, so nothing is touched or synced (Data safety 5). A failed fetch lists nothing,
     /// as a week without notes does.
     private func readNotes(for week: WeeklyReviewMath.WeekRange, through today: Date) {
-        let generation = cache.generation
+        let generation = cache.generation, habitIDs = habits.map(\.id)
         guard weekNotes?.week != week || weekNotes?.today != today || weekNotes?.generation != generation
+                || weekNotes?.habits != habitIDs
         else { return }
         let fetched = (try? modelContext.fetch(WeeklyReviewNotes.fetchDescriptor(for: week))) ?? []
-        weekNotes = WeekNotes(week: week, today: today, generation: generation,
+        weekNotes = WeekNotes(week: week, today: today, generation: generation, habits: habitIDs,
                               notes: WeeklyReviewNotes.notes(of: habits, fetched: fetched, week: week, through: today))
     }
 

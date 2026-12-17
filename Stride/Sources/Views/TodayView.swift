@@ -357,7 +357,7 @@ struct TodayView: View {
         .sheet(item: $groupEditor) { target in
             GroupEditorSheet(target: target)
         }
-        .groupDeletionDialog($groupToDelete,
+        .groupDeletionDialog($groupToDelete, in: groups,
                              memberCount: { GroupEditing.activeMemberCount(of: $0, in: habits) },
                              onDelete: deleteGroup)
         .alert("Save Failed", isPresented: $showGroupSaveError) {
