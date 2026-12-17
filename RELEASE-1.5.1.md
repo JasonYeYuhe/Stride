@@ -772,3 +772,16 @@ across a DST change west of UTC (DEBUG).
   reviews ran, thirteen items taken; T7 and T8 change a number every times-per-week user sees (the
   30-day rate), T9 moves the Weekly Review row's paywall to Settings' list. T13: CI's two hosted
   failures on `e840fd0` were the tests'.
+  - **On `3a337b5`:** the hosted suite 532 / 0 (3 skipped, StoreKitStatusTests); StrideTests
+    971 / 0 (2 skipped) in Tokyo and Los Angeles.
+  - **Gates 3 and 4, iOS, again on `3a337b5`: PASS** (`g7/gate34-final/RESULT.md`): the upgrade
+    from 1.5.0 with reminders; switch on, cold launch, lapse and renewal (by `-demoPro`), the tap
+    for Pro and free; **no habit, no request** with permission given, and the request once a sync
+    brings habits; a group created, recoloured, dragged above the other and swiped away, each
+    synced to a second device.
+  - **CI:** `3a337b5`'s push run is green, hosted tests included. Its pull-request run failed
+    `testFullBuildOnTenHabitsTimesTwoYears` (1.35 s against 0.96 s) on a runner three to four
+    times slower than the push run's, on the same commit; rerun.
+  - **App Store Connect:** both 1.5.1 records made (`PREPARE_FOR_SUBMISSION`), with What's New,
+    the metadata and the review notes in place, and the three IAP review notes updated and read
+    back. Nothing submitted.
