@@ -40,8 +40,16 @@ final class StatsPerformanceTests: XCTestCase {
     /// for all ten, one `HabitStats` each, then every aggregate the Statistics tab reads,
     /// strength included. First measured 0.191 s, most of it the fetch that loads the cold rows.
     func testFullBuildOnTenHabitsTimesTwoYears() throws {
-        let store = try coldStore(habits: 10, days: 730)
-        let (stats, seconds) = timed { buildAll(store) }
+        // The fastest of three cold stores: one reading also times whatever else the machine did
+        // (CI: 1.35 s and 0.24 s for the same commit).
+        var stats: [HabitStats] = []
+        var seconds = Double.infinity
+        for _ in 0..<3 {
+            let store = try coldStore(habits: 10, days: 730)
+            let run = timed { buildAll(store) }
+            stats = run.0
+            seconds = min(seconds, run.1)
+        }
         XCTAssertEqual(stats.count, 10)
         XCTAssertEqual(stats[0].currentStreak(), 730, "a yes/no habit done every day for two years")
         print(String(format: "PERF stats full build 10x730 (7,300 entries, cold store): %.3f s", seconds))
@@ -284,7 +292,9 @@ final class StatsPerformanceTests: XCTestCase {
             return sum
         }
 
-        let (_, pageSeconds) = timed { page(thisWeek) }
+        // The fastest of five: a page takes about 2 ms, so one reading is mostly the machine's
+        // noise (CI: 5.5 ms and 2.3 ms for the same commit).
+        let pageSeconds = (0..<5).map { _ in timed { page(thisWeek) }.1 }.min()!
         let (sums, allSeconds) = timed { weeks.map(page) }
         XCTAssertEqual(sums.count, 157)
         XCTAssertEqual(WeeklyReviewMath.review(of: inputs, week: weeks[1], groupOrder: groups).sections.count, 3)
