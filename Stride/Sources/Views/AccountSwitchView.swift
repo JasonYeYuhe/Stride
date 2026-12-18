@@ -210,7 +210,9 @@ struct AccountSwitchView: View {
                 Label("Export a Backup", systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            // Text, as the same button in Settings: green text on a green wash stayed under
+            // 4.5:1 at any green (RELEASE-1.5.1.md Q4).
+            .buttonStyle(.borderless)
             .disabled(working != nil)
 
             // The edits a deletion took from rows the user had changed: the only copy, and Start
@@ -223,7 +225,7 @@ struct AccountSwitchView: View {
                     Label("Export Recovered Edits", systemImage: "square.and.arrow.up.on.square")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderless)
                 .disabled(working != nil)
             }
         }

@@ -402,6 +402,30 @@ class WhatsNewCopyTests(unittest.TestCase):
                                  f"{locale}: only the last line is Pro")
                 self.assertNotIn(trial[locale], text.casefold(), f"{locale} mentions a trial")
 
+    def test_1_5_1_names_what_the_app_calls_it_free_first_and_no_trial(self):
+        # RELEASE-1.5.1.md G7: the app's words (D7's Overview, Statistics and Notes; the Monday
+        # switch; Edit…/Delete…), and its notification word; the three free lines first, then
+        # only Pro lines (New Group's colour has its own); no trial.
+        keys = ["Today", "Settings", "Statistics", "All", "Overview", "Strength", "30d Avg", "30-Day Rate",
+                "New Group", "Weekly Review", "Notes", "History", "Weekly Review on Mondays", "Edit…", "Delete…"]
+        notification = {"en-US": "notification", "es-ES": "notificación", "ja": "通知", "ko": "알림",
+                        "zh-Hans": "通知", "zh-Hant": "通知"}
+        trial = {"en-US": "trial", "es-ES": "prueba", "ja": "トライアル", "ko": "체험",
+                 "zh-Hans": "试用", "zh-Hant": "試用"}
+        languages = {"en-US": "en", "es-ES": "es", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant"}
+        for locale, language in languages.items():
+            text = release.WHATS_NEW_BY_VERSION["1.5.1"][locale]
+            words = {k: k for k in keys} if language == "en" else catalog(language)
+            with self.subTest(locale=locale):
+                for key in keys:
+                    self.assertIn(words[key].casefold(), text.casefold(), f"{locale} lacks the app's {key!r}: {words[key]}")
+                lines = text.split("\n")
+                self.assertEqual(len(lines), 7)
+                self.assertEqual([i for i, line in enumerate(lines) if "Stride Pro" in line], [3, 4, 5, 6],
+                                 f"{locale}: free first, then only Pro")
+                self.assertIn(notification[locale], lines[6], f"{locale}: the Monday line says notification")
+                self.assertNotIn(trial[locale], text.casefold(), f"{locale} mentions a trial")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

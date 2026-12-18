@@ -445,7 +445,7 @@ final class PaywallRenderTests: XCTestCase {
             .analytics: appLocalized("See what's changing, not just where you are"),
             .weeklyReview: appLocalized("Look back at any week"),
             .today: appLocalized("Look back at any week"),
-            .groups: appLocalized("Organize your habits into groups"),
+            .groups: appLocalized("Create groups and see an Overview of each"),
             .settings: appLocalized("Almost everything is free. Pro adds three things."),
             .onboarding: appLocalized("Almost everything is free. Pro adds three things."),
             .lapsed: appLocalized("Welcome back"),

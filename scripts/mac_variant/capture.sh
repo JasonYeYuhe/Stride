@@ -54,7 +54,7 @@
 #
 # THE SWEEP (RELEASE-1.4.2.md W8 and gate 10), the one mode that launches and stops the variant:
 #
-#   scripts/mac_variant/capture.sh --sweep <out dir> [--set paywall|review|pro|all]
+#   scripts/mac_variant/capture.sh --sweep <out dir> [--set paywall|review|pro|groups|all]
 #                                  [--lang <code>]... [--width full|min|both] [--activate] [--force]
 #
 # For each capture it launches the DEBUG variant BY PATH ($DEBUG_APP, after `build.sh --preflight`
@@ -74,7 +74,15 @@
 #                  DemoData.Scenario.pro), in every --lang;
 #   --set pro      Statistics' Insights and Strength under `-demoPro` (English): the readable change
 #                  colours on the window background (gate 8);
-#   --set all      (default) all three.
+#   --set groups   1.5.1's frames (RELEASE-1.5.1.md G6), in every --lang, the same flags as
+#                  a11y_sweep.sh's 40–45: Statistics on All and on the group Health
+#                  (`-openStats`), Pro and at the Overview, and free over the Pro data at the
+#                  locked Overview card; Today's group headers; the review's notes; the group
+#                  editor (`-openGroupEditor new|Health`, in the Settings window); Settings'
+#                  Groups and weekly-review rows, Pro and free; the review notification's tap
+#                  (`-reviewNotification`), Pro and free; and the trial paywall scrolled to its
+#                  plans (`-paywallScrollTo plans`, D8.3: the last plan clear of the bar);
+#   --set all      (default) all four.
 #   --lang         en, es, ja, ko, zh-Hans, zh-Hant; repeatable (default all six for paywall and
 #                  review); the same arguments as a11y_sweep.sh --lang.
 #   --width        `full`, the 1440×900 pt store frame (2880×1800 px); `min`, the window asked for
@@ -104,7 +112,7 @@
 # be captured, `screencapture -l` says "could not create image from window"). Without --activate
 # the sweep stops there (exit 3) and says so; with --activate it brings the variant forward by
 # bundle id (only after checking the one instance is this Debug launch), which switches the
-# owner's screen to it for every capture — about 200 launches and 20 minutes or more for `--set all`
+# owner's screen to it for every capture — about 400 launches and an hour for `--set all`
 # — after a printed warning and a 10-second countdown: run it only when nobody is using the Mac.
 # Even without --activate, each `open` asks macOS to bring the variant forward; on a Mac in use it
 # may take the screen for a moment on every launch.
@@ -149,7 +157,7 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { echo "✗ --sweep needs an output directory"; exit 2; }
             SWEEP_DIR="$2"; shift 2 ;;
         --set)
-            case "${2:-}" in paywall|review|pro|all) SWEEP_SET="$2" ;; *) echo "✗ --set paywall, review, pro or all"; exit 2 ;; esac
+            case "${2:-}" in paywall|review|pro|groups|all) SWEEP_SET="$2" ;; *) echo "✗ --set paywall, review, pro, groups or all"; exit 2 ;; esac
             shift 2 ;;
         --lang)
             case "${2:-}" in en|es|ja|ko|zh-Hans|zh-Hant) SWEEP_LANGS+=("$2") ;; *) echo "✗ --lang en, es, ja, ko, zh-Hans or zh-Hant"; exit 2 ;; esac
@@ -321,8 +329,8 @@ if [[ -n "$SWEEP_DIR" ]]; then
         echo "⚠ --force: running over a stored session ($(IFS=";"; echo "${session[*]}"))."
     fi
     if [[ $ACTIVATE -eq 1 ]]; then
-        echo "⚠ --activate brings the variant to the front for EVERY capture: about 200 launches and 20+"
-        echo "  minutes of this Mac's screen for --set all. Do not use the Mac meanwhile. Ctrl-C to stop."
+        echo "⚠ --activate brings the variant to the front for EVERY capture: about 400 launches and an"
+        echo "  hour of this Mac's screen for --set all. Do not use the Mac meanwhile. Ctrl-C to stop."
         for left in 10 9 8 7 6 5 4 3 2 1; do printf '\r  starting in %2d s ' "$left"; sleep 1; done
         echo
     else
@@ -500,6 +508,27 @@ if [[ -n "$SWEEP_DIR" ]]; then
         if [[ "$SWEEP_SET" == pro || "$SWEEP_SET" == all ]]; then
             for anchor in insights strength; do
                 sweep_one "22_stats_pro_$anchor" "$width" en -demoPro -tab 1 -statsScrollTo "$anchor"
+            done
+        fi
+        if [[ "$SWEEP_SET" == groups || "$SWEEP_SET" == all ]]; then
+            for lang in "${SWEEP_LANGS[@]}"; do
+                for scope in all group:Health; do
+                    name="${scope/:/_}"
+                    sweep_one "40_stats_${name}_pro" "$width" "$lang" -demoPro -tab 1 -openStats "$scope"
+                    sweep_one "40_stats_${name}_pro_at_overview" "$width" "$lang" -demoPro -tab 1 -openStats "$scope" -statsScrollTo overview
+                    sweep_one "41_stats_${name}_free_at_overview" "$width" "$lang" -demoScenario pro -tab 1 -openStats "$scope" -statsScrollTo overview
+                done
+                sweep_one 28_today_pro "$width" "$lang" -demoPro -tab 0
+                sweep_one 42_review_last_at_reviewNotes "$width" "$lang" -demoPro -openReview last -scrollTo reviewNotes
+                sweep_one 43_group_editor_new "$width" "$lang" -demoPro -tab 2 -openGroupEditor new
+                sweep_one 43_group_editor_edit "$width" "$lang" -demoPro -tab 2 -openGroupEditor Health
+                for tier in pro free; do
+                    if [[ $tier == pro ]]; then data=(-demoPro); else data=(-demoScenario pro); fi
+                    sweep_one "44_settings_groups_$tier" "$width" "$lang" "${data[@]}" -tab 2 -scrollTo settingsGroups@bottom
+                    sweep_one "44_settings_weekly_review_$tier" "$width" "$lang" "${data[@]}" -tab 2 -scrollTo settingsWeeklyReview
+                    sweep_one "45_review_from_notification_$tier" "$width" "$lang" "${data[@]}" -reviewNotification
+                done
+                sweep_one 31_paywall_trial_at_plans "$width" "$lang" -paywall -paywallFixture trial -paywallScrollTo plans
             done
         fi
     done

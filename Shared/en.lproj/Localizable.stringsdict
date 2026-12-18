@@ -871,5 +871,21 @@
 			<string>%lld habits not checked yesterday</string>
 		</dict>
 	</dict>
+	<key>Delete “%@”? Its %lld habits stay, without a group.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Delete “%1$@”? %2$#@habits@</string>
+		<key>habits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Its %lld habit stays, without a group.</string>
+			<key>other</key>
+			<string>Its %lld habits stay, without a group.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -114,12 +114,7 @@ struct TodayWeekCard: View {
     let card: InlinePrompts.WeekCard
     let onOpen: () -> Void
     let onDismiss: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// The palette's Green as readable text on the card: the system green is about 2.2:1 on the
-    /// light card.
-    private static let linkHex = "#34C759"
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -145,7 +140,7 @@ struct TodayWeekCard: View {
                         }
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.readableText(hex: Self.linkHex, in: colorScheme))
+                    .foregroundStyle(Color.textGreen)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -209,11 +204,7 @@ struct TodayPromptCard: View {
     let kind: Kind
     let onAction: () -> Void
     let onNotNow: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// The palette's Green as readable text, as the week card's link.
-    private static let linkHex = "#34C759"
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -237,7 +228,7 @@ struct TodayPromptCard: View {
                         actionTitle
                             .fixedSize(horizontal: false, vertical: true)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.readableText(hex: Self.linkHex, in: colorScheme))
+                            .foregroundStyle(Color.textGreen)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

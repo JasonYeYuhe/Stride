@@ -168,6 +168,7 @@ struct StoreUnavailableView: View {
             }
             if failure != nil, advice != .tryAgain {
                 Link("Contact Support", destination: Self.supportURL)
+                    .tint(Color.textGreen)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -180,7 +181,12 @@ struct StoreUnavailableView: View {
         case .tryAgain:
             EmptyView()
         case .freeStorage:
+            // "Click" on the Mac, which has no tap (RELEASE-1.5.1.md D8.4): its own key.
+            #if os(macOS)
+            Text("Your device may be out of storage. Free up some space, then click Try Again. (Error \(failure.domain) \(failure.code))")
+            #else
             Text("Your device may be out of storage. Free up some space, then tap Try Again. (Error \(failure.domain) \(failure.code))")
+            #endif
         case .reinstallIfSynced:
             Text("If it still fails and you sync with a Stride account, delete Stride, install it again and sign in: your synced habits come back. Without an account, contact support first — deleting Stride also deletes the habits on this device. (Error \(failure.domain) \(failure.code))")
         }

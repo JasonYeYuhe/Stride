@@ -687,6 +687,64 @@ final class HabitStats {
         return min(1, done / owed)
     }
 
+    // MARK: The counted rate of a trailing window (RELEASE-1.5.1.md D1, "One rate, defined once")
+
+    /// The rate of the `days` days ending `endingDaysAgo` days before `today`, as the Pro cards
+    /// count a week: only the days the habit had begun (`startDay` on), through the last counted
+    /// day (today once it is done, else yesterday). Nil when no day of it was due — the habit had
+    /// not begun, or (specific days) the window held rest days only — which the Overview shows as
+    /// nothing to count, never as 0 %.
+    ///
+    /// `countedRate(days: 30)` is the Overview's 30-day rate; `countedRate(days: 30,
+    /// endingDaysAgo: 30)` the 30 days before it, which its change compares against (D1). Not
+    /// `completionRate(days:)`, which Statistics' rows keep in 1.5.1 (Q10): that one counts an open
+    /// today as missed and reads 0 when nothing was due.
+    ///
+    /// The rules are `countedRate(ofWeekStarting:)`'s, so a window and the review's weeks never
+    /// disagree about what was due:
+    /// - daily and specific days: completed scheduled days ÷ scheduled days (`dueRate`);
+    /// - times per week: each Monday week the window touches counts with its own counted rate
+    ///   (`countedRate(ofWeekStarting:)`), weighted by what it owes: a finished week its goal's
+    ///   share of the days inside the window — the whole week's rate, since a window cut on a
+    ///   Tuesday says nothing about a "3 times a week" done Wednesday, Friday and Sunday —, the
+    ///   week not counted to its Sunday yet only what can no longer be made up (`goalSoFarRate`'s
+    ///   rule), or what is already done towards its goal when that is more: a goal met on Wednesday
+    ///   counts on Wednesday (third review round, T7, T8).
+    func countedRate(days: Int, endingDaysAgo: Int = 0) -> Double? {
+        guard days > 0, endingDaysAgo >= 0 else { return nil }
+        let end = todayNumber - endingDaysAgo
+        let first = end - (days - 1), last = min(end, lastCountedDayNumber)
+        guard schedule == .timesPerWeek else { return dueRate(from: first, to: last) }
+        return countedWeeklyGoalRate(from: first, to: last)
+    }
+
+    /// `countedRate(days:endingDaysAgo:)` for times per week (see there).
+    private func countedWeeklyGoalRate(from start: Int, to last: Int) -> Double? {
+        let first = max(start, startDayNumber)
+        guard first <= last else { return nil }
+        let goal = Double(max(1, timesPerWeek))
+        var earned = 0.0, expected = 0.0
+        var week = Self.monday(ofWeekContaining: first)
+        while week <= last {
+            let from = max(week, first), to = min(week + 6, last), sunday = week + 6
+            if sunday <= lastCountedDayNumber {
+                let owes = goal * Double(to - from + 1) / 7
+                earned += owes * (countedRate(ofWeekStartingDay: week) ?? 0)
+                expected += owes
+            } else {
+                // Nothing is completed before `startDay`, so this is `goalSoFarRate`'s count.
+                let done = Double((week...to).reduce(0) { $0 + (completed.contains($1) ? 1 : 0) })
+                let share = goal * Double(sunday - from + 1) / 7
+                let credit = min(done, share)
+                earned += credit
+                expected += max(share - Double(sunday - to), credit)
+            }
+            week += 7
+        }
+        guard expected > 0 else { return nil }
+        return min(1, earned / expected)
+    }
+
     /// This week so far (`countedRate(ofWeekStarting:)`): Insights' momentum, Weekly Review.
     var thisWeekRate: Double? { countedRate(ofWeekStartingDay: Self.monday(ofWeekContaining: todayNumber)) }
 

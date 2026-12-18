@@ -596,14 +596,19 @@ final class ExportTests: XCTestCase {
     /// From the tap to the written file, an export is counted (`SyncService.isWritingExport`),
     /// which holds the buttons that erase what it copies: 1.3.x's share sheet froze the screen
     /// until the file existed, write-first does not. Written or failed, it is counted no more.
+    ///
+    /// `Task.immediate` runs the write to its first suspension before this test goes on. Its file
+    /// is then written off the main actor, and it cannot finish — its last step is on the main
+    /// actor — before this test suspends. Polling with `Task.yield()` could miss it: a yield goes
+    /// through the global pool, and on a busy CI runner the write was done first.
     func testAWriteIsCountedUntilItsFileIsWritten() async throws {
+        guard #available(iOS 26, macOS 26, *) else { throw XCTSkip("needs Task.immediate") }
         try seedStore()
         XCTAssertFalse(sync.isWritingExport)
 
-        let write = Task { @MainActor in
+        let write = Task.immediate { @MainActor in
             try await DataExportService.write(.ownerBackup, container: self.container, sync: self.sync, in: self.root)
         }
-        await yieldUntilWriting()
         XCTAssertTrue(sync.isWritingExport, "the snapshot is taken, the file is being written")
         _ = try await write.value
         XCTAssertFalse(sync.isWritingExport)
@@ -612,17 +617,6 @@ final class ExportTests: XCTestCase {
         try Data("x".utf8).write(to: blocked)
         _ = try? await DataExportService.write(.csv, container: container, sync: sync, in: blocked)
         XCTAssertFalse(sync.isWritingExport, "a failed write is not counted either")
-    }
-
-    /// Lets a write started in a Task run to its first suspension. Its file is then written off
-    /// the main actor, and it cannot finish — its last step is on the main actor — before this
-    /// test suspends again.
-    private func yieldUntilWriting() async {
-        var tries = 0
-        while !sync.isWritingExport, tries < 20 {
-            await Task.yield()
-            tries += 1
-        }
     }
 }
 

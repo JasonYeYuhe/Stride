@@ -13,8 +13,10 @@ import UIKit
 ///   terminated app in the background with no scene, and the response goes to whoever is the
 ///   delegate by the end of launch; the center holds its delegate weakly (`shared` is what keeps
 ///   this alive). A `.task` on the window is too late, and never runs without a scene.
-/// - **`didReceive` only.** No `willPresent`, so a reminder that fires while Stride is frontmost
-///   stays unshown, as before 1.4.0 (acceptance 4).
+/// - **A reminder that fires while Stride is frontmost stays unshown**, as before 1.4.0
+///   (acceptance 4). Until 1.5.1 there was no `willPresent` at all; since then it shows the Monday
+///   review only (`presentationOptions(forCategory:)`, RELEASE-1.5.1.md D4) and answers `[]` —
+///   what a delegate without the method gets — for everything else.
 /// - **A thin shim.** `UNNotificationResponse` has no public initializer, so everything after the
 ///   route is `perform(route:delivered:responded:)`, over an injected `Environment`: the hosted
 ///   tests drive it with an in-memory store and recording closures.
@@ -46,6 +48,9 @@ final class NotificationActionHandler: NSObject, UNUserNotificationCenterDelegat
         var scheduleSnooze: @MainActor (Habit, Date) async -> Void
         var now: @MainActor () -> Date
         var calendar: @MainActor () -> Calendar
+        /// Where the review notification's tap waits for a window (RELEASE-1.5.1.md D4): the app's
+        /// `ShellInbox.shared`; a hosted test's own, so none of its taps reaches the host's windows.
+        var inbox: @MainActor () -> ShellInbox = { ShellInbox.shared }
 
         static var live: Environment {
             #if os(iOS)
@@ -113,6 +118,9 @@ final class NotificationActionHandler: NSObject, UNUserNotificationCenterDelegat
         case saveFailed
         /// A snooze was handed to the scheduler, carrying this day.
         case snoozed(day: Date)
+        /// The review notification's tap was handed to the inbox (RELEASE-1.5.1.md D4), for the
+        /// active window to open, or to expire.
+        case reviewQueued
     }
 
     let environment: Environment
@@ -154,12 +162,31 @@ final class NotificationActionHandler: NSObject, UNUserNotificationCenterDelegat
         // Read on the main actor, before the first await: the response is not Sendable, and the
         // route and the delivered date are all the rest of the work needs.
         let content = response.notification.request.content
+        let delivered = response.notification.date
+        // `delivered` reaches the router for the review's route (RELEASE-1.5.1.md D4, review R9):
+        // the week it opens follows the delivery, never the tap.
         let route = NotificationRouter.route(actionIdentifier: response.actionIdentifier,
                                              categoryIdentifier: content.categoryIdentifier,
-                                             userInfo: content.userInfo)
+                                             userInfo: content.userInfo, delivered: delivered)
         guard route != .none else { return }
-        let delivered = response.notification.date
         await respond(to: route, delivered: delivered)
+    }
+
+    /// A notification arriving while Stride is frontmost (RELEASE-1.5.1.md D4). The Monday review
+    /// shows as a banner and stays in the list, so a Mac left in front at 09:00 still sees it;
+    /// every other notification is not shown, exactly as with no `willPresent` (the system's
+    /// default is the same `[]`). Main-actor isolated, as `didReceive` is, so the completion the
+    /// bridging thunk calls is called on the main thread.
+    @MainActor
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        Self.presentationOptions(forCategory: notification.request.content.categoryIdentifier)
+    }
+
+    /// `willPresent`'s answer by category: `[.banner, .list]` for the review, `[]` for the rest.
+    /// No `.sound` beyond what the request carries, no `.badge` (D4: never a badge).
+    nonisolated static func presentationOptions(forCategory category: String) -> UNNotificationPresentationOptions {
+        category == NotificationRouter.reviewCategory ? [.banner, .list] : []
     }
 
     @MainActor
@@ -182,6 +209,12 @@ final class NotificationActionHandler: NSObject, UNUserNotificationCenterDelegat
         switch route {
         case .none:
             return .ignored
+        case .weeklyReview:
+            // RELEASE-1.5.1.md D4: the review's tap writes nothing. This handler has no window, so
+            // the route waits in the inbox, stamped now, for the active window (ContentView's
+            // `ReviewTapDelivery`); nobody takes it within 10 s, it expires. Never the paywall.
+            environment.inbox().post(route)
+            return .reviewQueued
         case .checkIn(let id, let day), .snooze(let id, let day):
             habitID = id
             carriedDay = day

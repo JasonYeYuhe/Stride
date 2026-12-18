@@ -78,7 +78,9 @@ struct HabitHistoryView: View {
         self.habitID = habitID
         self.day = day
         let calendar = Calendar.current
-        let opened = Self.dayNumber(ofInstant: day, in: calendar)
+        // Never a future day (the window ends today): the header showed today, clamped, while the
+        // note editor read and wrote the day asked for (Gemini N2, 2026-12-08).
+        let opened = min(Self.dayNumber(ofInstant: day, in: calendar), Self.dayNumber(ofInstant: Date(), in: calendar))
         _selectedDay = State(initialValue: opened)
         _displayedMonth = State(initialValue: Self.monthStart(containing: Self.noon(ofDay: opened, in: calendar),
                                                               in: calendar))

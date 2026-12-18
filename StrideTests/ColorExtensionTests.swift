@@ -128,4 +128,34 @@ final class ColorExtensionTests: XCTestCase {
         // The default stays the 3:1 mark rule: History's digits keep white on Blue.
         XCTAssertEqual(ColorContrast.content(on: ColorContrast.RGB(0x007AFF)), .white)
     }
+
+    // MARK: - The app's green as text (RELEASE-1.5.1.md Q4)
+
+    /// `Color.textGreen` in light mode reads at 4.5:1 on every light background it sits on: iOS's
+    /// white cell and #F2F2F7 card; the Mac's white card and macOS 14/15's #ECECEC page, where
+    /// the iOS shade read 4.27:1. 7:1 on the cards under Increase Contrast; the system green in
+    /// dark mode; always a shade of the palette's Green, which read 2.22:1 on white.
+    func testTheTextGreenReadsOnEveryLightBackground() throws {
+        let iOS = try XCTUnwrap(ColorContrast.textGreen(dark: false, increasedContrast: false, mac: false))
+        let mac = try XCTUnwrap(ColorContrast.textGreen(dark: false, increasedContrast: false, mac: true))
+        for background in [ColorContrast.RGB.white, ColorContrast.lightCard] {
+            XCTAssertGreaterThanOrEqual(ColorContrast.ratio(iOS, background), ColorContrast.textMinimum, "iOS on \(background)")
+        }
+        XCTAssertLessThan(ColorContrast.ratio(iOS, ColorContrast.macLightPage), ColorContrast.textMinimum, "why the Mac has its own")
+        for background in [ColorContrast.RGB.white, ColorContrast.macLightPage] {
+            XCTAssertGreaterThanOrEqual(ColorContrast.ratio(mac, background), ColorContrast.textMinimum, "Mac on \(background)")
+        }
+        for onMac in [false, true] {
+            let high = try XCTUnwrap(ColorContrast.textGreen(dark: false, increasedContrast: true, mac: onMac))
+            for background in [ColorContrast.RGB.white, ColorContrast.lightCard] {
+                XCTAssertGreaterThanOrEqual(ColorContrast.ratio(high, background), 7, "Increase Contrast on \(background)")
+            }
+            XCTAssertGreaterThanOrEqual(ColorContrast.ratio(high, ColorContrast.macLightPage), ColorContrast.textMinimum)
+            XCTAssertNil(ColorContrast.textGreen(dark: true, increasedContrast: false, mac: onMac))
+            XCTAssertNil(ColorContrast.textGreen(dark: true, increasedContrast: true, mac: onMac))
+        }
+        XCTAssertLessThan(ColorContrast.ratio(.fallback, .white), 2.3, "the system green it replaces")
+        let order = { (c: ColorContrast.RGB) in [c.red, c.green, c.blue].enumerated().sorted { $0.element < $1.element }.map(\.offset) }
+        for shade in [iOS, mac] { XCTAssertEqual(order(shade), order(.fallback), "a shade of the palette's Green") }
+    }
 }

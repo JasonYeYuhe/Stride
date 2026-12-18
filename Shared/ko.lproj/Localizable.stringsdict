@@ -765,5 +765,19 @@
 			<string>%lld개</string>
 		</dict>
 	</dict>
+	<key>Delete “%@”? Its %lld habits stay, without a group.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>‘%1$@’ 그룹을 삭제할까요? %2$#@habits@</string>
+		<key>habits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>습관 %lld개는 그룹 없이 남습니다.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

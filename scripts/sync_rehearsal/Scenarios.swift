@@ -1562,7 +1562,7 @@ extension Scenarios {
     }
 
     /// Nothing left over on either device: no pending row, no queued deletion, nothing archived.
-    private func settled(_ a: Device131, _ b: Device131) throws -> Bool {
+    func settled(_ a: Device131, _ b: Device131) throws -> Bool {
         try a.pendingCount() == 0 && b.pendingCount() == 0 && a.queue.pending().isEmpty && b.queue.pending().isEmpty
             && a.logItems().isEmpty && b.logItems().isEmpty
     }
