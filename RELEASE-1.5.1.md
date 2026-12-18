@@ -853,3 +853,19 @@ across a DST change west of UTC (DEBUG).
     holds and Today's sections follow; a click opens Edit Group; right-click shows Edit… and
     Delete…; Edit… saved a new colour; Delete… asks ("Its 3 habits stay, without a group") and
     deleting removes the group. Gate 4's Mac half PASS. The real store untouched (Sep 9 11:12:07).
+- 2026-12-18, **1.5.1 (26) is submitted on iOS and Mac: both WAITING_FOR_REVIEW, MANUAL release**
+  (`~/Library/Caches/Stride-build/plan-1.5.1/final/submit.log`), on the owner's go.
+  - **Signing preflight:** console unlocked, login keychain unlocked (`no-timeout`), a scratch
+    binary signed with Apple Distribution, exit 0.
+  - **Build 26** (`final/build-upload.log`): `build-appstore.sh all --upload` from a clean clone at
+    `e811fc3` (`~/Library/Caches/Stride-build/release-1.5.1`, `scripts/.env` a symlink). Both exports
+    passed `verify_archive.sh` (Apple Distribution, KHMK6Q3L3K; no get-task-allow; not DEBUG); dSYMs
+    went to Sentry for both platforms; both uploads succeeded. Keep the clone and its `build/` until
+    1.5.1 is live.
+  - **Gate 10's demo account check: PASS** (`final/demo-check.log`, exit 0). The owner let the
+    agent run it for this submission; the token was not printed. Sections: Health 85 % (3),
+    Ungrouped 74 % (5); 0 without history, 0 zero streaks, 0 rejected rows.
+  - `release.py finish 1.5.1 26`: IOS (submission `dd328b31`), then MAC_OS (`38370895`); each
+    waited for its build to be VALID.
+  - **After approval** (PENDING_DEVELOPER_RELEASE): `release.py release 1.5.1`, merge PR #14 to `main`
+    with `--no-ff`, tag `v1.5.1`.
