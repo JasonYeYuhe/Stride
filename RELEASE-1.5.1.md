@@ -415,14 +415,14 @@ review request's content into the inbox so the tap path can be driven without wa
 
 ## Submission checklist (1.5.1)
 
-- [ ] Gates 1–8 and 10 green on the final tree.
-- [ ] `WHATS_NEW_BY_VERSION["1.5.1"]` ×6, then `release.py prepare 1.5.1` (owner's go).
-- [ ] `push_metadata.py 1.5.1` (D7's description blocks), review notes, IAP notes (owner's go each).
-- [ ] O18's demo group on production, rehearsed, while no review is open (owner's go).
-- [ ] Screenshots: the frames that changed (Q9).
-- [ ] `build-appstore.sh all --upload`. **Never `ship.sh`.**
-- [ ] `release.py finish 1.5.1 26 --platform IOS` and `--platform MAC_OS` (owner's go).
-- [ ] After approval: `release.py release 1.5.1`, merge to `main` with `--no-ff`, tag `v1.5.1`.
+- [x] Gates 1–8 and 10 green on the final tree.
+- [x] `WHATS_NEW_BY_VERSION["1.5.1"]` ×6, then `release.py prepare 1.5.1` (owner's go).
+- [x] `push_metadata.py 1.5.1` (D7's description blocks), review notes, IAP notes (owner's go each).
+- [x] O18's demo group on production, rehearsed, while no review is open (owner's go).
+- [x] Screenshots: the frames that changed (Q9).
+- [x] `build-appstore.sh all --upload`. **Never `ship.sh`.**
+- [x] `release.py finish 1.5.1 26 --platform IOS` and `--platform MAC_OS` (owner's go).
+- [x] After approval: `release.py release 1.5.1`, merge to `main` with `--no-ff`, tag `v1.5.1`.
 
 ## Calendar
 
@@ -869,3 +869,15 @@ across a DST change west of UTC (DEBUG).
     waited for its build to be VALID.
   - **After approval** (PENDING_DEVELOPER_RELEASE): `release.py release 1.5.1`, merge PR #14 to `main`
     with `--no-ff`, tag `v1.5.1`.
+- 2026-12-23, 00:43 JST, **1.5.1 (26) is LIVE on iOS and Mac** (`plan-1.5.1/final/release.log`), 44 days
+  ahead of the 02-05 date. Both were approved without questions; `release.py release 1.5.1` on the
+  owner's go; both read back READY_FOR_SALE. PR #14 merges to `main`, tag `v1.5.1` on this tip.
+  - **CI on `e811fc3` (what build 26 was made from) was red, found only now.** The 12-18 status read
+    before the upload ("5 passing") was the commit before it. Two runs, one wall-clock assertion
+    each, a different one: `testTheNotesOfAWeekOnFiftyHabitsTimesThreeYears` (0.28 s, bound 0.16; run
+    50094961623) and `testAFinishedRunWaitsForTheResubmitsAnswerUpToItsBound` (36.9 s, bound 30; run
+    50094955553). Each passed in the other run, and the whole PR run on `67802db` (the same app code)
+    is green: slow runners, not the app. Now the first takes the fastest of five, its bound
+    unchanged; the second waits against a ten-minute bound. Both classes pass locally (10 and 20
+    tests). **For the next release: read the check runs of the exact commit before uploading.**
+  - Gate 9 (the owner's Mac checks) carries on.
