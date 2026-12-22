@@ -1,5 +1,6 @@
 // The App Review demo account's scripts (RELEASE-1.4.1.md D13, W8): seed-demo.js (destructive
-// re-seed), ops/demo-add-habits.js (add-only, run once at deploy) and ops/demo-topup.js (nightly).
+// re-seed), ops/demo-add-habits.js (add-only, run once at deploy) and ops/demo-topup.js (nightly);
+// and ops/demo-add-group.js (RELEASE-1.5.1.md O18, add-only, run once).
 //
 // Every database here is a temp copy: a schema made by running a copy of db.js in a temp
 // directory (db.js opens the stride.db next to itself), and the scripts run from a copy of this
@@ -24,6 +25,7 @@ const SERVER = path.join(__dirname, "..");
 const NODE_MODULES = path.join(SERVER, "node_modules");
 const topup = require("../ops/demo-topup");
 const addOnly = require("../ops/demo-add-habits");
+const addGroup = require("../ops/demo-add-group");
 const seedDemo = require("../seed-demo");
 const { DEMO_EMAIL, PATTERNS, DAY_MS, addDays, dayString, dayIn, entryDayCap, isChecked, digest, uuidFrom, weekdayOf,
   patternIndex, demoHabitId } = topup;
@@ -659,6 +661,118 @@ describe("ops/demo-add-habits.js on the live account's shape (run as on the host
   });
 });
 
+describe("ops/demo-add-group.js (RELEASE-1.5.1.md O18): Health with Morning Run, Stretch and Water, add-only", () => {
+  /** Production's shape: the six seeded before 1.4.1, a reviewer's habit, then demo-add-habits.js. */
+  const liveAccount = (db) => {
+    const account = legacyAccount(db, { now: new Date() });
+    assert.deepEqual(addOnly.addHabits(db, {}).added, ["Water", "Stretch"]);
+    return account;
+  };
+  const groupRows = (db) => db.prepare("SELECT * FROM habit_groups").all();
+  let dir, file;
+  const open = () => new Database(file);
+
+  it("--dry-run reports what a run would do, and writes nothing", () => {
+    const db = scratchDb();
+    liveAccount(db);
+    const rows = snapshot(db);
+    const r = addGroup.addGroup(db, { dryRun: true });
+    assert.equal(r.status, 0);
+    assert.match(r.line, / DRY RUN 4 change\(s\) — group Health added \(#34C759, sort order 0\), Morning Run linked, Stretch linked, Water linked$/);
+    assert.deepEqual(snapshot(db), rows);
+  });
+
+  it("a first run (as on the host) adds the group and links the three habits, and changes nothing else", async () => {
+    dir = await copyWithSchema();
+    file = path.join(dir, "stride.db");
+    let db = open();
+    liveAccount(db);
+    const before = snapshot(db);
+    db.close();
+
+    const r = await run(dir, "ops/demo-add-group.js");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^\[demo-add-group\] (\S+) 4 change\(s\) — group Health added \(#34C759, sort order 0\), Morning Run linked, Stretch linked, Water linked\n$/);
+    const at = r.stdout.split(" ")[1];
+
+    db = open();
+    const now = snapshot(db);
+    db.close();
+    for (const table of ["users", "sessions", "magic_link_tokens", "deletion_tombstones", "habit_entries"]) {
+      assert.deepEqual(now[table], before[table], table);
+    }
+    assert.equal(now.habit_groups.length, 1);
+    const [g] = now.habit_groups;
+    assert.match(g.id, UPPER_UUID);
+    assert.deepEqual({ ...g, id: undefined, user_id: undefined }, { id: undefined, user_id: undefined, name: "Health",
+      color_hex: "#34C759", sort_order: 0, created_at: at, updated_at: at, client_updated_at: at });
+    for (const h of now.habits) {
+      const was = before.habits.find((b) => b.id === h.id);
+      if (["Morning Run", "Stretch", "Water"].includes(h.name)) {
+        // The next ?since pull carries it: both clocks moved to the run's time.
+        assert.deepEqual(h, { ...was, group_id: g.id, updated_at: at, client_updated_at: at }, h.name);
+      } else {
+        assert.deepEqual(h, was, h.name);
+      }
+    }
+  });
+
+  it("a second run changes nothing and exits 0", async () => {
+    let db = open();
+    const once = snapshot(db);
+    db.close();
+    const r = await run(dir, "ops/demo-add-group.js");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /0 change\(s\) — group Health already there, left alone, Morning Run already in it, Stretch already in it, Water already in it\n$/);
+    db = open();
+    assert.deepEqual(snapshot(db), once);
+    db.close();
+  });
+
+  it("a habit already in another group is left alone; the other two are linked", () => {
+    const db = scratchDb();
+    const { userId } = liveAccount(db);
+    const theirs = fixedId("reviewer group");
+    db.prepare("INSERT INTO habit_groups (id, user_id, name, sort_order) VALUES (?, ?, 'Hydration', 4)").run(theirs, userId);
+    db.prepare("UPDATE habits SET group_id = ? WHERE name = 'Water'").run(theirs);
+    const water = habitRow(db, "Water");
+    const r = addGroup.addGroup(db, {});
+    assert.equal(r.status, 0);
+    assert.match(r.line, /3 change\(s\) — group Health added \(#34C759, sort order 5\), Morning Run linked, Stretch linked, Water has another group, left alone$/);
+    assert.deepEqual(habitRow(db, "Water"), water);
+    const health = db.prepare("SELECT id FROM habit_groups WHERE name = 'Health'").get().id;
+    for (const name of ["Morning Run", "Stretch"]) assert.equal(habitRow(db, name).group_id, health, name);
+    assert.equal(groupRows(db).length, 2);
+  });
+
+  it("a missing habit aborts with exit 1 and writes nothing", async () => {
+    const copy = await copyWithSchema();
+    let db = new Database(path.join(copy, "stride.db"));
+    legacyAccount(db, { now: new Date() }); // no Water, no Stretch yet
+    db.prepare("UPDATE habits SET is_archived = 1 WHERE name = 'Morning Run'").run();
+    const rows = snapshot(db);
+    db.close();
+    const r = await run(copy, "ops/demo-add-group.js");
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, "");
+    assert.match(r.stderr, / no live habit "Morning Run", no live habit "Stretch", no live habit "Water" — nothing added\n$/);
+    db = new Database(path.join(copy, "stride.db"), { readonly: true });
+    assert.deepEqual(snapshot(db), rows);
+    db.close();
+  });
+
+  it("two live habits of one name (a reviewer's template beside the demo's) abort it too, with no writes", () => {
+    const db = scratchDb();
+    const { userId } = liveAccount(db);
+    db.prepare("INSERT INTO habits (id, user_id, name) VALUES (?, ?, 'Stretch')").run(fixedId("reviewer stretch"), userId);
+    const rows = snapshot(db);
+    const r = addGroup.addGroup(db, {});
+    assert.equal(r.status, 1);
+    assert.match(r.line, / 2 live habits named "Stretch" — nothing added$/);
+    assert.deepEqual(snapshot(db), rows);
+  });
+});
+
 describe("the rows demo-add-habits.js writes", () => {
   const now = new Date("2026-10-15T09:30:00.000Z");
   let db;
@@ -816,7 +930,7 @@ describe("seed-demo.js's login token (run as on the host)", () => {
   });
 });
 
-describe("a signed-in reviewer across demo-add-habits.js, on the real server (a copy)", () => {
+describe("a signed-in reviewer across demo-add-habits.js and demo-add-group.js, on the real server (a copy)", () => {
   let dir, server, sessionToken, cursor;
   const V140 = "ios/1.4.0(22)";
   const BASE = `http://127.0.0.1:${PORT}`;
@@ -894,6 +1008,22 @@ describe("a signed-in reviewer across demo-add-habits.js, on the real server (a 
     assert.ok([...body.habits, ...body.entries].every((r) => UPPER_UUID.test(r.id)));
     const days = new Set(body.entries.map((e) => `${e.habitId}|${e.date}`));
     assert.equal(days.size, body.entries.length, "one check-in per habit and day");
+  });
+
+  it("after demo-add-group.js, the session survives and its next ?since pull carries Health and its three members, nothing else", async () => {
+    const since = (await (await api("/v1/sync/pull")).json()).serverTime;
+    await new Promise((r) => setTimeout(r, 5)); // the script's `now` is after the cursor
+    const r = await run(dir, "ops/demo-add-group.js");
+    assert.equal(r.status, 0, r.stderr);
+
+    assert.equal((await api("/v1/auth/session")).status, 200);
+    const body = await (await api(`/v1/sync/pull?since=${encodeURIComponent(since)}`)).json();
+    assert.equal(body.groups.length, 1);
+    const [g] = body.groups;
+    assert.deepEqual([g.name, g.colorHex, g.sortOrder], ["Health", "#34C759", 0]);
+    assert.deepEqual(body.habits.map((h) => [h.name, h.groupId]).sort(),
+      [["Morning Run", g.id], ["Stretch", g.id], ["Water", g.id]]);
+    assert.deepEqual([body.entries, body.deletedHabitIds, body.deletedEntryIds, body.deletedGroupIds], [[], [], [], []]);
   });
 });
 

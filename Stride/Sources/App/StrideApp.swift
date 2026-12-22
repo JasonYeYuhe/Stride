@@ -78,7 +78,43 @@ struct StrideApp: App {
         // Instantiate StoreService now so its Transaction.updates listener is running before any
         // network work. It used to be created lazily, and on macOS the default Today tab never
         // touches it, so the listener waited until the launch sync had finished.
-        _ = StoreService.shared
+        //
+        // And give it the Monday review notification's rule (RELEASE-1.5.1.md D4, review R4),
+        // before any refresh can run: after each one, `.entitled` keeps or adds the request (switch
+        // on, notifications allowed), `.none` removes it and leaves the switch on, `.unverified`
+        // changes nothing. Never before the first refresh, so a cold launch's `isPro == false`
+        // never removes it (data safety 4). Here and not on a window: a background launch with no
+        // scene refreshes on `Transaction.updates` too.
+        StoreService.shared.onEntitlementsRefreshed = { outcome in
+            Self.applyReviewNotificationRule(after: outcome)
+        }
+        #if DEBUG
+        // `-reviewNotification` (D9): the review notification's tap, delivered now, posted into the
+        // inbox before any window exists — the cold launch from the tap, without waiting for a
+        // Monday. The window then takes it as it would a real one (`ReviewTapDelivery`).
+        if CommandLine.arguments.contains("-reviewNotification") {
+            ShellInbox.shared.post(.weeklyReview(delivered: Date()))
+        }
+        #endif
+    }
+
+    /// The hook StoreService calls after each entitlements refresh (D4). `-demoPro` counts as
+    /// entitled in DEBUG, as it unlocks every other Pro surface for the sweep.
+    @MainActor
+    private static func applyReviewNotificationRule(after outcome: EntitlementRefreshOutcome) {
+        var entitled: Bool?
+        switch outcome {
+        case .entitled: entitled = true
+        case .none: entitled = false
+        case .unverified: entitled = nil
+        }
+        #if DEBUG
+        if StrideDebugLaunchFlags.current.demoPro { entitled = true }
+        #endif
+        Task { @MainActor in
+            await NotificationService.shared.applyReviewRule(entitled: entitled,
+                                                             modelContainer: SharedModelContainer.opened)
+        }
     }
 
     /// The launch's data work, once, on the real store and before anything syncs — so only after
@@ -449,6 +485,35 @@ struct StrideApp: App {
         launchHistoryAsked = true
         if let request = launchHistoryRequest(in: context) ?? launchReviewRequest() { shell.request = request }
         if let habitID = launchStatsHabitID(in: context) { shell.statsHabitID = habitID }
+        if let scope = launchStatsScope(in: context) { shell.statsScope = scope }
+        writeLaunchShareReview(in: context)
+    }
+
+    /// `-shareReview <path> [-shareReviewNotes] [-shareReviewWeek last]` (RELEASE-1.5.1.md D6,
+    /// D9): this week's (or last week's) share image, as the review's share sheet draws it (notes
+    /// off unless `-shareReviewNotes`), written
+    /// to `<path>` as a PNG for the capture (G6), since `simctl` cannot tap the share button.
+    /// DEBUG-only like `-openReview`; it prints what it did. A Release build writes the picture
+    /// nowhere but the share sheet (Data safety 5).
+    @MainActor
+    static func writeLaunchShareReview(arguments: [String] = CommandLine.arguments, in context: ModelContext,
+                                       now: Date = Date()) {
+        guard let flag = arguments.firstIndex(of: "-shareReview"), flag + 1 < arguments.count else { return }
+        let url = URL(fileURLWithPath: arguments[flag + 1])
+        let includeNotes = arguments.contains("-shareReviewNotes")
+        let weeksBack = arguments.firstIndex(of: "-shareReviewWeek").map { $0 + 1 < arguments.count && arguments[$0 + 1] == "last" ? 1 : 0 } ?? 0
+        guard let content = WeeklyReviewShare.currentWeek(in: context, now: now, weeksBack: weeksBack, locale: appLocale),
+              let data = WeeklyReviewShare.pngData(content, includeNotes: includeNotes, locale: appLocale)
+        else {
+            print("[shareReview] nothing to draw (no habits)")
+            return
+        }
+        do {
+            try data.write(to: url, options: .atomic)
+            print("[shareReview] wrote \(url.path) (notes \(includeNotes ? "on" : "off"))")
+        } catch {
+            print("[shareReview] could not write \(url.path): \(error)")
+        }
     }
 
     /// `-openReview this|last|<yyyy-mm-dd>` (RELEASE-1.4.2.md W8; the date since 1.5.0, D6): the
@@ -498,6 +563,24 @@ struct StrideApp: App {
         guard let habits = try? context.fetch(descriptor) else { return nil }
         return (habits.first(where: { $0.name == wanted })
             ?? Int(wanted).flatMap({ habits.indices.contains($0) ? habits[$0] : nil }))?.id
+    }
+
+    /// `-openStats all|group:<name>` (RELEASE-1.5.1.md D9): Statistics on All's or that group's
+    /// Overview (D1), for the sweep's frames; it selects no tab (`-tab 1` does). Wins over
+    /// `-statsHabit` when both are given. A name no group has is nil, and Statistics opens as
+    /// it would without the flag; a group with no live member falls back to All there
+    /// (`StatsScope.resolve`). DEBUG-only, as `-statsHabit`.
+    @MainActor
+    static func launchStatsScope(arguments: [String] = CommandLine.arguments, in context: ModelContext) -> StatsScope? {
+        guard let flag = arguments.firstIndex(of: "-openStats"), flag + 1 < arguments.count else { return nil }
+        let wanted = arguments[flag + 1]
+        if wanted == "all" { return .all }
+        let prefix = "group:"
+        guard wanted.hasPrefix(prefix) else { return nil }
+        let name = String(wanted.dropFirst(prefix.count))
+        let descriptor = FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder)])
+        guard let groups = try? context.fetch(descriptor) else { return nil }
+        return groups.first(where: { $0.name == name }).map { .group($0.id) }
     }
     #endif
 

@@ -19,7 +19,9 @@ final class ContrastSourceScanTests: XCTestCase {
             for (index, line) in lines.enumerated() where line.contains(".buttonStyle(.borderedProminent)") {
                 let next = lines[(index + 1)...].first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
                 let tint = next.trimmingCharacters(in: .whitespaces)
-                if !tint.hasPrefix(".tint(") || tint.hasPrefix(".tint(.green)") || tint.hasPrefix(".tint(Color.green)") {
+                // `Color.textGreen` is text's green: the system green again in dark mode (1.5.1 Q4).
+                if !tint.hasPrefix(".tint(") || tint.hasPrefix(".tint(.green)") || tint.hasPrefix(".tint(Color.green)")
+                    || tint.hasPrefix(".tint(Color.textGreen)") {
                     offenders.append("\(file):\(index + 1)  next line: \(tint)")
                 }
             }

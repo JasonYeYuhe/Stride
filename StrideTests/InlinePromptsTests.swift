@@ -578,6 +578,50 @@ final class InlinePromptsTests: XCTestCase {
         withExtendedLifetime(container) {}
     }
 
+    /// RELEASE-1.5.1.md D8.6 (Argon 6 of 1.5.0): a times-per-week habit whose start is after
+    /// today — a creation stamp from a clock ahead — reads the plain count, never "· 1 more",
+    /// and is not at risk; from its first day on it reads its share as before.
+    func testAFutureStartReadsNoMoreWords() throws {
+        let schema = Schema([Habit.self, HabitRecord.self, HabitGroup.self])
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+        let context = container.mainContext
+        let utc = HabitCalendar.utc
+        func key(_ m: Int, _ d: Int) -> Date { utc.date(from: DateComponents(year: 2026, month: m, day: d))! }
+        let ahead = Habit(name: "Swim")
+        ahead.schedule = .timesPerWeek
+        ahead.timesPerWeek = 3
+        ahead.createdAt = key(6, 4)   // Thursday, while it is Wednesday here
+        context.insert(ahead)
+        for calendar in zones {
+            let zone = calendar.timeZone.identifier
+            func words(_ d: Int, _ hour: Int) -> TodayAtRisk.Words? {
+                let stats = HabitStats(habit: ahead, liveRecordIDs: HabitStats.liveRecordIDs(of: [ahead], in: context),
+                                       calendar: calendar, today: key(6, d))
+                return TodayAtRisk.words(for: stats, now: at(6, d, hour, 0, in: calendar), calendar: calendar,
+                                         eveningTime: .defaultEvening)
+            }
+            XCTAssertEqual(words(3, 9), .weekSoFar(done: 0, goal: 3), "\(zone): not started, no \"more\"")
+            XCTAssertEqual(words(3, 21)?.isAtRisk, false, zone)
+            // Its first day: the creation week's share (4 days of 7 of 3, rounded up: 2).
+            XCTAssertEqual(words(4, 9), .weekOwing(done: 0, goal: 3, owed: 2), "\(zone): started")
+        }
+        withExtendedLifetime(container) {}
+    }
+
+    /// RELEASE-1.5.1.md D8.6 (Argon 5 of 1.5.0): inside one pass the latched set holds; a habit
+    /// the latch did not know is admitted by its live words, one it knew is not.
+    func testTheLatchAdmitsAHabitItDidNotKnow() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        let latched: Set<UUID> = [a]
+        let known: Set<UUID> = [a, b, c]
+        // a checked in (no longer live), b became at risk in the pass, d is new and at risk.
+        XCTAssertEqual(TodayAtRisk.latched(latched, known: known, live: [b, d]), [a, d])
+        XCTAssertEqual(TodayAtRisk.latched(latched, known: known, live: []), [a], "a check-in never moves a row")
+        XCTAssertEqual(TodayAtRisk.latched(latched, known: known.union([d]), live: [b, d]), [a],
+                       "once latched, the new habit is known")
+        XCTAssertEqual(TodayAtRisk.latched([], known: [], live: [c]), [c])
+    }
+
     /// At risk first, each part in its own order.
     func testAtRiskFirstIsStable() {
         let ids = ["a", "b", "c", "d", "e"]

@@ -15,12 +15,14 @@
 #                scripts/store_screenshots.py expects a fresh capture)
 #   --app        a Debug Stride.app to install instead of building one
 #
-# The frames, in the store's order (O9: the free frames first, then the two Pro ones), come from
+# The frames, in the store's order (O9: the free frames first, then the Pro ones), come from
 # `scripts/a11y_sweep.sh --set store --size default`, which also locks the simulator, fixes light
 # appearance and a 9:41 status bar, and puts the device back afterwards:
 #   01_today, 02_stats, 03_history, 04_settings   free, the standard demo set (1.4.1's four);
 #   05_weekly_review                              last week's review, `-demoPro`;
-#   06_advanced_analytics                         Insights with the PRO chip, `-demoPro`.
+#   06_advanced_analytics                         Insights with the PRO chip, `-demoPro`;
+#   07_overview                                   All's Overview in Statistics, `-demoPro` (1.5.1, Q9:
+#                                                 a 7th frame, replacing none).
 # Take the store's Pro frames Thursday to Sunday (the simulator's local day): Insights compares
 # this week with last only from its fourth counted day, so Monday to Wednesday Morning Run's card
 # has 2 lines (the record and Sunday) instead of 3 (StatsInsights.momentum(for:)).
@@ -98,7 +100,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 OUT="${OUT:-$PROJECT_DIR/build/store-screenshots/$VERSION}"
 export STRIDE_A11Y_SETTLE="${STRIDE_A11Y_SETTLE:-8}"
-FRAMES=(01_today 02_stats 03_history 04_settings 05_weekly_review 06_advanced_analytics)
+FRAMES=(01_today 02_stats 03_history 04_settings 05_weekly_review 06_advanced_analytics 07_overview)
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/stride-screenshots.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

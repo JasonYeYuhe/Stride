@@ -88,6 +88,7 @@ struct ExportShareButton<Label: View>: View {
                 }
             }
             .disabled(isWriting)
+            .tint(Color.textGreen)
             .accessibilityValue(isWriting ? Text("In progress") : Text(verbatim: ""))
             #if os(iOS)
             .background(ExportShareAnchorView(anchor: anchor, isShown: isTabShown))

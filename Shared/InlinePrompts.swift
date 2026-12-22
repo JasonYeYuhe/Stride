@@ -348,6 +348,14 @@ enum TodayAtRisk {
     static func words(for stats: HabitStats, now: Date, calendar: Calendar,
                       eveningTime: WeeklyReviewMath.TimeOfDay) -> Words? {
         if let goal = WeeklyReviewMath.weekGoal(of: stats, now: now, calendar: calendar) {
+            // A habit whose start is after today (a creation stamp from a clock ahead, another
+            // device's) owes nothing yet: `DailyProgress` reads today `.notStarted`, and the card
+            // counts it in neither number. Its creation week's share was still asked for ("0/3
+            // this week · 1 more", RELEASE-1.5.1.md D8.6, Argon 6 of 1.5.0): the plain count.
+            let today = HabitStats.dayNumber(ofKey: DailyProgress.today(now: now, calendar: calendar))
+            if HabitStats.dayNumber(ofKey: stats.startDay) > today {
+                return .weekSoFar(done: goal.done, goal: goal.goal)
+            }
             // The goal out of reach — more owed than days left to check in, which includes no day
             // left at all (today done on the week's last day): asking for "more" is something the
             // user cannot do, so the row reads the plain count and is not at risk (integrator's
@@ -375,6 +383,18 @@ enum TodayAtRisk {
     /// for that day or later (StatsCache's, for today).
     static func asOf(_ stats: HabitStats, on dayKey: Date) -> Words? {
         WeeklyReviewMath.weekGoal(of: stats, on: dayKey).map { .weekSoFar(done: $0.done, goal: $0.goal) }
+    }
+
+    /// The at-risk set Today's order uses inside one pass (D7): the set latched when the pass
+    /// began (`latched`, read with the habits it knew then, `known`), plus each habit it did not
+    /// know that is at risk now (`live`). A habit added — or restored from the archive — while
+    /// Today is open is ordered by its own words at once, as a new pass would order it
+    /// (RELEASE-1.5.1.md D8.6, Argon 5 of 1.5.0: it waited for the next pass, at the bottom).
+    /// A known habit keeps its latched place: a check-in still never moves a row under the
+    /// user's finger. Today then latches the admitted habit with the rest, so its own check-in
+    /// does not move it either.
+    static func latched(_ latched: Set<UUID>, known: Set<UUID>, live: Set<UUID>) -> Set<UUID> {
+        latched.union(live.subtracting(known))
     }
 
     /// `items` with the at-risk ones first, each part in its own order (stable): one section's

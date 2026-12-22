@@ -378,8 +378,9 @@ final class BackgroundSyncTests: XCTestCase {
         let sync = makeSync()
 
         // An answer inside the bound: 200 ms after the submitter is reached, so a run that did not
-        // wait for it would return first. The bound is a minute, and the run returning well inside
-        // it tells waiting on the answer from waiting out the bound.
+        // wait for it would return first. The bound is ten minutes, and the run returning well
+        // inside it tells waiting on the answer from waiting out the bound. (It was a minute, with
+        // 30 s allowed: a starved CI runner took 36.9 s to run the detached submit, run 50094955553.)
         let prompt = Submits()
         let answersSoon = environment(sync, Recorder(), submitter: .init { reason in
             prompt.receive(reason)
@@ -387,12 +388,12 @@ final class BackgroundSyncTests: XCTestCase {
             prompt.answer()
         })
         let start = ContinuousClock.now
-        let ran = await BackgroundSync.handle(container: container, environment: answersSoon, answerWait: .seconds(60))
+        let ran = await BackgroundSync.handle(container: container, environment: answersSoon, answerWait: .seconds(600))
         XCTAssertFalse(ran, "precondition: inside the window the run itself ends at once")
         XCTAssertTrue(server.requests.isEmpty)
         XCTAssertEqual(prompt.answered, 1, "the answer was in before the work returned")
         XCTAssertEqual(prompt.reasons, [.resubmit])
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(30), "it returned on the answer, not at the bound")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(300), "it returned on the answer, not at the bound")
 
         // An answer outside the bound: given only once the test lets it, after `handle` has returned
         // — or after 30 s, the late answer this half always had, so a `handle` that waited for it

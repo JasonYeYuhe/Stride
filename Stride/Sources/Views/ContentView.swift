@@ -9,7 +9,9 @@ struct ContentView: View {
     @State private var shell: ShellState
     @Environment(\.scenePhase) private var scenePhase
     // No StoreService here: what a request presents was decided when it was issued (D8), so the
-    // shell never reads `isPro`, and a purchase redraws nothing of it.
+    // shell never reads `isPro`, and a purchase redraws nothing of it. The one read is a review
+    // notification's tap, at the moment it issues its request (`ReviewTapDelivery`), as a press
+    // reads it.
     // `-paywall` opens the Pro paywall on launch so scripts/a11y_sweep.sh can capture it at every
     // text size without tapping through a Pro-locked card. DEBUG-only on purpose: launch arguments
     // cannot reach a store build anyway (only Xcode, simctl and XCUITest pass them), but compiling
@@ -36,10 +38,17 @@ struct ContentView: View {
     @State private var windowProbe = ShellWindowProbe()
     #endif
 
+    /// Where a review notification's tap waits for a window (RELEASE-1.5.1.md D4). Observed: a tap
+    /// that arrives while this window is up starts `takeReviewTap` as surely as one a cold launch
+    /// left there before the window existed.
+    private let inbox: ShellInbox
+
     /// - Parameter shell: injected by the hosted shell tests; the app starts from the launch
     ///   arguments (`-tab N`). Only the first value counts, as for any `@State`.
-    init(shell: ShellState? = nil) {
+    /// - Parameter inbox: the app's (`ShellInbox.shared`), or a hosted test's own.
+    init(shell: ShellState? = nil, inbox: ShellInbox? = nil) {
         _shell = State(initialValue: shell ?? ShellState())
+        self.inbox = inbox ?? .shared
     }
 
     var body: some View {
@@ -96,6 +105,17 @@ struct ContentView: View {
             // check-in. Free within the day (`reanchor` writes nothing then).
             .onChange(of: shell.selection) { _, tab in
                 if tab == .today { shell.reanchor(now: Date()) }
+            }
+            // The review notification's tap (RELEASE-1.5.1.md D4, reviews R2, R3): taken by the
+            // window that is active when an entry is there — the observer, not "on activation", so a
+            // tap while the window is already up is taken too. Keyed on both: a newer tap restarts
+            // it, and a window that goes inactive while it waits lets the entry go to expire.
+            .task(id: ReviewTapKey(entry: inbox.entry?.id, active: scenePhase == .active)) {
+                guard scenePhase == .active, inbox.entry != nil else { return }
+                let store = StoreService.shared
+                await ReviewTapDelivery.deliver(from: inbox, to: shell,
+                                                entitlementsLoaded: { store.entitlementsLoaded > 0 },
+                                                isPro: { store.isPro })
             }
             #if os(macOS)
             .onAppear { openSettingsIfTheLaunchAskedForIt() }
@@ -392,6 +412,65 @@ struct ContentView: View {
             })
     }
     #endif
+}
+
+/// What ContentView's review-tap task is keyed on: the inbox's entry and whether the window is
+/// active.
+private struct ReviewTapKey: Equatable {
+    let entry: Int?
+    let active: Bool
+}
+
+/// A review notification's tap, from the inbox to a window's shell (RELEASE-1.5.1.md D4, reviews
+/// R2, R3, R9). Static and over closures, so the hosted tests drive it with their own inbox, shell
+/// and entitlements.
+@MainActor
+enum ReviewTapDelivery {
+    /// How long a tap waits for the first entitlements refresh: at most 5 s, inside the entry's 10.
+    nonisolated static let entitlementWait: Duration = .seconds(5)
+
+    /// What one pass did. For the tests; the user sees only the review, or nothing.
+    enum Outcome: Equatable {
+        /// The review opened on this week's Monday day-key.
+        case opened(week: Date)
+        /// Not Pro once the entitlements were read (or never read within the wait): nothing opens,
+        /// and never the paywall — a notification is not a tap on a locked feature (rule 4).
+        case notPro
+        /// The window presents something (a sheet, an alert): `issue` refused, the entry is dropped
+        /// rather than queued into a later surprise (risk 5).
+        case refused
+        /// Nothing valid to take: no entry, an expired one, or one a newer tap replaced.
+        case nothing
+        /// The window's task ended while waiting (it went inactive, or a newer tap restarted it):
+        /// the entry stays, to be taken by the next pass or to expire.
+        case cancelled
+    }
+
+    /// Takes the inbox's entry for `shell`:
+    /// 1. an expired entry is dropped (`ShellInbox.current`);
+    /// 2. waits until the first entitlements refresh has finished (`entitlementsLoaded`), at most
+    ///    `wait` and never past the entry's own expiry — a cold launch from the tap reads `isPro`
+    ///    false until then (review R2);
+    /// 3. takes it, once; expired meanwhile, nothing;
+    /// 4. Pro → `shell.issue(.weeklyReview(week:))` on the week before the delivery day's week
+    ///    (`NotificationRouter.reviewedWeek`); not Pro → nothing.
+    @discardableResult
+    static func deliver(from inbox: ShellInbox, to shell: ShellState,
+                        entitlementsLoaded: () -> Bool, isPro: () -> Bool,
+                        calendar: Calendar = .current, wait: Duration = entitlementWait,
+                        poll: Duration = .milliseconds(50)) async -> Outcome {
+        guard let entry = inbox.current() else { return .nothing }
+        let deadline = ContinuousClock.now + wait
+        while !entitlementsLoaded(), ContinuousClock.now < deadline, inbox.isValid(entry) {
+            do { try await Task.sleep(for: poll) } catch { return .cancelled }
+        }
+        guard !Task.isCancelled else { return .cancelled }
+        // No await from here: the take, the entitlement read and the issue are one main-actor turn.
+        guard let route = inbox.take(entry.id), case .weeklyReview(let delivered) = route else { return .nothing }
+        guard isPro() else { return .notPro }
+        let week = NotificationRouter.reviewedWeek(delivered: delivered, calendar: calendar)
+        return shell.issue(.weeklyReview(week: week)) ? .opened(week: week) : .refused
+    }
 }
 
 private extension View {

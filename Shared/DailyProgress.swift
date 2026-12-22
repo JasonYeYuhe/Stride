@@ -127,4 +127,25 @@ struct DailyProgress: Equatable {
     init(of habits: [HabitStats], on dayKey: Date) {
         self.init(states: habits.lazy.map { Self.state(of: $0, on: dayKey) })
     }
+
+    // MARK: One day, by section (RELEASE-1.5.1.md D2)
+
+    /// The totals of several parts added up: `done` and `due` each summed.
+    init<S: Sequence>(summing parts: S) where S.Element == DailyProgress {
+        var done = 0, due = 0
+        for part in parts {
+            done += part.done
+            due += part.due
+        }
+        self.init(done: done, due: due)
+    }
+
+    /// Each section's totals on `dayKey`, in the order given: Today's group header ("2/3", D2),
+    /// from the render's own stats (no new read). The same rule as the card's, habit by habit,
+    /// so when the sections partition the day's habits their totals add up to the card's
+    /// (`init(summing:)` of them equals `init(of:on:)` of every habit): a section header can never
+    /// claim a habit done or due that the card does not.
+    static func sections(_ sections: [[HabitStats]], on dayKey: Date) -> [DailyProgress] {
+        sections.map { DailyProgress(of: $0, on: dayKey) }
+    }
 }

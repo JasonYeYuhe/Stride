@@ -4,15 +4,15 @@ A morning routine, the gym, or drinking more water: Stride keeps you on track on
 
 TRACK YOUR HABITS, YOUR WAY
 
-Create habits in seconds — from scratch or from a ready-made template — and check off a yes-or-no habit with a single tap. Pick an emoji and a color for each one, and order your list your way.
+Create habits in seconds — from scratch or a ready-made template — and check off a yes-or-no habit with a single tap. Pick an emoji and a color for each one, and order your list your way.
 
-Not every habit is a simple yes or no. Measurable habits let you set a daily target and a unit, so “Drink Water — 8 glasses” or “Run — 5 km” tracks the amount, not just the checkmark.
+Not every habit is a simple yes or no. Measurable habits let you set a daily target and a unit, so “Drink Water — 8 glasses” or “Run — 5 km” tracks the amount.
 
-And not every habit is daily. Choose every day, a set number of times per week, or specific days — Monday, Wednesday, and Friday only, if that’s your gym schedule. Hit a weekly goal on whichever days suit you; that streak counts weeks, not days.
+And not every habit is daily. Choose every day, a set number of times per week, or specific days, such as Monday, Wednesday, and Friday. Hit a weekly goal on whichever days suit you; that streak counts weeks, not days.
 
 STREAKS THAT KEEP YOU GOING
 
-Stride counts every streak automatically, so you can watch your momentum build. On a day your habit isn’t scheduled, it’s a rest day — it never breaks your streak. Miss a day? No guilt — just pick back up. Any streak can be shared as an image.
+Stride counts every streak automatically. On a day your habit isn’t scheduled, it’s a rest day — it never breaks your streak. Miss a day? No guilt — just pick back up. Any streak can be shared as an image.
 
 STATISTICS & HEATMAP
 
@@ -20,11 +20,11 @@ The Activity Heatmap is a color-coded grid of your last 12 weeks. You also get y
 
 WIDGETS ON IPHONE AND IPAD
 
-Small, medium, and large widgets on the Home Screen (extra large on iPad), plus circular, inline, and rectangular ones on the Lock Screen. See today’s progress without opening the app, and check off a habit right from the medium and large widgets.
+Small, medium, and large widgets on the Home Screen (extra large on iPad), plus circular, inline, and rectangular ones on the Lock Screen. See today’s progress without opening the app, and check off a habit from the medium and large widgets.
 
 REMINDERS FOR EVERY HABIT
 
-Give every habit its own reminder, at the time you choose: meditation at 7 AM, a journal at 9 PM. Mark it done or snooze it right from the notification.
+Give every habit its own reminder, at the time you choose: meditation at 7 AM, a journal at 9 PM. Mark it done or snooze it from the notification.
 
 SYNC ACROSS YOUR DEVICES
 
@@ -36,9 +36,9 @@ Almost everything is free: unlimited and measurable habits, flexible schedules, 
 
 Stride Pro adds three things:
 
-• Habit Groups — organize habits into collapsible groups
-• Advanced Analytics — Insights, the 8-week Trend chart, the Strength chart and your top 5 streaks
-• Weekly Review — any week at a glance: what improved and what is at risk
+• Habit Groups — create groups and see an Overview of each in Statistics
+• Advanced Analytics — Insights, the 8-week Trend chart, the Strength chart, your top 5 streaks and an Overview of all your habits
+• Weekly Review — any week at a glance: what improved, what is at risk and your notes, plus a Monday notification if you want one
 
 YOUR PRIVACY MATTERS
 

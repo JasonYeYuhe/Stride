@@ -831,6 +831,63 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(iPad.visited, [.settings, .stats])
     }
 
+    // MARK: - Statistics' scope (RELEASE-1.5.1.md D1)
+
+    /// `statsHabitID` is a shim over `statsScope`: it reads and writes `.habit`; All and a group
+    /// read as no habit; nil goes back to no pick (the first habit).
+    func testTheStatsHabitShimReadsAndWritesAHabitScope() {
+        let shell = ShellState(launchArguments: [])
+        XCTAssertNil(shell.statsScope)
+        XCTAssertNil(shell.statsHabitID)
+        shell.statsHabitID = secondID
+        XCTAssertEqual(shell.statsScope, .habit(secondID))
+        XCTAssertEqual(shell.statsHabitID, secondID)
+        shell.statsScope = .all
+        XCTAssertNil(shell.statsHabitID, "All is no habit")
+        shell.statsScope = .group(UUID())
+        XCTAssertNil(shell.statsHabitID, "a group is no habit")
+        shell.statsHabitID = nil
+        XCTAssertNil(shell.statsScope)
+    }
+
+    /// Launch anchors still land on a habit: `-statsHabit` (applied through the shim, as
+    /// `StrideApp.openLaunchHistory` does) picks that habit's chip and detail, where the sweep's
+    /// `-statsScrollTo detail|…` anchors are; with no pick Statistics shows the first habit, as
+    /// before 1.5.1 (the All chip is never the default).
+    func testLaunchAnchorsStillLandOnAHabit() async throws {
+        let shell = ShellState(launchArguments: [])
+        shell.statsHabitID = StrideApp.launchStatsHabitID(arguments: ["Stride", "-statsHabit", second], in: context)
+        XCTAssertEqual(shell.statsScope, .habit(secondID))
+        shell.selection = .stats
+        let window = try await hostShell(shell)
+        _ = try await element(labeled: appLocalized("\(second), selected"), in: window)
+        try await waitUntil("the habit's detail card") {
+            !self.elements(in: window) { self.identifier(of: $0) == HabitDetailStatsCard.editHistoryIdentifier }.isEmpty
+        }
+
+        shell.statsScope = nil
+        _ = try await element(labeled: appLocalized("\(first), selected"), in: window)
+        XCTAssertEqual(count(labeled: appLocalized("\(appLocalized("All")), selected"), in: window), 0,
+                       "All is not the default")
+    }
+
+    /// `-openStats all|group:<name>` (D9, `StrideApp.launchStatsScope`): All, or that group; a
+    /// name no group has, a bare name and a missing value ask for nothing.
+    func testOpenStatsPicksAllOrAGroup() throws {
+        let health = HabitGroup(name: "Health", sortOrder: 0)
+        context.insert(health)
+        try context.save()
+        func scope(_ arguments: [String]) -> StatsScope? {
+            StrideApp.launchStatsScope(arguments: ["Stride", "-demo"] + arguments, in: context)
+        }
+        XCTAssertEqual(scope(["-openStats", "all"]), .all)
+        XCTAssertEqual(scope(["-openStats", "group:Health"]), .group(health.id))
+        XCTAssertNil(scope(["-openStats", "group:Mind"]))
+        XCTAssertNil(scope(["-openStats", "Health"]))
+        XCTAssertNil(scope(["-openStats"]))
+        XCTAssertNil(scope([]))
+    }
+
     // MARK: - Hosting
 
     /// ContentView as the app shows it (over this test's store, in the picked language's locale),

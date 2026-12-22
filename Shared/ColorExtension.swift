@@ -148,6 +148,21 @@ enum ColorContrast {
     static func content(on fill: RGB, minimum: Double = markMinimum) -> RGB {
         prefersDarkContent(on: fill, minimum: minimum) ? .black : .white
     }
+
+    /// macOS 14/15's light `windowBackgroundColor`, under the Mac's Today, Weekly Review and
+    /// onboarding pages (macOS 26 draws it white).
+    static let macLightPage = RGB(0xECECEC)
+
+    /// The app's green as text (`Color.textGreen`, RELEASE-1.5.1.md Q4); nil where the system
+    /// green already reads (dark, 5:1 and up on the dark card). In light mode #34C759 measured
+    /// 2.22:1 on white: #217F39 is `readable(#34C759, on: lightCard)` (5.05:1 on white, 4.52:1
+    /// on #F2F2F7); the Mac's #207936, the paywall's `macLinkRGB`, also clears `macLightPage`
+    /// (4.62:1); Increase Contrast's #185E2A clears WCAG's AAA 7:1 on both cards.
+    static func textGreen(dark: Bool, increasedContrast: Bool, mac: Bool) -> RGB? {
+        if dark { return nil }
+        if increasedContrast { return RGB(0x185E2A) }
+        return mac ? RGB(0x207936) : RGB(0x217F39)
+    }
 }
 
 extension Color {
@@ -156,6 +171,30 @@ extension Color {
     /// green under white read 2.22:1 in light (#34C759) and 2.0:1 in dark (#30D158): the paywall's
     /// CTA moved to this fill in 1.4.2 (W13), the rest of the app in 1.5.0 (X4, the contrast list).
     static let filledGreen = StatsInsights.proChipFill.color
+
+    /// The app's green where it is TEXT, or a text control's label (`ColorContrast.textGreen`):
+    /// the system green in dark mode, a darker green in light. Put it on the Text, or as
+    /// `.tint` on the fill-free Button or Link itself (the system then still dims it while
+    /// disabled) — never on a container, whose tint would reach Toggles and prominent fills.
+    static let textGreen: Color = {
+        #if os(macOS)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let match = appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua,
+                                                    .accessibilityHighContrastDarkAqua])
+            let dark = match == .darkAqua || match == .accessibilityHighContrastDarkAqua
+            guard let rgb = ColorContrast.textGreen(dark: dark, increasedContrast: match == .accessibilityHighContrastAqua,
+                                                    mac: true) else { return .systemGreen }
+            return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+        })
+        #else
+        Color(uiColor: UIColor { traits in
+            guard let rgb = ColorContrast.textGreen(dark: traits.userInterfaceStyle == .dark,
+                                                    increasedContrast: traits.accessibilityContrast == .high,
+                                                    mac: false) else { return UIColor.systemGreen.resolvedColor(with: traits) }
+            return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+        })
+        #endif
+    }()
 
     /// A habit colour (`colorHex`) as text on a card in `scheme`: the colour itself where it is
     /// readable there, a darker (or, on the dark card, lighter) shade of it where it is not

@@ -332,7 +332,7 @@ func rawPull(_ account: Account, clientHeader: String?) async throws -> [String:
 struct StoreDigest: Equatable {
     var habits: [String: String] = [:]     // id → name|emoji|note|groupId|archived
     var entries: [String: String] = [:]    // habitId|day → value|note
-    var groups: [String: String] = [:]     // id → name|sortOrder
+    var groups: [String: String] = [:]     // id → name|colorHex|sortOrder
 
     func difference(from other: StoreDigest) -> String? {
         var parts: [String] = []
@@ -361,7 +361,7 @@ struct StoreDigest: Equatable {
             }
         }
         for group in try context.fetch(FetchDescriptor<HabitGroup>()) {
-            groups[group.id.uuidString] = "\(group.name)|\(group.sortOrder)"
+            groups[group.id.uuidString] = "\(group.name)|\(group.colorHex)|\(group.sortOrder)"
         }
     }
 
@@ -376,7 +376,7 @@ struct StoreDigest: Equatable {
             entries["\(SyncReconciler.canonicalID(e.habitId))|\(e.date)"] = "\(e.value ?? 1)|\(e.note ?? "")"
         }
         for g in pull.groups ?? [] {
-            groups[SyncReconciler.canonicalID(g.id)] = "\(g.name)|\(g.sortOrder)"
+            groups[SyncReconciler.canonicalID(g.id)] = "\(g.name)|\(g.colorHex)|\(g.sortOrder)"
         }
     }
 }
@@ -559,6 +559,67 @@ class StoreDevice {
         context.delete(habit)
         try save()
     }
+
+    // Managing groups (RELEASE-1.5.1.md D3). `GroupEditing` is app-only (Stride/Sources/Views/
+    // GroupEditorSheet.swift), so its writes are mirrored here through the same model fields.
+
+    func queueGroupDeletion(_ id: String) {}
+
+    /// The groups as every surface shows them: `sortOrder`, then `id` (`GroupEditing.sorted`).
+    func groupsInOrder() throws -> [HabitGroup] {
+        try context.fetch(FetchDescriptor<HabitGroup>()).sorted {
+            $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    /// The editor sheet's Save (`GroupEditing.update`): name and colour, `touch()`, save.
+    func editGroup(_ group: HabitGroup, name: String? = nil, colorHex: String? = nil) throws {
+        group.name = name ?? group.name
+        group.colorHex = colorHex ?? group.colorHex
+        group.touch()
+        try save()
+    }
+
+    /// Settings' `.onMove` of one group (`GroupEditing.move`'s `.one` plan): the group shown at
+    /// `source` moved to SwiftUI's `destination` offset. Only it is written, at the midpoint of its
+    /// new neighbours (first: the next's − 1000; last: the previous's + 1000), plus `touch()`.
+    @discardableResult
+    func moveGroup(from source: Int, to destination: Int) throws -> HabitGroup {
+        var shown = try groupsInOrder()
+        let moved = shown.remove(at: source)
+        let at = destination > source ? destination - 1 : destination
+        shown.insert(moved, at: at)
+        let previous = at > 0 ? shown[at - 1].sortOrder : nil
+        let next = at + 1 < shown.count ? shown[at + 1].sortOrder : nil
+        switch (previous, next) {
+        case (nil, let next?): moved.sortOrder = next - 1000
+        case (let previous?, nil): moved.sortOrder = previous + 1000
+        case (let previous?, let next?): moved.sortOrder = previous + (next - previous) / 2
+        case (nil, nil): break
+        }
+        moved.touch()
+        try save()
+        return moved
+    }
+
+    /// Settings → Delete group (`GroupEditing.delete`): pending changes saved first, every member
+    /// ungrouped and touched, the group deleted, saved, and only then the tombstone queued.
+    func deleteGroup(_ group: HabitGroup) throws {
+        if context.hasChanges { try save() }
+        let groupID = group.id
+        for habit in try habits() where habit.groupId == groupID {
+            habit.groupId = nil
+            habit.touch()
+        }
+        context.delete(group)
+        do {
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        queueGroupDeletion(groupID.uuidString)
+    }
 }
 
 // MARK: - 1.3.1 device
@@ -627,6 +688,8 @@ final class Device131: StoreDevice {
     }
 
     override func queueEntryDeletion(_ id: String) { queue.trackEntry(id) }
+
+    override func queueGroupDeletion(_ id: String) { queue.trackGroup(id) }
 
     var cursor: String? {
         get { cursors.cursor(for: account.owner) }
