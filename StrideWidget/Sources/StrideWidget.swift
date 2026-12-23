@@ -488,7 +488,7 @@ struct MediumWidgetView: View {
 
                     // No percent of nothing due: the ring stays empty on a rest day.
                     if entry.totalCount > 0 {
-                        Text("\(Int(entry.progress * 100))%")
+                        Text("\(StatsInsights.percent(entry.progress))%")
                             .font(.callout.bold())
                     }
                 }
@@ -504,7 +504,7 @@ struct MediumWidgetView: View {
             .accessibilityElement(children: .ignore)
             // Each whole phrase is its own key: a ternary inside the interpolation would
             // collapse to a plain %@ argument and never be translated.
-            .accessibilityLabel(entry.totalCount == 0 ? entry.emptySummary : "\(entry.completedCount) of \(entry.totalCount) habits completed, \(Int(entry.progress * 100)) percent")
+            .accessibilityLabel(entry.totalCount == 0 ? entry.emptySummary : "\(entry.completedCount) of \(entry.totalCount) habits completed, \(StatsInsights.percent(entry.progress)) percent")
 
             // Right: Interactive habit list
             VStack(alignment: .leading, spacing: 4) {
@@ -624,7 +624,7 @@ struct LargeWidgetView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entry.totalCount == 0 ? entry.emptySummary : "\(entry.completedCount) of \(entry.totalCount) habits completed, \(Int(entry.progress * 100)) percent")
+        .accessibilityLabel(entry.totalCount == 0 ? entry.emptySummary : "\(entry.completedCount) of \(entry.totalCount) habits completed, \(StatsInsights.percent(entry.progress)) percent")
     }
 
     private var list: some View {

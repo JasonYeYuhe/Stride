@@ -906,7 +906,7 @@ struct ProgressSummaryCard: View {
             : AnyLayout(HStackLayout())
         let completed = progress.done
         let total = progress.due
-        let percent = Int(progress.fraction * 100)
+        let percent = StatsInsights.percent(progress.fraction)
         layout {
             VStack(alignment: .leading, spacing: 4) {
                 if progress.isRestDay {
@@ -995,7 +995,7 @@ private struct ProgressRing: View {
                 .animation(.easeInOut(duration: 0.4), value: progress)
 
             if showsPercent {
-                Text("\(Int(progress * 100))%")
+                Text("\(StatsInsights.percent(progress))%")
                     .font(.caption.bold())
             }
         }

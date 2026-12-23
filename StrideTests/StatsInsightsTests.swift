@@ -389,6 +389,17 @@ final class StatsInsightsTests: XCTestCase {
         XCTAssertEqual(rates.map { $0.map(StatsInsights.percent) }, [28, 56])
     }
 
+    /// Today's ring, its card and the widgets print done of due (RELEASE-1.5.2.md S3.1). A bare
+    /// `Int(rate * 100)` printed 57 for 29 of 50.
+    func testEveryDoneOfDuePrintsItsWholePercent() {
+        XCTAssertEqual(Int(29.0 / 50.0 * 100), 57, "the float the bare print truncated")
+        for due in 1...100 {
+            for done in 0...due {
+                XCTAssertEqual(StatsInsights.percent(Double(done) / Double(due)), done * 100 / due, "\(done) of \(due)")
+            }
+        }
+    }
+
     // MARK: - D7: Pro is right in its first week (RELEASE-1.4.2.md)
     //
     // Insights' D7 rules: the weekday line's 12-week window, minimums and gap; the record line;
