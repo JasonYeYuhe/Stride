@@ -280,3 +280,17 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
 
 - 2026-12-23, **the plan.** Sales by store, search positions, ASC's product and offer state, the live screenshots and
   the server suite at +0 and +400 days were read or run for it. Nothing was written to ASC or production.
+- 2026-12-23, **go, and step A's code and copy.** The owner approved the plan and delegated signing, upload, App Store
+  Connect changes and review submission; going live, spending and production credentials still wait for them. Q3, Q4, Q5
+  and Q6 went by the recommendations, with no objection.
+  - S0: the server suite is 658/658 today; at +400 days only the two method artifacts fail.
+  - S1: the ONGOING and ONE_TIME_SNAPSHOT analytics requests exist. `scripts/search_rank.py`'s baseline: 12 of 35 phrases
+    show Stride, 8 in the top 50, none of them a head term. `metrics_snapshot.py` prints first downloads by store
+    (last 8 weeks: 20 from 12 stores, CN and JP 4 each, US 2).
+  - S2: the New Year promotional text is live on iOS and the Mac, 6 locales, each read back. Subtitles, keywords and es-MX are
+    in `metadata/`, not in ASC yet. English keywords lost "free"; the owner's ASC Analytics reading can still change the lists.
+  - S2, frames: `scripts/caption_frames.swift` and `metadata/screenshot_captions.json`. Found on the way: the habit
+    names were English on every store page, and a free account's heatmap was two weeks of check-ins beside a locked card. So a
+    `store` demo set (12 weeks), `-demoNames`, `-openHabitEditor`, all DEBUG-only, and frame 3 is cards cut from captures.
+  - S3.1 done. StrideTests 972 (2 skipped) pass in Tokyo and Los Angeles, before the demo set and its two tests were added.
+  - **Not done:** no frame has been captured. The simulator rule needs 30 GB free and the disk has 21.

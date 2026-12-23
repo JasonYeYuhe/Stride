@@ -260,12 +260,14 @@ def units(row):
 
 def sales_summary(rows):
     """Stride's rows of one SALES report → counts. Other apps' rows are never counted."""
-    out = {"first downloads": 0, "re-downloads": 0, "updates": 0, "pro": {}}
+    out = {"first downloads": 0, "re-downloads": 0, "updates": 0, "pro": {}, "stores": {}}
     for row in rows:
         kind = row.get("Product Type Identifier", "").strip()
         if is_stride_app_row(row) and not is_stride_iap_row(row):
             if kind in FIRST_DOWNLOAD:
                 out["first downloads"] += units(row)
+                store = row.get("Country Code", "").strip() or "?"
+                out["stores"][store] = out["stores"].get(store, 0) + units(row)
             elif kind in REDOWNLOAD:
                 out["re-downloads"] += units(row)
             elif kind in UPDATE:
@@ -367,7 +369,7 @@ def snapshot(argv=None, http_get=None, read_sentry_token=None, make_asc_headers=
     try:
         headers = make_asc_headers() if make_asc_headers else asc_headers_factory(secrets)
         # SALES, weekly (the report's date is the week's Sunday).
-        totals = {"first downloads": 0, "re-downloads": 0, "updates": 0, "pro": {}}
+        totals = {"first downloads": 0, "re-downloads": 0, "updates": 0, "pro": {}, "stores": {}}
         for monday in mondays:
             sunday = monday + dt.timedelta(days=6)
             if sunday >= today:
@@ -384,11 +386,14 @@ def snapshot(argv=None, http_get=None, read_sentry_token=None, make_asc_headers=
             rows.append(("asc sales", monday.isoformat(), "Pro units", pro))
             for k in ("first downloads", "re-downloads", "updates"):
                 totals[k] += s[k]
-            for k, v in s["pro"].items():
-                totals["pro"][k] = totals["pro"].get(k, 0) + v
+            for part in ("pro", "stores"):
+                for k, v in s[part].items():
+                    totals[part][k] = totals[part].get(k, 0) + v
         pro = ", ".join(f"{k} {v}" for k, v in sorted(totals["pro"].items())) or "none"
         rows.append(("asc sales", f"{weeks} weeks", "downloads (first / re / updates)",
                      f"{totals['first downloads']} / {totals['re-downloads']} / {totals['updates']}"))
+        stores = ", ".join(f"{k} {v}" for k, v in sorted(totals["stores"].items(), key=lambda kv: (-kv[1], kv[0])))
+        rows.append(("asc sales", f"{weeks} weeks", "first downloads by store", stores or "none"))
         rows.append(("asc sales", f"{weeks} weeks", "Pro units", pro))
 
         # SUBSCRIPTION: the newest daily snapshot.

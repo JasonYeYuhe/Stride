@@ -29,17 +29,17 @@ SALES_HEADER = ["Provider", "Provider Country", "SKU", "Developer", "Title", "Ve
                 "Customer Price", "Promo Code", "Parent Identifier", "Subscription", "Period"]
 
 
-def sales_row(sku, title, kind, units, apple_id, parent=" "):
+def sales_row(sku, title, kind, units, apple_id, parent=" ", store="US"):
     row = dict.fromkeys(SALES_HEADER, "")
     row.update({"SKU": sku, "Title": title, "Product Type Identifier": kind, "Units": str(units),
-                "Apple Identifier": apple_id, "Parent Identifier": parent})
+                "Apple Identifier": apple_id, "Parent Identifier": parent, "Country Code": store})
     return row
 
 
 SALES_ROWS = [
     # Stride: 2 + 1 first downloads, 1 re-download, 4 updates, 1 Lifetime, 1 Yearly.
     sales_row("stride-habit-tracker", "Stride - Habit Tracker", "1F", 2, "6761262334"),
-    sales_row("stride-habit-tracker", "Stride - Habit Tracker", "1F", 1, "6761262334"),
+    sales_row("stride-habit-tracker", "Stride - Habit Tracker", "1F", 1, "6761262334", store="JP"),
     sales_row("stride-habit-tracker", "Stride - Habit Tracker", "3F", 1, "6761262334"),
     sales_row("stride-habit-tracker", "Stride - Habit Tracker", "7F", 4, "6761262334"),
     sales_row("yyh.stride.habittracker.pro.lifetime", "Stride Pro Lifetime", "IA1", 1, "6777639244",
@@ -165,6 +165,7 @@ class Filtering(unittest.TestCase):
         s = m.sales_summary(m.parse_report(tsv(SALES_HEADER, SALES_ROWS)))
         self.assertEqual((s["first downloads"], s["re-downloads"], s["updates"]), (3, 1, 4))
         self.assertEqual(s["pro"], {"lifetime": 1, "yearly": 1})
+        self.assertEqual(s["stores"], {"US": 2, "JP": 1}, "first downloads only, Stride only")
 
     def test_sales_without_stride_is_zero(self):
         others = [r for r in SALES_ROWS if "stride" not in r["SKU"] and "stride" not in r["Parent Identifier"]]
