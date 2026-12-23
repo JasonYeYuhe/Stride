@@ -132,7 +132,8 @@ for frame in frames {
     for (shot, height) in zip(shots, heights) {
         let rect = CGRect(x: (W - shotWidth) / 2, y: top - height, width: shotWidth, height: height)
         // The app's cards have 16 pt corners on a 408 pt card; the capture's own white corners go.
-        let radius = shotWidth * (centred ? 0.055 : 0.12)
+        // A Home Screen widget's are rounder, and outside them the crop still has wallpaper.
+        let radius = shotWidth * (frame == "02_widget" ? 0.115 : centred ? 0.055 : 0.12)
         let shape = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
         context.saveGState()
         context.setShadow(offset: CGSize(width: 0, height: -W * 0.008), blur: W * 0.035,

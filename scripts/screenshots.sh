@@ -20,9 +20,10 @@
 # appearance and a 9:41 status bar, and puts the device back afterwards) under the captions of
 # metadata/screenshot_captions.json, drawn by scripts/caption_frames.swift:
 #   01_today, 04_schedule, 05_reminders   free, the `store` demo set;
-#   02_widget                             free: the medium widget alone, cut by hand from a Home
+#   02_widget                             free: the large widget alone, cut by hand from a Home
 #                                         Screen into <out>/widget/<lang>.png (`simctl` cannot
-#                                         place a widget). Without that file the frame is left out;
+#                                         place a widget). Without that file the frame is left out.
+#                                         How it was taken for 1.5.2 is in RELEASE-1.5.2.md (S2, frames);
 #   03_history                            free: three cards cut from two Statistics captures (a
 #                                         habit's streaks, By Weekday, the heatmap), without the
 #                                         locked Pro card between them;
@@ -33,6 +34,7 @@
 # weekend: the `store` set's Meditate rests then. So: Thursday or Friday.
 # Each locale's launch carries `-AppleLanguages` / `-AppleLocale` (a11y_sweep.sh --lang), so the
 # app's text is that locale's, and `-demoNames` puts the demo habits' names in it too.
+# On a busy Mac a screen can take 12 s to appear: set STRIDE_A11Y_SETTLE=15, and look at every frame.
 #
 # Laid out for scripts/store_screenshots.py, one folder per App Store locale and display type:
 #   <out>/<locale>/iphone69   APP_IPHONE_67   1320×2868

@@ -113,7 +113,7 @@ sizes, in 6 locales: iPhone in step A, iPad in B. es-MX uses es-ES's frames. Ord
 | # | Frame | Caption (en draft) |
 |---|---|---|
 | 1 | Today, some done | Track unlimited habits |
-| 2 | The medium widget, cropped to the widget | Check off without opening the app |
+| 2 | The large widget, cropped to the widget | Check off without opening the app |
 | 3 | A habit's streak and heatmap, no locked card in view | Streaks and a 12-week heatmap |
 | 4 | The habit editor's schedule | Daily, weekly or your own days |
 | 5 | Reminders | A reminder for each habit |
@@ -153,6 +153,9 @@ go live now (Q5); draft: "New year, one habit at a time. Unlimited habits, free.
    the ring's average, while the line still shows the change of the others (`sameCohort`, WeeklyReviewMath.swift:276, lets a
    habit with no rate pass). Hide the line in that case too, as it already is for a new habit. Unit test first.
 4. **Mac VoiceOver:** Move Up and Move Down actions for groups and habits (new strings ×6).
+5. **Widget names cut short (step B, found 12-24).** With Stride's own language set to Japanese on an English iPhone, the
+   medium widget shows "30分…" with half the row empty: the name is measured in one language and drawn in the other. With
+   both the same it is whole. Give the name the row's free width (`HabitRowLabel`, StrideWidget.swift:741).
 
 ### S4 — Pro: check, don't change
 
@@ -301,3 +304,14 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
     Taken: 10 captions, the two Chinese subtitles (days in a row, not "continuous record"), 습관추적 and 습관형성, 堅持.
     Refused: "free" in a caption (2.3.7), dropping 熱力圖 (Stride is 14th for 習慣 熱力圖 in Taiwan).
   - CI: 5de75ab is green, Server included.
+- 2026-12-24, **the iPhone frames are taken and on App Store Connect** (the owner waived the 30 GB rule for them; 22 GB were left).
+  - Seven frames in 6 languages at both sizes, each looked at: right screen, right language, nothing cut, no locked card
+    in 1–5, no price (gate 3). Uploaded for 7 locales (es-MX has es-ES's). All 98 read back COMPLETE, in order, with the local
+    files' checksums. The iPad and Watch sets were not touched; es-MX has no iPad set until step B.
+  - The first English set was wrong: on an overloaded Mac the sweep's 6 s settle caught 3 of 7 screens too early. The final
+    run waited for a quiet Mac and used 15 s.
+  - A simulator that gets commands while still busy after a boot stops answering (launch, install). Give it a minute first.
+  - Frame 2, by hand: the sweep's build is unsigned, so its widget has no App Group and no data; an ad-hoc signed
+    build (`CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES`) has both. Long-press the icon to make it a widget. Set the simulator's own
+    language and reboot, launch the `store` set, then reinstall: that reloads the widget. The large size, because the medium one left the frame empty.
+  - App Review notes for iOS are set and read back. Analytics: still no data.
