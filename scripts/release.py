@@ -31,6 +31,9 @@ import asc_api as a
 
 PLATFORMS = ["IOS", "MAC_OS"]
 LOCALES = ["en-US", "zh-Hans", "zh-Hant", "ja", "ko", "es-ES"]
+# The store page has one more locale than the copy below (RELEASE-1.5.2.md S2): es-MX, which the
+# App Store shows in Mexico, Latin America and to Spanish readers in the US, says what es-ES says.
+STORE_LOCALES = {**{l: l for l in LOCALES}, "es-MX": "es-ES"}
 
 WHATS_NEW_BY_VERSION = {
   "1.2.1": {
@@ -580,6 +583,15 @@ WHATS_NEW_BY_VERSION = {
              "• El Resumen semanal (Stride Pro) muestra ahora las notas de la semana; elige una para abrir ese día en el Historial. También puedes compartir la semana como imagen, con las notas solo si las incluyes.\n"
              "• «Resumen semanal los lunes» (Stride Pro): actívalo en Ajustes y cada lunes a las 9:00 recibirás una notificación que te recuerda repasar la semana pasada.",
   },
+  # iOS only (27): the Mac's 1.5.2 (28) comes later with its own lines.
+  "1.5.2": {
+    "en-US": "• Percentages on Today and in the widgets are now exact: 29 of 50 reads 58%, not 57%.",
+    "zh-Hans": "• 「今天」和小组件上的百分比现在更准确了：50 个完成 29 个会显示 58%，而不是 57%。",
+    "zh-Hant": "• 「今天」和小工具上的百分比現在更準確了：50 個完成 29 個會顯示 58%，而不是 57%。",
+    "ja": "• 「今日」とウィジェットのパーセント表示が正確になりました。50件中29件の完了は、57%ではなく58%と表示されます。",
+    "ko": "• ‘오늘’과 위젯의 퍼센트 표시가 정확해졌습니다. 50개 중 29개를 완료하면 57%가 아니라 58%로 표시됩니다.",
+    "es-ES": "• Los porcentajes de Hoy y de los widgets ya son exactos: 29 de 50 muestra 58%, no 57%.",
+  },
 }
 
 
@@ -629,9 +641,9 @@ def ensure_localizations(app_id, platform, version_id, version_string):
         raise SystemExit(f"No What's New copy for {version_string} — add it to "
                          f"WHATS_NEW_BY_VERSION in this script before releasing.")
     have = {l["attributes"]["locale"]: l for l in a.get_version_localizations(version_id)}
-    prev = previous_localizations(app_id, platform, version_id) if len(have) < len(LOCALES) else {}
-    for loc in LOCALES:
-        whats_new = whats_new_all[loc]
+    prev = previous_localizations(app_id, platform, version_id) if len(have) < len(STORE_LOCALES) else {}
+    for loc, copy in STORE_LOCALES.items():
+        whats_new = whats_new_all[copy]
         if loc in have:
             if have[loc]["attributes"].get("whatsNew") == whats_new:
                 print(f"    {loc}: what's-new already set")

@@ -368,6 +368,15 @@ class WhatsNewCopyTests(unittest.TestCase):
                     # UTF-16 units: never fewer than the characters App Store Connect counts.
                     self.assertLessEqual(len(text.encode("utf-16-le")) // 2, 4000, f"{version} {locale}")
 
+    def test_es_mx_says_what_es_es_says(self):
+        # RELEASE-1.5.2.md S2: one Spanish text, two store locales; only the keywords differ.
+        self.assertEqual(release.STORE_LOCALES["es-MX"], "es-ES")
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "metadata")
+        for name in sorted(os.listdir(os.path.join(root, "es-ES"))):
+            with self.subTest(file=name), open(os.path.join(root, "es-ES", name), encoding="utf-8") as spain, \
+                    open(os.path.join(root, "es-MX", name), encoding="utf-8") as mexico:
+                (self.assertNotEqual if name == "keywords.txt" else self.assertEqual)(spain.read(), mexico.read())
+
     def test_1_4_1_names_what_the_app_calls_it_and_no_sign_in(self):
         # The words a user then looks for: the Strength tile, History and its Edit history button
         # on Statistics' card, the note field, and the Pro card's title. No sign-in sentence.
