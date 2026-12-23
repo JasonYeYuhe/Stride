@@ -1,9 +1,9 @@
 {
   "01_today": {
     "en-US": "Track unlimited habits",
-    "es-ES": "Registra hábitos ilimitados",
-    "ja": "習慣は、いくつでも記録",
-    "ko": "습관을 개수 제한 없이 기록",
+    "es-ES": "Hábitos sin límite",
+    "ja": "習慣をいくつでも記録",
+    "ko": "개수 제한 없이 습관 기록",
     "zh-Hans": "习惯数量不设上限",
     "zh-Hant": "習慣數量不設上限"
   },
@@ -13,23 +13,23 @@
     "ja": "アプリを開かずに\nチェック",
     "ko": "앱을 열지 않고\n바로 체크",
     "zh-Hans": "不打开 App\n也能打卡",
-    "zh-Hant": "不開啟 App\n也能打卡"
+    "zh-Hant": "不開 App\n也能打勾完成"
   },
   "03_history": {
     "en-US": "Streaks and\na 12-week heatmap",
     "es-ES": "Rachas y un mapa de calor\nde 12 semanas",
     "ja": "連続記録と\n12週間のヒートマップ",
     "ko": "연속 기록과\n12주 히트맵",
-    "zh-Hans": "连续记录\n和 12 周热力图",
-    "zh-Hant": "連續紀錄\n和 12 週熱力圖"
+    "zh-Hans": "连续天数\n和 12 周热力图",
+    "zh-Hant": "連續天數\n和 12 週熱力圖"
   },
   "04_schedule": {
     "en-US": "Daily, weekly\nor your own days",
-    "es-ES": "Cada día, por semana\no los días que elijas",
+    "es-ES": "A diario, varias veces por\nsemana o los días que elijas",
     "ja": "毎日でも、週に数回でも\n決めた曜日だけでも",
-    "ko": "매일, 주 몇 회,\n원하는 요일만",
-    "zh-Hans": "每天、每周几次\n或指定几天",
-    "zh-Hant": "每天、每週幾次\n或指定幾天"
+    "ko": "매일, 주 N회,\n원하는 요일마다",
+    "zh-Hans": "每天、每周几次\n或自选星期几",
+    "zh-Hant": "每天、每週幾次\n或自選星期幾"
   },
   "05_reminders": {
     "en-US": "A reminder\nfor each habit",

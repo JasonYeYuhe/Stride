@@ -288,9 +288,16 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
     show Stride, 8 in the top 50, none of them a head term. `metrics_snapshot.py` prints first downloads by store
     (last 8 weeks: 20 from 12 stores, CN and JP 4 each, US 2).
   - S2: the New Year promotional text is live on iOS and the Mac, 6 locales, each read back. Subtitles, keywords and es-MX are
-    in `metadata/`, not in ASC yet. English keywords lost "free"; the owner's ASC Analytics reading can still change the lists.
+    in `metadata/` and on the iOS 1.5.2 record. English keywords lost "free"; the owner's ASC Analytics reading can still change the lists.
   - S2, frames: `scripts/caption_frames.swift` and `metadata/screenshot_captions.json`. Found on the way: the habit
     names were English on every store page, and a free account's heatmap was two weeks of check-ins beside a locked card. So a
     `store` demo set (12 weeks), `-demoNames`, `-openHabitEditor`, all DEBUG-only, and frame 3 is cards cut from captures.
   - S3.1 done. StrideTests 972 (2 skipped) pass in Tokyo and Los Angeles, before the demo set and its two tests were added.
   - **Not done:** no frame has been captured. The simulator rule needs 30 GB free and the disk has 21.
+  - ASC: the iOS 1.5.2 record exists (PREPARE_FOR_SUBMISSION, MANUAL). All 7 locales' description, keywords, promotional text,
+    What's New, name, subtitle and links were read back with no mismatch; es-MX got es-ES's support and privacy links. Log:
+    `~/Library/Caches/Stride-build/plan-1.5.2/asc-prepare-1.5.2.log`. The analytics reports are listed, with no data yet.
+  - A Gemini 4 Carbon (Low) language check of the captions, subtitles and keywords (text only; Medium, on a folder, timed out).
+    Taken: 10 captions, the two Chinese subtitles (days in a row, not "continuous record"), 습관추적 and 습관형성, 堅持.
+    Refused: "free" in a caption (2.3.7), dropping 熱力圖 (Stride is 14th for 習慣 熱力圖 in Taiwan).
+  - CI: 5de75ab is green, Server included.
