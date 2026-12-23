@@ -3,44 +3,44 @@
 # (RELEASE-1.4.2.md O9 and D19; W8).
 #
 #   scripts/screenshots.sh [--version <x.y.z>] [--lang <code>]... [--all-langs]
-#                          [--device iphone|ipad|both] [--out <dir>] [--app <Stride.app>]
+#                          [--device iphone] [--out <dir>] [--app <Stride.app>]
 #                          [extra xcodebuild args...]
 #
 #   --version    the folder's version (default: MARKETING_VERSION in project.yml)
 #   --lang       en, es, ja, ko, zh-Hans or zh-Hant; repeatable (default: en only)
 #   --all-langs  all six, en first
-#   --device     which simulators (default both): "iPhone 17 Pro Max" and "iPad Pro 13-inch (M5)",
-#                the screenshot devices of the global notes
+#   --device     only iphone ("iPhone 17 Pro Max") since the frames have captions (1.5.2); the
+#                iPad's come with 1.5.2's step B
 #   --out        the version folder (default build/store-screenshots/<version>, where
 #                scripts/store_screenshots.py expects a fresh capture)
 #   --app        a Debug Stride.app to install instead of building one
 #
-# The frames, in the store's order (O9: the free frames first, then the Pro ones), come from
-# `scripts/a11y_sweep.sh --set store --size default`, which also locks the simulator, fixes light
-# appearance and a 9:41 status bar, and puts the device back afterwards:
-#   01_today, 02_stats, 03_history, 04_settings   free, the standard demo set (1.4.1's four);
-#   05_weekly_review                              last week's review, `-demoPro`;
-#   06_advanced_analytics                         Insights with the PRO chip, `-demoPro`;
-#   07_overview                                   All's Overview in Statistics, `-demoPro` (1.5.1, Q9:
-#                                                 a 7th frame, replacing none).
+# The frames, in the store's order (RELEASE-1.5.2.md S2), are captures from
+# `scripts/a11y_sweep.sh --set store --size default` (which also locks the simulator, fixes light
+# appearance and a 9:41 status bar, and puts the device back afterwards) under the captions of
+# metadata/screenshot_captions.json, drawn by scripts/caption_frames.swift:
+#   01_today, 04_schedule, 05_reminders   free, the `store` demo set;
+#   02_widget                             free: the medium widget alone, cut by hand from a Home
+#                                         Screen into <out>/widget/<lang>.png (`simctl` cannot
+#                                         place a widget). Without that file the frame is left out;
+#   03_history                            free: three cards cut from two Statistics captures (a
+#                                         habit's streaks, By Weekday, the heatmap), without the
+#                                         locked Pro card between them;
+#   06_weekly_review, 07_overview         `-demoPro`; their captions say Stride Pro.
 # Take the store's Pro frames Thursday to Sunday (the simulator's local day): Insights compares
 # this week with last only from its fourth counted day, so Monday to Wednesday Morning Run's card
-# has 2 lines (the record and Sunday) instead of 3 (StatsInsights.momentum(for:)).
+# has 2 lines (the record and Sunday) instead of 3 (StatsInsights.momentum(for:)). And not on a
+# weekend: the `store` set's Meditate rests then. So: Thursday or Friday.
 # Each locale's launch carries `-AppleLanguages` / `-AppleLocale` (a11y_sweep.sh --lang), so the
-# app's text is that locale's; the demo habits keep their English names in every locale.
+# app's text is that locale's, and `-demoNames` puts the demo habits' names in it too.
 #
 # Laid out for scripts/store_screenshots.py, one folder per App Store locale and display type:
-#   <out>/<locale>/iphone69   APP_IPHONE_67          1320×2868, as captured (iPhone 17 Pro Max)
-#   <out>/<locale>/iphone65   APP_IPHONE_65          1284×2778, scaled and cropped
-#   <out>/<locale>/ipad13     APP_IPAD_PRO_3GEN_129  2064×2752, as captured (iPad Pro 13-inch (M5))
-#   <out>/<locale>/ipad129    APP_IPAD_PRO_129       2048×2732, scaled and cropped
+#   <out>/<locale>/iphone69   APP_IPHONE_67   1320×2868
+#   <out>/<locale>/iphone65   APP_IPHONE_65   1284×2778
 # with <locale> en-US, es-ES, ja, ko, zh-Hans or zh-Hant. The raw captures stay in <out>/raw/.
-# A smaller size is never a stretch: the capture is scaled evenly until it covers the target, then
-# centre-cropped (1320×2868 → 1284×2790, 6 px off the top and the bottom; 2064×2752 → 2049×2732,
-# under a pixel off each side). `sips -z` to both sides squeezed the iPhone's height 0.6 % more
-# than its width.
+# Each size is drawn from the capture itself, never resized from another size.
 #
-# Every PNG written (raw and resized) goes through scripts/frame_check.swift, the sweep's
+# Every PNG written goes through scripts/frame_check.swift, the sweep's
 # blank-frame check, and its pixel size is checked against the display type; any failure exits 1.
 # Nothing is uploaded: the script ends by printing the dry-run upload commands. Each `--yes` is the
 # owner's go (O9), after `release.py prepare`.
@@ -62,7 +62,7 @@ source "$SCRIPT_DIR/ci/build_cache.sh"
 
 VERSION=""
 LANGS=()
-DEVICES="both"
+DEVICES="iphone"
 OUT=""
 APP=""
 XCB_ARGS=()
@@ -71,7 +71,7 @@ while [[ $# -gt 0 ]]; do
         --version)   VERSION="${2:?--version needs a value}"; shift 2 ;;
         --lang)      LANGS+=("${2:?--lang needs a value}"); shift 2 ;;
         --all-langs) LANGS=(en es ja ko zh-Hans zh-Hant); shift ;;
-        --device)    DEVICES="${2:?--device needs iphone, ipad or both}"; shift 2 ;;
+        --device)    DEVICES="${2:?--device needs iphone}"; shift 2 ;;
         --out)       OUT="${2:?--out needs a value}"; shift 2 ;;
         --app)       APP="${2:?--app needs a value}"; shift 2 ;;
         -h|--help)   awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
@@ -81,9 +81,7 @@ done
 [[ ${#LANGS[@]} -gt 0 ]] || LANGS=(en)
 case "$DEVICES" in
     iphone) DEVICE_KEYS=(iphone) ;;
-    ipad)   DEVICE_KEYS=(ipad) ;;
-    both)   DEVICE_KEYS=(iphone ipad) ;;
-    *) echo "✗ --device must be iphone, ipad or both (got '$DEVICES')"; exit 2 ;;
+    *) echo "✗ --device must be iphone (got '$DEVICES'); the captioned iPad frames are 1.5.2's step B"; exit 2 ;;
 esac
 asc_locale() {
     case "$1" in
@@ -100,7 +98,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 OUT="${OUT:-$PROJECT_DIR/build/store-screenshots/$VERSION}"
 export STRIDE_A11Y_SETTLE="${STRIDE_A11Y_SETTLE:-8}"
-FRAMES=(01_today 02_stats 03_history 04_settings 05_weekly_review 06_advanced_analytics 07_overview)
+FRAMES=(01_today 02_widget 03_history 04_schedule 05_reminders 06_weekly_review 07_overview)
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/stride-screenshots.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -133,6 +131,10 @@ FRAME_CHECK="$WORK/frame_check"
 xcrun swiftc -O -o "$FRAME_CHECK" "$SCRIPT_DIR/frame_check.swift" >"$WORK/frame_check.log" 2>&1 \
     || { cat "$WORK/frame_check.log"; echo "✗ Could not compile scripts/frame_check.swift"; exit 1; }
 
+CAPTION="$WORK/caption_frames"
+xcrun swiftc -O -o "$CAPTION" "$SCRIPT_DIR/caption_frames.swift" >"$WORK/caption_frames.log" 2>&1 \
+    || { cat "$WORK/caption_frames.log"; echo "✗ Could not compile scripts/caption_frames.swift"; exit 1; }
+
 device_name() { [[ "$1" == iphone ]] && echo "iPhone 17 Pro Max" || echo "iPad Pro 13-inch (M5)"; }
 
 # ---- capture: one store-set sweep per locale and device ----------------------------------
@@ -150,48 +152,35 @@ for lang in "${LANGS[@]}"; do
     done
 done
 
-# ---- lay out, resize, check ----------------------------------------------------------------
-# cover_and_crop <src> <dst> <width> <height>: scaled evenly (aspect kept) to cover the target,
-# then centre-cropped to it (header).
-cover_and_crop() {
-    local src="$1" dst="$2" w="$3" h="$4" sw sh
-    read -r sw sh < <(sips -g pixelWidth -g pixelHeight "$src" | awk '/pixelWidth:/ { w = $2 } /pixelHeight:/ { h = $2 } END { print w, h }')
-    if (( sw * h > w * sh )); then
-        sips --resampleHeight "$h" "$src" --out "$dst" >/dev/null    # wider than the target: fit the height
-    else
-        sips --resampleWidth "$w" "$src" --out "$dst" >/dev/null     # taller: fit the width
-    fi
-    sips -c "$h" "$w" "$dst" >/dev/null
-}
-# <display folder> <raw device> <pixel size> <keep the capture, or resize>
-LAYOUT=("iphone69 iphone 1320x2868 keep" "iphone65 iphone 1284x2778 resize"
-        "ipad13 ipad 2064x2752 keep" "ipad129 ipad 2048x2732 resize")
+# ---- cut the cards, draw the captions, check ----------------------------------------------
+LAYOUT=("iphone69 iphone 1320x2868" "iphone65 iphone 1284x2778")   # <display folder> <raw device> <size>
 WRITTEN=()
 for lang in "${LANGS[@]}"; do
     locale="$(asc_locale "$lang")"
+    raw="$OUT/raw/$lang/iphone"
+    frames=("${FRAMES[@]}")
+    if [[ -f "$OUT/widget/$lang.png" ]]; then
+        cp "$OUT/widget/$lang.png" "$raw/02_widget.1.png"
+    else
+        echo "  ⚠ $locale: no $OUT/widget/$lang.png, so no widget frame"
+        frames=("${FRAMES[@]/02_widget/}")
+    fi
+    # Cards of a free habit's Statistics: the totals, the habit's streaks, the locked card, By
+    # Weekday, the heatmap. The third frame takes the second, and the last two.
+    "$CAPTION" --crop-card "$raw/stats_top.png" "$raw/03_history.1.png" 2 \
+        && "$CAPTION" --crop-card "$raw/stats_heatmap.png" "$raw/03_history.2.png" -2 \
+        && "$CAPTION" --crop-card "$raw/stats_heatmap.png" "$raw/03_history.3.png" -1 || FAILED=1
     for entry in "${LAYOUT[@]}"; do
-        read -r folder key size mode <<<"$entry"
-        [[ " ${DEVICE_KEYS[*]} " == *" $key "* ]] || continue
+        read -r folder key size <<<"$entry"
         dest="$OUT/$locale/$folder"
         rm -rf "$dest"
-        mkdir -p "$dest"
-        for frame in "${FRAMES[@]}"; do
-            src="$OUT/raw/$lang/$key/$frame.png"
-            if [[ ! -f "$src" ]]; then
-                echo "  ✗ $lang/$key/$frame.png was not captured"
-                FAILED=1
-                continue
-            fi
-            if [[ "$mode" == keep ]]; then
-                cp "$src" "$dest/$frame.png"
-            else
-                cover_and_crop "$src" "$dest/$frame.png" "${size%x*}" "${size#*x}"
-            fi
+        # Unquoted on purpose: the frame left out above is an empty word.
+        # shellcheck disable=SC2068
+        "$CAPTION" "$PROJECT_DIR/metadata/screenshot_captions.json" "$locale" "$raw" "$dest" "$size" ${frames[@]} || FAILED=1
+        for frame in ${frames[@]}; do
+            [[ -f "$dest/$frame.png" ]] || { echo "  ✗ $locale/$folder/$frame.png was not drawn"; FAILED=1; continue; }
             dims="$(sips -g pixelWidth -g pixelHeight "$dest/$frame.png" | awk '/pixelWidth:/ { w = $2 } /pixelHeight:/ { h = $2 } END { print w "x" h }')"
-            if [[ "$dims" != "$size" ]]; then
-                echo "  ✗ $locale/$folder/$frame.png is $dims, not $size"
-                FAILED=1
-            fi
+            [[ "$dims" == "$size" ]] || { echo "  ✗ $locale/$folder/$frame.png is $dims, not $size"; FAILED=1; }
             WRITTEN+=("$dest/$frame.png")
         done
     done
@@ -219,14 +208,10 @@ for lang in "${LANGS[@]}"; do
     locale="$(asc_locale "$lang")"
     line="  scripts/store_screenshots.py upload --platform IOS --version $VERSION --locale $locale"
     for entry in "${LAYOUT[@]}"; do
-        read -r folder key size mode <<<"$entry"
-        [[ " ${DEVICE_KEYS[*]} " == *" $key "* ]] || continue
-        case "$folder" in
-            iphone69) type=APP_IPHONE_67 ;; iphone65) type=APP_IPHONE_65 ;;
-            ipad13) type=APP_IPAD_PRO_3GEN_129 ;; ipad129) type=APP_IPAD_PRO_129 ;;
-        esac
+        read -r folder key size <<<"$entry"
+        case "$folder" in iphone69) type=APP_IPHONE_67 ;; iphone65) type=APP_IPHONE_65 ;; esac
         line+=" --set $type"
-        for frame in "${FRAMES[@]}"; do line+=" $OUT/$locale/$folder/$frame.png"; done
+        for file in "$OUT/$locale/$folder"/*.png; do line+=" $file"; done
     done
     echo "$line"
 done

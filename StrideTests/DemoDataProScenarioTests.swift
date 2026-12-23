@@ -182,4 +182,44 @@ final class DemoDataProScenarioTests: XCTestCase {
                           "day \(offset): \(perfect)")
         }
     }
+
+    // MARK: - The store's frames (RELEASE-1.5.2.md S2)
+
+    /// Any weekday: 3 of 5 done today, Drink Water 5 of 8 glasses, and the streaks the frames show.
+    @MainActor
+    func testTheStoreSetHasTwelveWeeksAndThreeOfFiveDone() throws {
+        for offset in 0...4 {
+            let container = try ModelContainer(for: Schema([Habit.self, HabitRecord.self, HabitGroup.self]),
+                                               configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+            let now = Self.noon(offset)
+            DemoData.populate(container: container, scenario: .store, now: now)
+            let habits = try container.mainContext.fetch(FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder)]))
+            let today = WeeklyReviewMath.today(now: now, calendar: .current)
+            let stats = habits.map { $0.makeStats(today: today, calendar: .current) }
+            XCTAssertEqual(habits.map { habit in habit.records.contains { $0.date == today && $0.value >= habit.targetValue } },
+                           [true, true, false, true, false], "weekday \(offset)")
+            XCTAssertEqual([0, 1, 2, 4].map { stats[$0].currentStreak() }, [12, 23, 7, 17], "weekday \(offset)")
+            XCTAssertTrue(habits.allSatisfy { $0.records.count >= 50 && $0.groupId == nil })
+        }
+    }
+
+    /// `-demoNames`: nothing on a store frame stays English in the other five languages.
+    @MainActor
+    func testEveryNameOfTheStoreSetsIsTranslated() throws {
+        for language in ["es", "ja", "ko", "zh-Hans", "zh-Hant"] {
+            for scenario in [DemoData.Scenario.store, .pro] {
+                let container = try ModelContainer(for: Schema([Habit.self, HabitRecord.self, HabitGroup.self]),
+                                                   configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+                DemoData.populate(container: container, scenario: scenario, now: Self.noon(3))
+                func texts() throws -> [String] {
+                    let habits = try container.mainContext.fetch(FetchDescriptor<Habit>())
+                    return try container.mainContext.fetch(FetchDescriptor<HabitGroup>()).map(\.name)
+                        + habits.map(\.name) + habits.compactMap(\.unit) + habits.flatMap { $0.records.compactMap(\.note) }
+                }
+                for text in try texts() { XCTAssertNotNil(DemoData.names[text]?[language], "\(language): \(text)") }
+                DemoData.translateNames(in: container.mainContext, to: language)
+                XCTAssertTrue(Set(try texts()).isDisjoint(with: DemoData.names.keys.filter { $0 != "Yoga" }), language)
+            }
+        }
+    }
 }

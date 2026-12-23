@@ -83,10 +83,12 @@
 #   45_review_from_notification_pro, _free  the notification's tap, cold (`-reviewNotification`).
 #   46_share_notes_off, _on last week's share image (the demo's notes are there), written by the
 #                           app (`-shareReview <path> -shareReviewWeek last`).
-# The store set (`--set store`, O9): 01_today, 02_stats, 03_history and 04_settings (free, the
-# standard set, as 1.4.1's), then 05_weekly_review (last week), 06_advanced_analytics (Insights
-# with the PRO chip) and, since 1.5.1, 07_overview (All's Overview: RELEASE-1.5.1.md Q9, a 7th
-# frame), all `-demoPro`. scripts/screenshots.sh sizes and files them.
+# The store set (`--set store`; RELEASE-1.5.2.md S2): 01_today, stats_top, stats_heatmap,
+# 04_schedule and 05_reminders on a free account (`-demoScenario store`: 12 weeks of history, 3 of
+# 5 done today; the editor is Meditate's, Monday to Friday at 7:30), then 06_weekly_review (last
+# week) and 07_overview, both `-demoPro`. `-demoNames` puts the habits' names in the run's
+# language. scripts/screenshots.sh cuts the two stats_* captures into the third frame and draws
+# the captions.
 #
 # Every PNG this run writes goes through a blank-frame check (scripts/frame_check.swift), and the
 # app must still be running when it is taken (the pid `simctl launch` printed; a launch crash
@@ -609,15 +611,15 @@ if [[ "$SET" == pro ]]; then
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
 if [[ "$SET" == store ]]; then
-    # The App Store frames (header, O9): the free four as 1.4.1's, then the Pro ones (Q9 of 1.5.1:
-    # the Overview is a 7th).
-    capture 01_today.png    -tab 0
-    capture 02_stats.png    -tab 1
-    capture 03_history.png  -tab 1 -openHistory "Read 30 min"
-    capture 04_settings.png -tab 2
-    capture 05_weekly_review.png       -tab 1 -demoPro -openReview last
-    capture 06_advanced_analytics.png  -tab 1 -demoPro -statsScrollTo insights
-    capture 07_overview.png            -tab 1 -demoPro -openStats all -statsScrollTo overview
+    # What the App Store frames are made of (header; RELEASE-1.5.2.md S2).
+    FREE=(-demoScenario store -demoNames)
+    capture 01_today.png         -tab 0 "${FREE[@]}"
+    capture stats_top.png        -tab 1 "${FREE[@]}" -statsHabit 1
+    capture stats_heatmap.png    -tab 1 "${FREE[@]}" -statsHabit 1 -statsScrollTo heatmap
+    capture 04_schedule.png      -tab 0 "${FREE[@]}" -openHabitEditor 3
+    capture 05_reminders.png     -tab 0 "${FREE[@]}" -openHabitEditor 3 -scrollTo reminder
+    capture 06_weekly_review.png -tab 1 -demoPro -demoNames -openReview last
+    capture 07_overview.png      -tab 1 -demoPro -demoNames -openStats all -statsScrollTo overview
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
     xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -stride_onboarding_completed YES -inlineCard none >/dev/null
     sleep "$SETTLE"
