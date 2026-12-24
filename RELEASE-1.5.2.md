@@ -315,3 +315,13 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
     build (`CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES`) has both. Long-press the icon to make it a widget. Set the simulator's own
     language and reboot, launch the `store` set, then reinstall: that reloads the widget. The large size, because the medium one left the frame empty.
   - App Review notes for iOS are set and read back. Analytics: still no data.
+- 2026-12-24, **step A's gates pass on 49da348** (evidence: `~/Library/Caches/Stride-build/plan-1.5.2/gates/`).
+  - Gate 1: StrideTests 974 / 0 in Tokyo and in Los Angeles (2 skipped each); server 658 / 0; hosted 532 / 0 (3 skipped,
+    StoreKitStatusTests: this runtime does not simulate the verification error); CI green.
+  - Gate 4: lengths in range. `記録` was in both the Japanese subtitle and keywords; the keyword is now `振り返り`. All 7
+    locales' keywords, description and promotional text read back equal to `metadata/`.
+  - Gate 5: the `core` set at the default size and AX5 on the 17 Pro Max: nothing cut or overlapping, Today's percent whole.
+  - Gate 6, iOS: `upgrade.sh` 1.5.1 (26) → 1.5.2 (27) on the 17 Pro Max, PASS. 8 habits, 522 check-ins (8 with notes) and 1 group are
+    identical in every column, and so are the 5 pending reminders. No widget was placed, so the widget's store gate was not
+    exercised (no model change in this release).
+  - Disk: 12 GB were left in the morning; the owner allowed the run and emptying the Trash. macOS then gave back ~10 GB itself.
