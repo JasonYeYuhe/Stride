@@ -325,3 +325,10 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
     identical in every column, and so are the 5 pending reminders. No widget was placed, so the widget's store gate was not
     exercised (no model change in this release).
   - Disk: 12 GB were left in the morning; the owner allowed the run and emptying the Trash. macOS then gave back ~10 GB itself.
+- 2026-12-24, **iOS 1.5.2 (27) is submitted: MANUAL release** (`plan-1.5.2/final/`: `build-upload.log`, `demo-check.log`,
+  `submit.log`), four days ahead of 12-28 on the owner's choice; keywords can now only change with a new version or a withdrawal.
+  - Built from a clean clone at `6667051` (`~/Library/Caches/Stride-build/release-1.5.2`), whose push and pull-request CI runs were both
+    read as green before the upload. Signing preflight, `verify_archive` and its `--exported` pass; dSYMs are on Sentry.
+  - Demo account check: exit 0, no rejected rows; run by the agent with the owner's yes for this submission.
+  - Submission `685f8094-ace4-495a-a756-cd1a0bee3dbe`. Draft PR: JasonYeYuhe/Stride#15.
+  - After approval, on the owner's go: `release.py release 1.5.2 --platform IOS`. The branch merges after step B.
