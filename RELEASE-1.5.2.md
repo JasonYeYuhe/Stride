@@ -356,3 +356,10 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
   - The demo account check passed (run by the agent, with Jason's yes for this submission).
 - 2026-12-25 13:19, **Mac 1.5.2 (28) submitted** (MANUAL), three weeks ahead of the plan: submission fe9df09e-522c-46a1-a809-9e976429911d, built from
   `70b8a0e` in a clean clone (`release-1.5.2-mac`). iOS 27 is still waiting for review. Left for the next iOS version: S3.5 and the iPad frames.
+- 2026-12-25, **S1.1 read from the Analytics Reports API** (the snapshot has data now; the owner's screenshot is no longer needed). Raw files and
+  the two scripts: `~/Library/Caches/Stride-build/plan-1.5.2/analytics/`. 2026-09-25 to 12-23, against the 90 days before:
+  - iPhone: 850 impressions (547), 150 page views (69), 38 first downloads (19). Mac: 1,593 (1,375), 27 (33), 2 (4). iPad: 237, 6, 1. Total 2,680 / 183 / 41.
+  - iPhone search: 732 impressions, 22 downloads. Mac search: 1,569 impressions, 0 downloads.
+  - Links from other apps: 17 of the 41 downloads (6 before). The one named source is ChatGPT (`com.openai.chat`); the rest is withheld.
+  - By S1's table the iPhone is "not shown" (under 1,000): keywords and subtitle, which 27 already changes. 27 stays in review.
+    The Mac is "seen, not tapped", measured on the frames that 1.5.1 replaced on 12-23. Japan's iPhone search: 116 impressions, 0 downloads.
