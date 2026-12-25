@@ -354,3 +354,5 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
   - ASC: the Mac's 1.5.2 record is made and read back, 7 locales, no mismatch. es-MX has es-ES's links and four frames.
     `review_notes.py` got `--platform`: it stopped at the iOS record, which is in review.
   - The demo account check passed (run by the agent, with Jason's yes for this submission).
+- 2026-12-25 13:19, **Mac 1.5.2 (28) submitted** (MANUAL), three weeks ahead of the plan: submission fe9df09e-522c-46a1-a809-9e976429911d, built from
+  `70b8a0e` in a clean clone (`release-1.5.2-mac`). iOS 27 is still waiting for review. Left for the next iOS version: S3.5 and the iPad frames.
