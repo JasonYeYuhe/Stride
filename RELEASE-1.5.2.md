@@ -332,3 +332,14 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
   - Demo account check: exit 0, no rejected rows; run by the agent with the owner's yes for this submission.
   - Submission `685f8094-ace4-495a-a756-cd1a0bee3dbe`. Draft PR: JasonYeYuhe/Stride#15.
   - After approval, on the owner's go: `release.py release 1.5.2 --platform IOS`. The branch merges after step B.
+- 2026-12-25, **step B started: S3.2, S3.3 and S3.4 are in; build 28.** iOS 27 came from `6667051`: rebuild from there if it is rejected.
+  - S3.2: the chips are Buttons. Found by trying it: Tab reached chips past the edge without the row following, and the scroll view
+    clipped the focus ring. Both fixed. Seen on the Mac variant: Tab stops on every chip, Space picks, a focused chip is
+    scrolled to, labels and the selected state read as before.
+  - S3.3: test first (it read +43 over a ring that had lost a habit). A habit with fewer than 4 due days a week still hides the line, as A3 decided.
+  - S3.4: Move Up and Move Down on habit and group rows, Mac only; performed through accessibility, order and store both right.
+  - The Mac has its own What's New (`"1.5.2 MAC_OS"` in `release.py`) and review notes: it has no widgets. Neither is on ASC yet.
+  - StrideTests 975 / 0 in Tokyo and Los Angeles (2 skipped each). `DataBackupTests` shares fixed defaults suites, so
+    the two zones cannot run it at the same time.
+  - **Not done:** the focus ring with the window in front; the Mac sweep and the Mac in-place upgrade; hosted tests on this code; Tab on an
+    iPad; S3.5 (does the fix work? needs a widget on a simulator) and the iPad frames, both for the next iOS version.

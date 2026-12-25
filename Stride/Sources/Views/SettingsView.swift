@@ -393,6 +393,12 @@ struct SettingsView: View {
                                 }
                             }
                             .accessibilityElement(children: .combine)
+                            #if os(macOS)
+                            .accessibilityActions {
+                                moveActions(at: activeHabits.firstIndex { $0.id == habit.id },
+                                            of: activeHabits.count, move: reorderHabits)
+                            }
+                            #endif
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
                                     habitToDelete = habit
@@ -1331,6 +1337,9 @@ struct SettingsView: View {
         .accessibilityActions {
             Button("Edit…") { groupEditor = .edit(group) }
             Button("Delete…") { groupToDelete = group }
+            #if os(macOS)
+            moveActions(at: sortedGroups.firstIndex { $0.id == group.id }, of: sortedGroups.count, move: moveGroups)
+            #endif
         }
         #if os(macOS)
         // The Mac only: on iOS a context menu takes the long press that starts `.onMove`'s drag,
@@ -1388,6 +1397,22 @@ struct SettingsView: View {
         // The crown, said: the tap opens the paywall, not the editor.
         .accessibilityValue(store.isPro ? Text(verbatim: "") : Text("Stride Pro"))
     }
+
+    #if os(macOS)
+    /// VoiceOver's Move Up and Move Down on a habit's or a group's row (RELEASE-1.5.2.md S3.4): on
+    /// the Mac the only other way to reorder is to drag. The first row has no Up, the last no Down.
+    @ViewBuilder
+    private func moveActions(at index: Int?, of count: Int, move: @escaping (IndexSet, Int) -> Void) -> some View {
+        if let index {
+            if index > 0 {
+                Button("Move Up") { move(IndexSet(integer: index), index - 1) }
+            }
+            if index < count - 1 {
+                Button("Move Down") { move(IndexSet(integer: index), index + 2) }
+            }
+        }
+    }
+    #endif
 
     /// One row written per move, at the midpoint of its new neighbours (`GroupEditing.move`).
     private func moveGroups(from source: IndexSet, to destination: Int) {

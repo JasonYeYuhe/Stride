@@ -47,7 +47,7 @@ final class AccessibilityActionScanTests: XCTestCase {
             }
         }
         // The scan must see the known sites, or a moved source root would pass it vacuously.
-        XCTAssertGreaterThanOrEqual(sites, 4, "found only \(sites) .onTapGesture sites")
+        XCTAssertGreaterThanOrEqual(sites, 3, "found only \(sites) .onTapGesture sites")
         XCTAssertEqual(missing, [], "an .onTapGesture with no .accessibilityAction within \(Self.window) lines: VoiceOver and Full Keyboard Access cannot activate it")
     }
 }

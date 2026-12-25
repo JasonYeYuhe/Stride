@@ -435,6 +435,24 @@ class WhatsNewCopyTests(unittest.TestCase):
                 self.assertIn(notification[locale], lines[6], f"{locale}: the Monday line says notification")
                 self.assertNotIn(trial[locale], text.casefold(), f"{locale} mentions a trial")
 
+    def test_1_5_2_on_the_mac_has_its_own_lines(self):
+        # RELEASE-1.5.2.md step B: the app's own words, no widgets (the Mac has none), Pro last.
+        self.assertEqual(release.whats_new_for("1.5.2", "IOS"), release.WHATS_NEW_BY_VERSION["1.5.2"])
+        self.assertEqual(release.whats_new_for("1.5.1", "MAC_OS"), release.WHATS_NEW_BY_VERSION["1.5.1"])
+        self.assertIsNone(release.whats_new_for("0.0.1", "MAC_OS"))
+        mac = release.whats_new_for("1.5.2", "MAC_OS")
+        keys = ["Today", "Statistics", "All", "Settings", "Move Up", "Move Down", "Weekly Review"]
+        widget = {"en-US": "widget", "es-ES": "widget", "ja": "ウィジェット", "ko": "위젯", "zh-Hans": "小组件", "zh-Hant": "小工具"}
+        languages = {"en-US": "en", "es-ES": "es", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant"}
+        for locale, language in languages.items():
+            words = {k: k for k in keys} if language == "en" else catalog(language)
+            with self.subTest(locale=locale):
+                for key in keys:
+                    self.assertIn(words[key].casefold(), mac[locale].casefold(), f"{locale} lacks the app's {key!r}: {words[key]}")
+                lines = mac[locale].split("\n")
+                self.assertEqual([i for i, line in enumerate(lines) if "Stride Pro" in line], [3], locale)
+                self.assertNotIn(widget[locale], mac[locale].casefold(), f"{locale} mentions widgets")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

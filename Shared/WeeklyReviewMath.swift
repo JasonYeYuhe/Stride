@@ -271,9 +271,11 @@ enum WeeklyReviewMath {
         // The change line speaks for the ring: only when every row the ring averages (every row
         // with a rate) has a change. Otherwise a new habit at 0 %, or a times-per-week habit
         // mid-week, lowers the ring under a "+15 points" line that leaves it out (pre-freeze
-        // review, A3). The highlights still name single habits.
+        // review, A3). A row that was in last week's ring and has no rate yet this week hides it
+        // too: the ring lost it, so its number moved by more than the others' change
+        // (RELEASE-1.5.2.md S3.3). The highlights still name single habits.
         let changes = rows.compactMap(\.changePoints)
-        let sameCohort = rows.allSatisfy { $0.rate == nil || $0.changePoints != nil }
+        let sameCohort = rows.allSatisfy { $0.changePoints != nil || ($0.rate == nil && $0.previousRate == nil) }
         let changePoints = changes.isEmpty || !sameCohort
             ? nil : Int((Double(changes.reduce(0, +)) / Double(changes.count)).rounded())
 
