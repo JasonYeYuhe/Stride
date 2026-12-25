@@ -343,3 +343,14 @@ The agent's own check: S3.3 had the fault backwards, and the +400-day demo failu
     the two zones cannot run it at the same time.
   - **Not done:** the focus ring with the window in front; the Mac sweep and the Mac in-place upgrade; hosted tests on this code; Tab on an
     iPad; S3.5 (does the fix work? needs a widget on a simulator) and the iPad frames, both for the next iOS version.
+- 2026-12-25, **the Mac's gates, on `70b8a0e` (28):**
+  - CI green on that commit, push and pull request. Hosted tests 532 / 0 on iPhone 17 (3 StoreKit tests skipped, as before).
+  - In-place upgrade 1.5.1 (26) → 1.5.2 (28) on the Mac variant: 6 habits, 339 check-ins, 2 groups; the store's rows are
+    identical before and after. The real store was not touched (size and date unchanged).
+  - S3.2 with the window in front: the focus ring is whole, and Tab brings the chips past the edge into view. Shift+Tab was not tried.
+    Spanish at the minimum width: nothing cut, and the VoiceOver actions are translated.
+  - Not run: the full Mac sweep in 6 languages (it takes the screen for an hour). Since 1.5.1's sweep the only layout
+    change is the chips' row; Today's percentages differ by a digit's value, and the two new strings are spoken, not drawn.
+  - ASC: the Mac's 1.5.2 record is made and read back, 7 locales, no mismatch. es-MX has es-ES's links and four frames.
+    `review_notes.py` got `--platform`: it stopped at the iOS record, which is in review.
+  - The demo account check passed (run by the agent, with Jason's yes for this submission).
