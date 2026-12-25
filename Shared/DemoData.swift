@@ -37,6 +37,10 @@ enum DemoData {
         /// show on whatever weekday it is launched (`insertProSet`). The free `.standard` set is
         /// untouched, so the free sweep's baselines hold.
         case pro
+        /// The store's free frames (RELEASE-1.5.2.md S2): five habits with 12 weeks behind them, so
+        /// the heatmap is full; today 3 of 5 done. Capture it on a weekday: Meditate is Monday to
+        /// Friday, and the row of days is what the editor's frame shows.
+        case store
 
         /// `-demoScenario <name>`; else `-demoPro`'s `.pro`; anything else (or nothing) is the
         /// standard set. An explicit `-demoScenario` wins: `-demoPro -demoScenario details` is the
@@ -75,9 +79,85 @@ enum DemoData {
             insertDetailsSet(into: context)
         case .pro:
             insertProSet(into: context, now: now)
+        case .store:
+            insertStoreSet(into: context, now: now)
+        }
+        if CommandLine.arguments.contains("-demoNames") {
+            translateNames(in: context, to: Bundle.main.preferredLocalizations.first ?? "en")
         }
 
         try? context.save()
+    }
+
+    /// `-demoNames`: what the store's frames show of the `.store` and `.pro` sets, in the app's
+    /// language (1.5.2; until then a Japanese page showed "Morning Run"). Without it every set keeps
+    /// its English names, which the sweeps' `-openHistory` and `-openStats` look up.
+    static let names: [String: [String: String]] = [
+        "Morning Run": ["es": "Correr por la mañana", "ja": "朝のランニング", "ko": "아침 달리기", "zh-Hans": "晨跑", "zh-Hant": "晨跑"],
+        "Read 30 min": ["es": "Leer 30 min", "ja": "30分読書", "ko": "30분 독서", "zh-Hans": "阅读 30 分钟", "zh-Hant": "閱讀 30 分鐘"],
+        "Drink Water": ["es": "Beber agua", "ja": "水を飲む", "ko": "물 마시기", "zh-Hans": "喝水", "zh-Hant": "喝水"],
+        "Meditate": ["es": "Meditar", "ja": "瞑想する", "ko": "명상하기", "zh-Hans": "冥想", "zh-Hant": "冥想"],
+        "Journal": ["es": "Escribir un diario", "ja": "日記を書く", "ko": "일기 쓰기", "zh-Hans": "写日记", "zh-Hant": "寫日記"],
+        "Swim": ["es": "Nadar", "ja": "水泳", "ko": "수영", "zh-Hans": "游泳", "zh-Hant": "游泳"],
+        "Yoga": ["es": "Yoga", "ja": "ヨガ", "ko": "요가", "zh-Hans": "瑜伽", "zh-Hant": "瑜伽"],
+        "Health": ["es": "Salud", "ja": "健康", "ko": "건강", "zh-Hans": "健康", "zh-Hant": "健康"],
+        "Mind": ["es": "Mente", "ja": "こころ", "ko": "마음", "zh-Hans": "心灵", "zh-Hant": "心靈"],
+        "glasses": ["es": "vasos", "ja": "杯", "ko": "잔", "zh-Hans": "杯", "zh-Hant": "杯"],
+        "Finished the book": ["es": "Terminé el libro", "ja": "本を読み終えた", "ko": "책을 다 읽었다", "zh-Hans": "读完了这本书", "zh-Hant": "讀完了這本書"],
+        "Wrote before bed": ["es": "Escribí antes de dormir", "ja": "寝る前に書いた", "ko": "자기 전에 썼다", "zh-Hans": "睡前写的", "zh-Hant": "睡前寫的"],
+        "Two pages": ["es": "Dos páginas", "ja": "2ページ書いた", "ko": "두 쪽 썼다", "zh-Hans": "写了两页", "zh-Hant": "寫了兩頁"],
+        "Short one tonight": ["es": "Hoy, algo breve", "ja": "今夜は短めに", "ko": "오늘은 짧게", "zh-Hans": "今晚写得短", "zh-Hant": "今晚寫得短"],
+    ]
+
+    @MainActor
+    static func translateNames(in context: ModelContext, to language: String) {
+        func translated(_ text: String) -> String { names[text]?[language] ?? text }
+        for group in (try? context.fetch(FetchDescriptor<HabitGroup>())) ?? [] { group.name = translated(group.name) }
+        for habit in (try? context.fetch(FetchDescriptor<Habit>())) ?? [] {
+            habit.name = translated(habit.name)
+            habit.unit = habit.unit.map(translated)
+            for record in habit.records { record.note = record.note.map(translated) }
+        }
+    }
+
+    /// `missed` holds days ago. Current streaks: 12, 23, 7 (8 glasses, 5 so far today), Meditate's
+    /// scheduled days since its last miss, and Journal's 17 up to yesterday.
+    @MainActor
+    private static func insertStoreSet(into context: ModelContext, now: Date) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let habits: [(name: String, emoji: String, hex: String, missed: Set<Int>)] = [
+            ("Morning Run", "\u{1F3C3}", "#34C759", [12, 20, 29, 33, 34, 47, 55, 63, 64, 78]),
+            ("Read 30 min", "\u{1F4DA}", "#007AFF", [23, 31, 44, 58, 59, 72]),
+            ("Drink Water", "\u{1F4A7}", "#FF9500", [8, 15, 26, 40, 41, 53, 69, 75]),
+            ("Meditate", "\u{1F9D8}", "#AF52DE", [9, 10, 11, 30, 31, 32, 51, 52, 53, 74]),
+            ("Journal", "\u{270D}\u{FE0F}", "#FF3B30", [0, 18, 27, 38, 49, 50, 66, 80]),
+        ]
+        for (order, info) in habits.enumerated() {
+            let habit = Habit(name: info.name, emoji: info.emoji, colorHex: info.hex)
+            habit.createdAt = calendar.date(byAdding: .day, value: -90, to: today)!
+            habit.sortOrder = Double(order)
+            if info.name == "Meditate" {
+                habit.schedule = .specificDays
+                habit.activeDaysMask = 0b0111110   // Monday to Friday (bit 0 is Sunday)
+                habit.reminderEnabled = true
+                habit.reminderHour = 7
+                habit.reminderMinute = 30
+            }
+            let counted = info.name == "Drink Water"
+            if counted {
+                habit.habitKind = .count
+                habit.targetValue = 8
+                habit.unit = "glasses"
+            }
+            context.insert(habit)
+            for daysAgo in 0...90 where !info.missed.contains(daysAgo) {
+                let date = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
+                let weekday = calendar.component(.weekday, from: date) - 1
+                guard habit.activeDaysMask & (1 << weekday) != 0 else { continue }
+                habit.records.append(HabitRecord(date: date, value: counted ? (daysAgo == 0 ? 5 : 8) : 1))
+            }
+        }
     }
 
     @MainActor

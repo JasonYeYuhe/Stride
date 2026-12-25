@@ -3,6 +3,7 @@
 
     scripts/review_notes.py 1.4.1          dry run: prints the live notes and what would replace them
     scripts/review_notes.py 1.4.1 --yes    applies, then reads back
+    … --platform IOS|MAC_OS                only that record, when the other is already in review
 
 The doc holds one fenced block under "## iOS…" and one under "## macOS". Only the Notes field of
 each record's appStoreReviewDetail changes: the demo account's user name and password (its login
@@ -49,11 +50,18 @@ def blocks(version):
 
 
 def main():
-    args = [x for x in sys.argv[1:] if not x.startswith("--")]
+    argv, only = sys.argv[1:], None
+    if "--platform" in argv:
+        i = argv.index("--platform")
+        only = argv[i + 1] if i + 1 < len(argv) else None
+        if only not in ("IOS", "MAC_OS"):
+            sys.exit(__doc__)
+        del argv[i:i + 2]
+    args = [x for x in argv if not x.startswith("--")]
     if len(args) != 1:
         sys.exit(__doc__)
-    version, apply = args[0], "--yes" in sys.argv[1:]
-    want = blocks(version)
+    version, apply = args[0], "--yes" in argv
+    want = {p: n for p, n in blocks(version).items() if only in (None, p)}
     versions = call("GET", f"{V1}/apps/{APP_ID}/appStoreVersions",
                     params={"filter[versionString]": version, "limit": 10})["data"]
     changed = 0

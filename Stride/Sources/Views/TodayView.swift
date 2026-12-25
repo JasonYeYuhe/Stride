@@ -21,6 +21,9 @@ struct TodayView: View {
     @Environment(\.shellTabIsActive) private var isActive
     @Environment(\.shellUsesRegularLayout) private var regularLayout
     @State private var showingAddHabit = false
+    #if DEBUG
+    @State private var launchEditor: Habit?
+    #endif
     /// A group header's Edit… and Delete… (RELEASE-1.5.1.md D3): the editor sheet, and the group
     /// the confirmation waits on. Both free; the header's tap still folds.
     @State private var groupEditor: GroupEditorTarget?
@@ -353,6 +356,22 @@ struct TodayView: View {
         .sheet(isPresented: $showingAddHabit) {
             AddHabitView()
         }
+        #if DEBUG
+        .sheet(item: $launchEditor) { habit in
+            ScrollViewReader { proxy in
+                AddHabitView(editingHabit: habit).task { await SweepScroll.scroll(proxy) }
+            }
+        }
+        // `-openHabitEditor <index> [-scrollTo reminder]` (RELEASE-1.5.2.md S2): a habit's Edit
+        // sheet, which only a tap opens, for the store's frames.
+        .task {
+            let arguments = CommandLine.arguments
+            guard let flag = arguments.firstIndex(of: "-openHabitEditor"), flag + 1 < arguments.count,
+                  let index = Int(arguments[flag + 1]) else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            if habits.indices.contains(index) { launchEditor = habits[index] }
+        }
+        #endif
         // A group header's Edit… and Delete… (D3).
         .sheet(item: $groupEditor) { target in
             GroupEditorSheet(target: target)
@@ -906,7 +925,7 @@ struct ProgressSummaryCard: View {
             : AnyLayout(HStackLayout())
         let completed = progress.done
         let total = progress.due
-        let percent = Int(progress.fraction * 100)
+        let percent = StatsInsights.percent(progress.fraction)
         layout {
             VStack(alignment: .leading, spacing: 4) {
                 if progress.isRestDay {
@@ -995,7 +1014,7 @@ private struct ProgressRing: View {
                 .animation(.easeInOut(duration: 0.4), value: progress)
 
             if showsPercent {
-                Text("\(Int(progress * 100))%")
+                Text("\(StatsInsights.percent(progress))%")
                     .font(.caption.bold())
             }
         }

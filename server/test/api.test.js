@@ -10,6 +10,9 @@ const Database = require("better-sqlite3");
 
 const PORT = 3099;
 const BASE = `http://localhost:${PORT}`;
+/** A `?since` cursor older than every fixture's push and inside the server's window (routes/sync.js
+ *  `cursorHorizon`, 355 days). Relative: a fixed date here expired on 2026-12-22 and turned CI red. */
+const RECENT_CURSOR = new Date(Date.now() - 300 * 86400000).toISOString();
 const DB_PATH = path.join(__dirname, "..", "stride.db");
 
 // Every server this suite spawns reads its sync pause flag from here, never from the default
@@ -9969,7 +9972,7 @@ describe("M2 millisecond pull: >= 1.3.1 gets milliseconds, 1.3.0 and header-less
   }
 
   it("an incremental pull (?since) from 1.3.1 carries milliseconds too", async () => {
-    const r = await m2.pull(u.token, m0.V131, "2026-01-01T00:00:00.000Z");
+    const r = await m2.pull(u.token, m0.V131, RECENT_CURSOR);
     assert.equal(r.status, 200);
     assert.ok(r.json.habits.length >= 2);
     for (const t of m2.stamps(r.json)) assert.match(t, m2.MS);
@@ -11105,7 +11108,7 @@ describe("E2E S9 URL cache: every API answer is Cache-Control: no-store, with no
 
   it("GET /v1/sync/pull, full and ?since, for every app: no-store, no ETag, never a 304", async () => {
     for (const client of [undefined, s4.V130, s4.V131]) {
-      for (const since of [undefined, "2026-01-01T00:00:00.000Z"]) {
+      for (const since of [undefined, RECENT_CURSOR]) {
         const r = await m0.req("GET", "/v1/sync/pull", { token: u.token, client, query: since ? { since } : undefined });
         assert.equal(r.status, 200);
         assert.equal(r.json.entries.length, 1);

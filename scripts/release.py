@@ -31,6 +31,9 @@ import asc_api as a
 
 PLATFORMS = ["IOS", "MAC_OS"]
 LOCALES = ["en-US", "zh-Hans", "zh-Hant", "ja", "ko", "es-ES"]
+# The store page has one more locale than the copy below (RELEASE-1.5.2.md S2): es-MX, which the
+# App Store shows in Mexico, Latin America and to Spanish readers in the US, says what es-ES says.
+STORE_LOCALES = {**{l: l for l in LOCALES}, "es-MX": "es-ES"}
 
 WHATS_NEW_BY_VERSION = {
   "1.2.1": {
@@ -580,7 +583,48 @@ WHATS_NEW_BY_VERSION = {
              "• El Resumen semanal (Stride Pro) muestra ahora las notas de la semana; elige una para abrir ese día en el Historial. También puedes compartir la semana como imagen, con las notas solo si las incluyes.\n"
              "• «Resumen semanal los lunes» (Stride Pro): actívalo en Ajustes y cada lunes a las 9:00 recibirás una notificación que te recuerda repasar la semana pasada.",
   },
+  # iOS (27); the Mac's 1.5.2 (28) has its own lines below.
+  "1.5.2": {
+    "en-US": "• Percentages on Today and in the widgets are now exact: 29 of 50 reads 58%, not 57%.",
+    "zh-Hans": "• 「今天」和小组件上的百分比现在更准确了：50 个完成 29 个会显示 58%，而不是 57%。",
+    "zh-Hant": "• 「今天」和小工具上的百分比現在更準確了：50 個完成 29 個會顯示 58%，而不是 57%。",
+    "ja": "• 「今日」とウィジェットのパーセント表示が正確になりました。50件中29件の完了は、57%ではなく58%と表示されます。",
+    "ko": "• ‘오늘’과 위젯의 퍼센트 표시가 정확해졌습니다. 50개 중 29개를 완료하면 57%가 아니라 58%로 표시됩니다.",
+    "es-ES": "• Los porcentajes de Hoy y de los widgets ya son exactos: 29 de 50 muestra 58%, no 57%.",
+  },
+  # The Mac's 1.5.2 (28), looked up before "1.5.2" (`whats_new_for`): the Mac has no widgets.
+  "1.5.2 MAC_OS": {
+    "en-US": "• Percentages on Today are now exact: 29 of 50 reads 58%, not 57%.\n"
+             "• In Statistics you can now choose All, a group or a habit with the keyboard: press Tab to reach it, then Space (with keyboard navigation turned on in System Settings).\n"
+             "• With VoiceOver, habits and groups in Settings now have Move Up and Move Down actions.\n"
+             "• Weekly Review (Stride Pro) now shows the change from the week before only when both weeks count the same habits.",
+    "zh-Hans": "• 「今天」的百分比现在更准确了：50 个完成 29 个会显示 58%，而不是 57%。\n"
+               "• 在「统计」中，现在可以用键盘选择「全部」、分组或习惯：按 Tab 键移到该项，再按空格键（需在“系统设置”中打开键盘导航）。\n"
+               "• 使用 VoiceOver 时，「设置」里的习惯和分组新增了「上移」和「下移」操作。\n"
+               "• 「每周回顾」（Stride Pro）现在只在两周统计的习惯相同时，才显示与前一周相比的变化。",
+    "zh-Hant": "• 「今天」的百分比現在更準確了：50 個完成 29 個會顯示 58%，而不是 57%。\n"
+               "• 在「統計」中，現在可以用鍵盤選擇「全部」、群組或習慣：按 Tab 鍵移到該項目，再按空白鍵（需在「系統設定」中開啟鍵盤導覽）。\n"
+               "• 使用 VoiceOver 時，「設定」裡的習慣和群組新增了「上移」和「下移」動作。\n"
+               "• 「每週回顧」（Stride Pro）現在只在兩週統計的習慣相同時，才顯示與前一週相比的變化。",
+    "ja": "• 「今日」のパーセント表示が正確になりました。50件中29件の完了は、57%ではなく58%と表示されます。\n"
+          "• 「統計」で、「すべて」、グループ、習慣をキーボードで選べるようになりました。Tabキーで移動し、スペースキーで選択します（システム設定でキーボードナビゲーションをオンにしている場合）。\n"
+          "• VoiceOverで、「設定」の習慣とグループに「上に移動」と「下に移動」のアクションが加わりました。\n"
+          "• 「週間レビュー」（Stride Pro）の前の週からの変化は、両方の週で同じ習慣を集計しているときだけ表示されるようになりました。",
+    "ko": "• ‘오늘’의 퍼센트 표시가 정확해졌습니다. 50개 중 29개를 완료하면 57%가 아니라 58%로 표시됩니다.\n"
+          "• ‘통계’에서 이제 ‘전체’, 그룹, 습관을 키보드로 선택할 수 있습니다. Tab 키로 이동한 다음 스페이스 바를 누르세요(시스템 설정에서 키보드 탐색을 켠 경우).\n"
+          "• VoiceOver를 사용할 때 ‘설정’의 습관과 그룹에 ‘위로 이동’과 ‘아래로 이동’ 동작이 추가되었습니다.\n"
+          "• ‘주간 리뷰’(Stride Pro)는 이제 두 주가 같은 습관을 집계할 때만 전주 대비 변화를 표시합니다.",
+    "es-ES": "• Los porcentajes de Hoy ya son exactos: 29 de 50 muestra 58%, no 57%.\n"
+             "• En Estadísticas ya puedes elegir «Todos», un grupo o un hábito con el teclado: pulsa Tabulador hasta llegar y luego la barra espaciadora (con la navegación por teclado activada en Ajustes del Sistema).\n"
+             "• Con VoiceOver, los hábitos y los grupos de Ajustes tienen ahora las acciones «Mover arriba» y «Mover abajo».\n"
+             "• El Resumen semanal (Stride Pro) muestra ahora el cambio respecto a la semana anterior solo cuando ambas semanas cuentan los mismos hábitos.",
+  },
 }
+
+
+def whats_new_for(version_string, platform):
+    """The platform's own copy when it has one, else the version's; None when there is neither."""
+    return WHATS_NEW_BY_VERSION.get(f"{version_string} {platform}") or WHATS_NEW_BY_VERSION.get(version_string)
 
 
 def versions(app_id, version_string):
@@ -624,14 +668,14 @@ def ensure_version(app_id, platform, version_string):
 
 
 def ensure_localizations(app_id, platform, version_id, version_string):
-    whats_new_all = WHATS_NEW_BY_VERSION.get(version_string)
+    whats_new_all = whats_new_for(version_string, platform)
     if whats_new_all is None:
         raise SystemExit(f"No What's New copy for {version_string} — add it to "
                          f"WHATS_NEW_BY_VERSION in this script before releasing.")
     have = {l["attributes"]["locale"]: l for l in a.get_version_localizations(version_id)}
-    prev = previous_localizations(app_id, platform, version_id) if len(have) < len(LOCALES) else {}
-    for loc in LOCALES:
-        whats_new = whats_new_all[loc]
+    prev = previous_localizations(app_id, platform, version_id) if len(have) < len(STORE_LOCALES) else {}
+    for loc, copy in STORE_LOCALES.items():
+        whats_new = whats_new_all[copy]
         if loc in have:
             if have[loc]["attributes"].get("whatsNew") == whats_new:
                 print(f"    {loc}: what's-new already set")

@@ -196,6 +196,7 @@ struct AddHabitView: View {
                         Label("Reminder", systemImage: "bell.fill")
                     }
                     .tint(.green)
+                    .sweepAnchor("reminder")
 
                     if reminderEnabled {
                         DatePicker(

@@ -41,6 +41,7 @@ LOCALE_MAP = {
     "ja": "ja",
     "ko": "ko",
     "es-ES": "es-ES",
+    "es-MX": "es-MX",  # 1.5.2: es-ES's text (test_release.py), its own keywords
 }
 
 META_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "metadata")
