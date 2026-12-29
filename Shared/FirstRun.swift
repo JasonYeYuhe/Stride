@@ -80,7 +80,7 @@ struct FirstRun: Equatable, Sendable {
         return true
     }
 
-    /// Continue's work found a question to ask.
+    /// Continue has a question to ask.
     mutating func showReminder() {
         guard !isOver else { return }
         isBusy = false

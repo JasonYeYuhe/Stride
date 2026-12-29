@@ -78,10 +78,10 @@ final class FirstRunModelTests: XCTestCase {
     }
 
     /// Up over an empty store, with `names` picked, on the reminder screen.
-    private func reachTheReminder(picking names: String...) async throws {
+    private func reachTheReminder(picking names: String...) throws {
         model.decide(in: context)
         for name in names { try pick(name) }
-        await model.continueFromPicks(in: context)
+        model.continueFromPicks(in: context)
         XCTAssertEqual(model.run.screen, .reminder)
     }
 
@@ -119,7 +119,7 @@ final class FirstRunModelTests: XCTestCase {
     // MARK: - The picks
 
     func testNotNowSavesAllPicksInOneSaveInTheOrderShown() async throws {
-        try await reachTheReminder(picking: "Drink Water", "Exercise", "Stretch")
+        try reachTheReminder(picking: "Drink Water", "Exercise", "Stretch")
         XCTAssertEqual(saves, 0)
         XCTAssertTrue(try storedHabits().isEmpty, "nothing is written before the last button")
 
@@ -139,7 +139,7 @@ final class FirstRunModelTests: XCTestCase {
     }
 
     func testAFailedSaveKeepsTheScreenAndLeavesNothingPending() async throws {
-        try await reachTheReminder(picking: "Exercise", "Meditate")
+        try reachTheReminder(picking: "Exercise", "Meditate")
         failingSaves = 1
         model.declineReminder(in: context)
         XCTAssertTrue(model.showsSaveError)
@@ -156,16 +156,24 @@ final class FirstRunModelTests: XCTestCase {
     func testContinueFinishesWhenTheSystemWasAlreadyAsked() async throws {
         center.status = .denied
         model.decide(in: context)
+        await model.readPermission()
         try pick("Exercise")
-        await model.continueFromPicks(in: context)
+        model.continueFromPicks(in: context)
         XCTAssertFalse(model.isShowing)
         XCTAssertEqual(try storedHabits().count, 1)
+    }
+
+    func testContinueDoesNotWaitForThePermission() throws {
+        model.decide(in: context)
+        try pick("Exercise")
+        model.continueFromPicks(in: context)
+        XCTAssertEqual(model.run.screen, .reminder)
     }
 
     // MARK: - The reminder
 
     func testTurnOnAsksThenSavesThenSchedulesAtThePickedTime() async throws {
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         await model.turnOnReminder(at: try time(21, 30), in: context)
         XCTAssertEqual(center.events.first, .request)
         XCTAssertEqual(try storedHabits().count, 1)
@@ -180,7 +188,7 @@ final class FirstRunModelTests: XCTestCase {
 
     func testARefusedPermissionStillCompletes() async throws {
         center.userAllows = false
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         await model.turnOnReminder(at: try time(20, 0), in: context)
         XCTAssertEqual(try storedHabits().count, 1)
         XCTAssertFalse(notifications.isReminderEnabled)
@@ -190,7 +198,7 @@ final class FirstRunModelTests: XCTestCase {
     }
 
     func testAFailedSaveTurnsNoReminderOn() async throws {
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         failingSaves = 1
         await model.turnOnReminder(at: try time(20, 0), in: context)
         XCTAssertTrue(model.isShowing)
@@ -201,7 +209,7 @@ final class FirstRunModelTests: XCTestCase {
     }
 
     func testADoubleTapOnTurnOnSavesOnce() async throws {
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         let at = try time(20, 0)
         async let first: Void = model.turnOnReminder(at: at, in: context)
         async let second: Void = model.turnOnReminder(at: at, in: context)
@@ -232,7 +240,7 @@ final class FirstRunModelTests: XCTestCase {
 
     /// A login link tapped in Mail while it is up: the account's habits are on their way.
     func testASignInWhileItIsUpDropsThePicks() async throws {
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         model.signedIn()
         XCTAssertFalse(model.isShowing)
         XCTAssertTrue(completed)
@@ -243,7 +251,7 @@ final class FirstRunModelTests: XCTestCase {
 
     /// The session landed, and the button was tapped before the screen heard of it.
     func testASessionStoredBeforeTheLastButtonSavesNoHabit() async throws {
-        try await reachTheReminder(picking: "Exercise")
+        try reachTheReminder(picking: "Exercise")
         hasSession = true
         await model.turnOnReminder(at: try time(20, 0), in: context)
         XCTAssertEqual(saves, 0)

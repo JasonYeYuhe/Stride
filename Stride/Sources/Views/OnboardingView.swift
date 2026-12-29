@@ -32,6 +32,7 @@ final class FirstRunModel {
     /// Create my own, or Sign in: what `takeFollowUp` hands to the first window whose cover went.
     private(set) var followUp: FirstRun.FollowUp?
 
+    @ObservationIgnored private var permissionUndecided: Bool?
     @ObservationIgnored private let injected: Environment?
     private var environment: Environment { injected ?? .live }
 
@@ -60,11 +61,17 @@ final class FirstRunModel {
         close()
     }
 
+    /// Reads the notification permission ahead of Continue, which must not wait for it: the
+    /// notification center can take many seconds to answer on a busy device.
+    func readPermission() async {
+        permissionUndecided = await environment.notifications.checkPermission() == .notDetermined
+    }
+
     /// Continue on the first screen: the reminder question, or the end when there is none to ask.
-    func continueFromPicks(in context: ModelContext) async {
+    /// A permission not read yet counts as undecided, as it is on nearly every first launch.
+    func continueFromPicks(in context: ModelContext) {
         guard run.begin() else { return }
-        let undecided = await environment.notifications.checkPermission() == .notDetermined
-        if FirstRun.asksAboutReminder(permissionUndecided: undecided,
+        if FirstRun.asksAboutReminder(permissionUndecided: permissionUndecided ?? true,
                                       dailyReminderOn: environment.notifications.isReminderEnabled) {
             run.showReminder()
         } else {
@@ -184,6 +191,7 @@ struct OnboardingView: View {
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 500, minHeight: 600)
         #endif
+        .task { await model.readPermission() }
         .onChange(of: model.run.screen) { _, _ in
             titleFocused = false
             Task { @MainActor in titleFocused = true }
@@ -331,11 +339,9 @@ struct OnboardingView: View {
 
     private var mainButton: some View {
         Button {
-            Task {
-                switch model.run.screen {
-                case .habits: await model.continueFromPicks(in: modelContext)
-                case .reminder: await model.turnOnReminder(at: reminderTime, in: modelContext)
-                }
+            switch model.run.screen {
+            case .habits: model.continueFromPicks(in: modelContext)
+            case .reminder: Task { await model.turnOnReminder(at: reminderTime, in: modelContext) }
             }
         } label: {
             Group {
