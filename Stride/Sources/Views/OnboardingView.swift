@@ -190,7 +190,7 @@ struct OnboardingView: View {
                 .padding(.vertical, 12)
         }
         #if os(macOS)
-        .frame(minWidth: 460, idealWidth: 500, minHeight: 600)
+        .frame(minWidth: 460, idealWidth: 500, minHeight: 660)
         #endif
         .task { await model.readPermission() }
         .onChange(of: model.run.screen) { _, _ in
