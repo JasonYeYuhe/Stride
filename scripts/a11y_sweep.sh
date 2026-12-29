@@ -4,7 +4,7 @@
 #
 #   scripts/a11y_sweep.sh [--size <content size>|default] [--out <dir>] [--device <name|UDID>]
 #                         [--app <path to Stride.app>] [--lang <code>]
-#                         [--set core|history|sync|all|pro|store] [--pro] [extra xcodebuild args...]
+#                         [--set core|history|sync|all|pro|store|firstrun] [--pro] [extra xcodebuild args...]
 #
 #   --pro     the Pro sweep (RELEASE-1.4.2.md W8, gate 8): the same as `--set pro`, below. The free
 #             sets and what they capture are unchanged by it; its PNGs go to their own folder.
@@ -83,6 +83,8 @@
 #   45_review_from_notification_pro, _free  the notification's tap, cold (`-reviewNotification`).
 #   46_share_notes_off, _on last week's share image (the demo's notes are there), written by the
 #                           app (`-shareReview <path> -shareReviewWeek last`).
+# The first-run set (`--set firstrun`; RELEASE-1.5.3.md S2, gate 4): 60_firstrun_habits and
+# 60_firstrun_reminder (`-firstRun`), the tops of both screens; at accessibility sizes scroll by hand.
 # The store set (`--set store`; RELEASE-1.5.2.md S2): 01_today, stats_top, stats_heatmap,
 # 04_schedule and 05_reminders on a free account (`-demoScenario store`: 12 weeks of history, 3 of
 # 5 done today; the editor is Meditate's, Monday to Friday at 7:30), then 06_weekly_review (last
@@ -263,7 +265,8 @@ esac
 case "$SET" in
     core|history|sync|all) ;;
     pro|store) LABEL="$SET-$LABEL" ;;
-    *) echo "✗ Unknown --set '$SET' (core, history, sync, all, pro or store)"; exit 2 ;;
+    firstrun) ;;
+    *) echo "✗ Unknown --set '$SET' (core, history, sync, all, pro, store or firstrun)"; exit 2 ;;
 esac
 # The language for every launch, in the argument domain (nothing is written to the device).
 LANG_ARGS=()
@@ -610,6 +613,10 @@ if [[ "$SET" == pro ]]; then
     sleep "$SETTLE"
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
+if [[ "$SET" == firstrun ]]; then
+    capture 60_firstrun_habits.png   -tab 0 -firstRun habits
+    capture 60_firstrun_reminder.png -tab 0 -firstRun reminder
+fi
 if [[ "$SET" == store ]]; then
     # What the App Store frames are made of (header; RELEASE-1.5.2.md S2).
     FREE=(-demoScenario store -demoNames)
@@ -625,7 +632,7 @@ if [[ "$SET" == store ]]; then
     sleep "$SETTLE"
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
-if [[ "$SET" != sync && "$SET" != pro && "$SET" != store ]]; then
+if [[ "$SET" != sync && "$SET" != pro && "$SET" != store && "$SET" != firstrun ]]; then
     # History (header): over Stats, on today and twenty days back; at accessibility sizes each
     # again at its editor, which the month grid pushes below the fold there.
     HISTORY_HABIT="Read 30 min"

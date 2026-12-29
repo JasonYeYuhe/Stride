@@ -155,6 +155,7 @@ struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var reminderTime: Date
     @AccessibilityFocusState private var titleFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// As HabitTemplatesView's: grows with the emoji.
     @ScaledMetric(relativeTo: .title2) private var emojiWidth: CGFloat = 36
     private let auth = AuthService.shared
@@ -263,9 +264,12 @@ struct OnboardingView: View {
             model.toggle(template)
         } label: {
             HStack(spacing: 12) {
-                Text(template.emoji)
-                    .font(.title2)
-                    .frame(width: emojiWidth)
+                // At the largest sizes it left the name too narrow for one word.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text(template.emoji)
+                        .font(.title2)
+                        .frame(width: emojiWidth)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(template.displayName)
                         .font(.body.weight(.medium))
@@ -322,7 +326,7 @@ struct OnboardingView: View {
                 // Decoration: uncapped it pushes the time picker below the fold.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             title("Get a reminder each evening")
-            DatePicker("Reminder Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+            timePicker
                 .padding()
                 .background(RoundedRectangle(cornerRadius: 14).fill(Color.appSecondaryBackground))
             Text("You'll receive a reminder to check your habits at the time above.")
@@ -333,6 +337,21 @@ struct OnboardingView: View {
         }
         .padding(.top, 24)
         .disabled(model.run.isBusy)
+    }
+
+    /// Label over picker at the largest sizes: side by side, the label broke into syllables.
+    @ViewBuilder private var timePicker: some View {
+        let picker = DatePicker("Reminder Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Reminder Time")
+                    .accessibilityHidden(true)
+                picker.labelsHidden()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            picker
+        }
     }
 
     // MARK: - The main button
