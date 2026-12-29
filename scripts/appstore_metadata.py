@@ -269,7 +269,7 @@ Start your streak today."""
     promo = "Build better habits, one day at a time"
 
     support_url = "https://jasonyeyuhe.github.io/stride-site/support"
-    marketing_url = "https://github.com/JasonYeYuhe/Stride"
+    marketing_url = "https://jasonyeyuhe.github.io/stride-site/"
 
     r = api_get(f"/appStoreVersions/{version_id}/appStoreVersionLocalizations")
     localizations = r.get("data", [])
