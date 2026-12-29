@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stride - Build Better Habits</title>
-    <meta name="description" content="Stride is a simple, private habit tracker for iPhone, iPad, and Mac. Track your habits, build streaks, and see your progress with beautiful widgets.">
+    <meta name="description" content="Stride is a simple, private habit tracker for iPhone, iPad, and Mac. Unlimited habits, reminders, widgets, statistics, and sync are free. No ads.">
     <meta property="og:title" content="Stride - Build Better Habits">
     <meta property="og:description" content="A simple, private habit tracker for iPhone, iPad, and Mac.">
     <meta property="og:type" content="website">
@@ -43,26 +43,26 @@
         }
         .feature h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
         .feature p { font-size: 15px; color: #86868b; }
-        .pro-section {
-            text-align: center; padding: 60px 24px;
-            background: #f5f5f7; border-radius: 0;
+        .plans { background: #f5f5f7; padding: 60px 24px; }
+        .plans-grid {
+            max-width: 880px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;
         }
-        .pro-section h2 { font-size: 32px; font-weight: 700; margin-bottom: 12px; }
-        .pro-section .desc { font-size: 17px; color: #424245; max-width: 560px; margin: 0 auto 32px; }
-        .pro-features {
-            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
-            max-width: 600px; margin: 0 auto;
-        }
-        .pro-tag {
-            background: white; padding: 8px 18px; border-radius: 20px;
-            font-size: 14px; font-weight: 500; color: #1d1d1f;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-        }
+        .plan { background: white; border-radius: 18px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .plan h2 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+        .plan .desc { font-size: 15px; color: #424245; margin-bottom: 16px; }
+        .plan ul { padding-left: 20px; font-size: 16px; color: #1d1d1f; }
+        .plan li { margin-bottom: 8px; }
+        .faq { max-width: 680px; margin: 0 auto; padding: 60px 24px 20px; }
+        .faq h2 { font-size: 28px; font-weight: 700; margin-bottom: 24px; text-align: center; }
+        .faq h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+        .faq p { font-size: 16px; color: #424245; margin-bottom: 24px; }
+        .faq a { color: #1d7a35; }
         .privacy-banner {
             text-align: center; padding: 48px 24px;
         }
         .privacy-banner h3 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
-        .privacy-banner p { font-size: 16px; color: #86868b; max-width: 480px; margin: 0 auto; }
+        .privacy-banner p { font-size: 16px; color: #424245; max-width: 480px; margin: 0 auto; }
         footer {
             text-align: center; padding: 32px 24px; border-top: 1px solid #e8e8ed;
             font-size: 14px; color: #86868b;
@@ -93,50 +93,83 @@
         <div class="feature">
             <div class="feature-icon" style="background: rgba(52,199,89,0.12);">✅</div>
             <h3>One-Tap Tracking</h3>
-            <p>Create habits in seconds. Check them off with a single tap.</p>
+            <p>Create habits in seconds, from scratch or a template. Check them off with a single tap.</p>
         </div>
         <div class="feature">
             <div class="feature-icon" style="background: rgba(255,149,0,0.12);">🔥</div>
             <h3>Streaks</h3>
-            <p>Watch your consecutive days grow. Your best streak is always saved.</p>
+            <p>Every streak is counted for you. A rest day never breaks one.</p>
         </div>
         <div class="feature">
             <div class="feature-icon" style="background: rgba(0,122,255,0.12);">📊</div>
-            <h3>Statistics & Heatmaps</h3>
-            <p>Beautiful GitHub-style heatmaps and detailed completion rates.</p>
+            <h3>Statistics &amp; Heatmap</h3>
+            <p>Your last 12 weeks at a glance, with completion rates and a strength score.</p>
         </div>
         <div class="feature">
             <div class="feature-icon" style="background: rgba(175,82,222,0.12);">📱</div>
-            <h3>Home Screen Widgets</h3>
-            <p>5 widget styles to keep your habits front and center.</p>
+            <h3>Widgets</h3>
+            <p>For the Home Screen and Lock Screen on iPhone and iPad.</p>
         </div>
         <div class="feature">
             <div class="feature-icon" style="background: rgba(255,59,48,0.12);">🔔</div>
-            <h3>Smart Reminders</h3>
-            <p>Custom push notifications at exactly the right time.</p>
+            <h3>Reminders</h3>
+            <p>A reminder for each habit, at the time you choose.</p>
         </div>
         <div class="feature">
             <div class="feature-icon" style="background: rgba(0,199,190,0.12);">🔄</div>
             <h3>Cross-Device Sync</h3>
-            <p>Start on iPhone, continue on iPad, review on Mac.</p>
+            <p>Start on iPhone, continue on iPad, review on Mac, with a free account.</p>
         </div>
     </div>
 
-    <div class="pro-section">
-        <h2>Stride Pro</h2>
-        <p class="desc">Take your habit-building journey to the next level.</p>
-        <div class="pro-features">
-            <span class="pro-tag">Unlimited Habits</span>
-            <span class="pro-tag">Advanced Statistics</span>
-            <span class="pro-tag">All Widget Styles</span>
-            <span class="pro-tag">Smart Reminders</span>
-            <span class="pro-tag">Cross-Device Sync</span>
+    <div class="plans">
+        <div class="plans-grid">
+            <div class="plan">
+                <h2>Free</h2>
+                <p class="desc">Almost everything in Stride.</p>
+                <ul>
+                    <li>Unlimited habits, yes-or-no or measurable</li>
+                    <li>Daily, weekly, or specific-day schedules</li>
+                    <li>All widgets</li>
+                    <li>Reminders for every habit</li>
+                    <li>Streaks, heatmap, and statistics</li>
+                    <li>Sync between iPhone, iPad, and Mac</li>
+                    <li>CSV and JSON export</li>
+                </ul>
+            </div>
+            <div class="plan">
+                <h2>Stride Pro</h2>
+                <p class="desc">Optional. Adds three things.</p>
+                <ul>
+                    <li><strong>Habit Groups:</strong> create groups and see an overview of each</li>
+                    <li><strong>Advanced Analytics:</strong> insights, trend and strength charts, and your top streaks</li>
+                    <li><strong>Weekly Review:</strong> what improved, what is at risk, and your notes, for any week</li>
+                </ul>
+            </div>
         </div>
+    </div>
+
+    <div class="faq">
+        <h2>Questions</h2>
+        <h3>Is Stride free?</h3>
+        <p>Yes. Stride is free to download and has no ads. Unlimited habits, reminders, widgets, statistics, export, and sync are all free. Stride Pro is an optional upgrade.</p>
+        <h3>What does Stride Pro cost?</h3>
+        <p>Stride Pro is a monthly or yearly subscription, or a one-time Lifetime purchase. The price in your country is shown in the app and on the App Store.</p>
+        <h3>Which devices does Stride work on?</h3>
+        <p>iPhone and iPad with iOS or iPadOS 17 or later, and Mac with macOS 14 or later. There is no Android or web version.</p>
+        <h3>Do I need an account?</h3>
+        <p>No. An account is only for sync between your devices. It is free and needs only an email address.</p>
+        <h3>Where is my data?</h3>
+        <p>On your device. If you sign in to sync, a copy is also kept on Stride's own server, and you can delete it at any time in Settings.</p>
+        <h3>Which languages does Stride speak?</h3>
+        <p>English, Japanese, Korean, Simplified Chinese, Traditional Chinese, and Spanish.</p>
+        <h3>Is Stride the same app as Strides?</h3>
+        <p>No. Strides is a different app by another developer. This one is <a href="https://apps.apple.com/app/stride-habit-tracker/id6761262334">Stride - Habit Tracker</a> on the App Store.</p>
     </div>
 
     <div class="privacy-banner">
         <h3>Your Data Stays Yours</h3>
-        <p>Stride stores everything locally on your device by default. No tracking, no ads, no data collection.</p>
+        <p>Your habits stay on your device unless you sign in to sync. No ads, no tracking, no analytics service. Stride sends anonymous crash and diagnostic reports, which never contain your habits. <a href="privacy.html" style="color:#1d7a35">Read the privacy policy</a>.</p>
     </div>
 
     <footer>
