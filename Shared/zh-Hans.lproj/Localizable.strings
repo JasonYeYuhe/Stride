@@ -676,6 +676,7 @@
 "Show yesterday" = "查看昨天";
 "Not now" = "以后再说";
 "Get a reminder each evening" = "每天晚上提醒我";
+"Your reminders need permission on this device" = "在此设备上接收提醒，需要先允许通知";
 "Turn on" = "开启";
 
 /* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */

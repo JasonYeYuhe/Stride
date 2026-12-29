@@ -676,6 +676,7 @@
 "Show yesterday" = "Ver ayer";
 "Not now" = "Ahora no";
 "Get a reminder each evening" = "Recibe un recordatorio cada tarde";
+"Your reminders need permission on this device" = "Tus recordatorios necesitan permiso en este dispositivo";
 "Turn on" = "Activar";
 
 /* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */

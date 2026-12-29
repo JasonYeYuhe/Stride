@@ -372,6 +372,25 @@ final class InlinePromptsTests: XCTestCase {
         XCTAssertNil(card(at(6, 4, 9, 0, in: local), local, facts: base, state: answered))
     }
 
+    /// Reminders on where the system never asked (a new phone's synced habits): the permission card,
+    /// before every other card, from the first day; "Not now" ends it alone, not the offer.
+    func testRemindersThatCannotFireAskForPermissionFirst() {
+        let thursday = at(6, 4, 9, 0, in: local)
+        var facts = everything
+        facts.anyReminderOn = true
+        XCTAssertEqual(card(thursday, local, facts: facts), .reminderPermission)
+        XCTAssertEqual(card(thursday, local, facts: .init(permissionUndecided: true, anyReminderOn: true),
+                            state: .init(reminderOfferEnded: true)), .reminderPermission, "no check-in yet, the offer answered")
+        XCTAssertFalse(Prompts.asksReminderPermission(facts: everything, state: .empty), "no reminder on")
+        facts.permissionUndecided = false
+        XCTAssertFalse(Prompts.asksReminderPermission(facts: facts, state: .empty), "allowed or denied")
+        facts.permissionUndecided = true
+        let declined = Prompts.reminderPermissionDeclined(in: .empty)
+        XCTAssertEqual(declined, Prompts.DismissalState(reminderPermissionEnded: true))
+        XCTAssertEqual(card(thursday, local, facts: facts, state: declined),
+                       .missedYesterday(.init(today: dayNumber(6, 4), openCount: 2)))
+    }
+
     /// `-inlineCard week` is the week card alone, whatever else would show.
     func testTheForcedWeekCardOutranksTheOthers() {
         let thursday = at(6, 4, 9, 0, in: local)

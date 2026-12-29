@@ -40,8 +40,9 @@ enum InlinePrompts {
     // MARK: The cards
 
     /// What Today shows inline. One at most, in this priority (D5): missed yesterday, the week
-    /// card, the reminder offer.
+    /// card, the reminder offer. Reminders that cannot fire yet (1.5.3) come before all three.
     enum Card: Equatable {
+        case reminderPermission
         case missedYesterday(MissedYesterdayCard)
         case week(WeekCard)
         case reminderOffer
@@ -133,14 +134,17 @@ enum InlinePrompts {
         /// The reminder offer was answered ("Turn on", whatever the system said after it, or "Not
         /// now"): it never shows again on this device (D5).
         var reminderOfferEnded: Bool
+        /// The permission card's "Not now": it never shows again on this device (1.5.3).
+        var reminderPermissionEnded: Bool
 
         init(proHiddenWeek: Int? = nil, freeWeeksShown: [Int] = [], freeEnded: Bool = false,
-             missedHiddenDay: Int? = nil, reminderOfferEnded: Bool = false) {
+             missedHiddenDay: Int? = nil, reminderOfferEnded: Bool = false, reminderPermissionEnded: Bool = false) {
             self.proHiddenWeek = proHiddenWeek
             self.freeWeeksShown = freeWeeksShown
             self.freeEnded = freeEnded
             self.missedHiddenDay = missedHiddenDay
             self.reminderOfferEnded = reminderOfferEnded
+            self.reminderPermissionEnded = reminderPermissionEnded
         }
 
         static let empty = DismissalState()
@@ -211,14 +215,22 @@ enum InlinePrompts {
         facts.permissionUndecided && !facts.anyReminderOn && facts.checkInDays >= 2 && !state.reminderOfferEnded
     }
 
-    /// Today's one inline card, or none (D5: at most one at any time): missed yesterday, else the
-    /// week card, else the reminder offer. `ignoresWindow` (DEBUG's `-inlineCard week`) is the
+    /// Whether the permission card shows: a reminder is on, and the system never asked here. The
+    /// account's habits bring their reminders to a new device, and a restore the Daily Reminder's
+    /// switch, with nothing on screen saying that none of them can fire (1.5.3).
+    static func asksReminderPermission(facts: TodayFacts, state: DismissalState) -> Bool {
+        facts.permissionUndecided && facts.anyReminderOn && !state.reminderPermissionEnded
+    }
+
+    /// Today's one inline card, or none (D5: at most one at any time): the reminders' permission,
+    /// else missed yesterday, else the week card, else the reminder offer. `ignoresWindow` (DEBUG's `-inlineCard week`) is the
     /// week card alone, as in 1.4.2. With `facts` left out (`.none`) this is 1.4.2's answer.
     static func card(now: Date, calendar: Calendar, isPro: Bool, lastWeekRate: Double?,
                      state: DismissalState, facts: TodayFacts = .none, ignoresWindow: Bool = false) -> Card? {
         let week = weekCard(now: now, calendar: calendar, isPro: isPro, lastWeekRate: lastWeekRate, state: state,
                             ignoresWindow: ignoresWindow)
         if ignoresWindow { return week.map(Card.week) }
+        if asksReminderPermission(facts: facts, state: state) { return .reminderPermission }
         if let missed = missedYesterdayCard(now: now, calendar: calendar, facts: facts, state: state) {
             return .missedYesterday(missed)
         }
@@ -293,6 +305,13 @@ enum InlinePrompts {
     static func reminderOfferAnswered(in state: DismissalState) -> DismissalState {
         var next = state
         next.reminderOfferEnded = true
+        return next
+    }
+
+    /// The permission card's "Not now". Allowed or refused, the system's own answer hides it.
+    static func reminderPermissionDeclined(in state: DismissalState) -> DismissalState {
+        var next = state
+        next.reminderPermissionEnded = true
         return next
     }
 

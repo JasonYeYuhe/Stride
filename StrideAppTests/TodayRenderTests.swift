@@ -345,6 +345,35 @@ final class TodayRenderTests: XCTestCase {
         XCTAssertFalse(center.events.contains(.request))
     }
 
+    /// A new phone: the account's habit came with its reminder on, and the system never asked. The
+    /// card asks on the tap only; allowed, the habit's reminder is scheduled and the Daily Reminder
+    /// stays off. "Not now" ends it.
+    func testSyncedRemindersAskForPermission() async throws {
+        let run = try habit("Run", checkedIn: [Self.key(6, 3)])
+        run.reminderEnabled = true
+        try context.save()
+        let thursday = Self.local(6, 4, 9)
+        center.status = .notDetermined
+        center.userAllows = true
+        var window = try show(now: thursday, shell: ShellState(launchArguments: [], now: thursday))
+        try await waitUntil("the permission card") { self.element("today.permissionCard", in: window) != nil }
+        XCTAssertTrue(has(appLocalized("Your reminders need permission on this device"), in: window))
+        XCTAssertFalse(center.events.contains(.request), "shown without asking")
+        try activate("today.permissionCard.action", in: window)
+        try await waitUntil("asked, and the habit's reminder scheduled") {
+            self.center.events.contains(.request) && self.center.pending.keys.contains { $0.contains(run.id.uuidString) }
+        }
+        try await waitUntil("the card is gone") { self.element("today.permissionCard", in: window) == nil }
+        XCTAssertFalse(notifications.isReminderEnabled, "the Daily Reminder is not theirs to turn on")
+
+        center.status = .notDetermined
+        window = try show(now: thursday, shell: ShellState(launchArguments: [], now: thursday))
+        try await waitUntil("the permission card again") { self.element("today.permissionCard", in: window) != nil }
+        try activate("today.permissionCard.notNow", in: window)
+        try await waitUntil("declined") { self.element("today.permissionCard", in: window) == nil }
+        XCTAssertTrue(cardState.reminderPermissionEnded)
+    }
+
     // MARK: - D7: the words and the order
 
     /// Saturday 19:00: each row's words in its accessibility value — "2 more · 2 days left" (at

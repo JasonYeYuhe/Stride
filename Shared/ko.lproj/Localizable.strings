@@ -676,6 +676,7 @@
 "Show yesterday" = "어제 보기";
 "Not now" = "나중에";
 "Get a reminder each evening" = "매일 저녁 알림 받기";
+"Your reminders need permission on this device" = "이 기기에서 알림을 받으려면 권한이 필요해요";
 "Turn on" = "켜기";
 
 /* 1.5.1 (RELEASE-1.5.1.md): Statistics' Overview, groups, the Monday review, notes and share */

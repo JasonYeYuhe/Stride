@@ -37,7 +37,7 @@ enum TodayCards {
         let forced = override == .forced
         let inWindow = forced || InlinePrompts.isInWindow(now: now, calendar: calendar)
         // The 1.5.0 cards need the stats only when one of them could show at all.
-        let wantsFacts = live.isTodaySelected || (live.permissionUndecided && !live.anyReminderOn)
+        let wantsFacts = live.isTodaySelected || live.permissionUndecided
         guard inWindow || wantsFacts else { return nil }
         let today = WeeklyReviewMath.today(now: now, calendar: calendar)
         let stats = cache.stats(for: habits, today: today, calendar: calendar)
@@ -199,6 +199,8 @@ struct TodayPromptCard: View {
         case missedYesterday(openCount: Int)
         /// "Get a reminder each evening" / "Turn on".
         case reminderOffer
+        /// "Your reminders need permission on this device" / "Turn on".
+        case reminderPermission
     }
 
     let kind: Kind
@@ -259,13 +261,14 @@ struct TodayPromptCard: View {
         switch kind {
         case .missedYesterday: return "today.missedCard"
         case .reminderOffer: return "today.reminderCard"
+        case .reminderPermission: return "today.permissionCard"
         }
     }
 
     private var icon: String {
         switch kind {
         case .missedYesterday: return "arrow.uturn.backward.circle"
-        case .reminderOffer: return "bell.badge"
+        case .reminderOffer, .reminderPermission: return "bell.badge"
         }
     }
 
@@ -276,6 +279,8 @@ struct TodayPromptCard: View {
             Text("\(count) habits not checked yesterday")
         case .reminderOffer:
             Text("Get a reminder each evening")
+        case .reminderPermission:
+            Text("Your reminders need permission on this device")
         }
     }
 
@@ -284,7 +289,7 @@ struct TodayPromptCard: View {
         switch kind {
         case .missedYesterday:
             Text("Show yesterday")
-        case .reminderOffer:
+        case .reminderOffer, .reminderPermission:
             Text("Turn on")
         }
     }
@@ -317,9 +322,12 @@ struct InlinePromptStore {
     static let missedHiddenDayKey = "stride_missed_card_hidden_day"
     /// The reminder offer answered (D5): never again on this device.
     static let reminderOfferEndedKey = "stride_reminder_offer_ended"
+    /// The permission card's "Not now" (1.5.3): never again on this device.
+    static let reminderPermissionEndedKey = "stride_reminder_permission_ended"
 
     /// Every key this store writes.
-    static let keys = [proHiddenWeekKey, freeWeeksShownKey, freeEndedKey, missedHiddenDayKey, reminderOfferEndedKey]
+    static let keys = [proHiddenWeekKey, freeWeeksShownKey, freeEndedKey, missedHiddenDayKey, reminderOfferEndedKey,
+                       reminderPermissionEndedKey]
 
     static var live: InlinePromptStore {
         InlinePromptStore(defaults: .standard, readOnly: TodayCards.isAutomatedRun)
@@ -331,7 +339,8 @@ struct InlinePromptStore {
             freeWeeksShown: (defaults.array(forKey: Self.freeWeeksShownKey) as? [Int]) ?? [],
             freeEnded: defaults.bool(forKey: Self.freeEndedKey),
             missedHiddenDay: defaults.object(forKey: Self.missedHiddenDayKey) as? Int,
-            reminderOfferEnded: defaults.bool(forKey: Self.reminderOfferEndedKey))
+            reminderOfferEnded: defaults.bool(forKey: Self.reminderOfferEndedKey),
+            reminderPermissionEnded: defaults.bool(forKey: Self.reminderPermissionEndedKey))
     }
 
     func save(_ state: InlinePrompts.DismissalState) {
@@ -349,6 +358,7 @@ struct InlinePromptStore {
             defaults.removeObject(forKey: Self.missedHiddenDayKey)
         }
         defaults.set(state.reminderOfferEnded, forKey: Self.reminderOfferEndedKey)
+        defaults.set(state.reminderPermissionEnded, forKey: Self.reminderPermissionEndedKey)
     }
 }
 

@@ -591,6 +591,8 @@ struct TodayView: View {
             weekCard(week)
         case .reminderOffer:
             reminderOfferCard
+        case .reminderPermission:
+            reminderPermissionCard
         }
     }
 
@@ -651,6 +653,23 @@ struct TodayView: View {
         } onNotNow: {
             withAnimation(.easeInOut(duration: 0.2)) {
                 updateCardState { InlinePrompts.reminderOfferAnswered(in: $0) }
+            }
+        }
+    }
+
+    /// Reminders are on and this device was never asked (1.5.3): "Turn on" asks, and a grant
+    /// schedules what is on. It switches nothing on itself.
+    private var reminderPermissionCard: some View {
+        TodayPromptCard(kind: .reminderPermission) {
+            let notifications = self.notifications
+            let container = modelContext.container
+            Task {
+                _ = await notifications.ensureReminderPermission(schedulingExistingIn: container)
+                await refreshNotificationStatus()
+            }
+        } onNotNow: {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                updateCardState { InlinePrompts.reminderPermissionDeclined(in: $0) }
             }
         }
     }

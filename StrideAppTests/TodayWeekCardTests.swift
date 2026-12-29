@@ -121,7 +121,8 @@ final class TodayWeekCardTests: XCTestCase {
         let store = InlinePromptStore(defaults: scratch.defaults)
         XCTAssertEqual(store.state, .empty)
         let state = InlinePrompts.DismissalState(proHiddenWeek: 20_605, freeWeeksShown: [20_598, 20_605], freeEnded: true,
-                                                 missedHiddenDay: 20_606, reminderOfferEnded: true)
+                                                 missedHiddenDay: 20_606, reminderOfferEnded: true,
+                                                 reminderPermissionEnded: true)
         store.save(state)
         XCTAssertEqual(InlinePromptStore(defaults: scratch.defaults).state, state)
         store.save(.empty)
@@ -204,13 +205,15 @@ final class TodayWeekCardTests: XCTestCase {
         let keys = InlinePromptStore.keys + [ReviewPrompter.installDateKey]
         XCTAssertTrue(keys.contains(InlinePromptStore.missedHiddenDayKey))
         XCTAssertTrue(keys.contains(InlinePromptStore.reminderOfferEndedKey))
+        XCTAssertTrue(keys.contains(InlinePromptStore.reminderPermissionEndedKey))
         // Whatever an earlier build of this branch may have left behind goes first.
         for key in keys { standard.removeObject(forKey: key) }
 
         XCTAssertTrue(TodayCards.isAutomatedRun)
         XCTAssertTrue(InlinePromptStore.live.readOnly)
         InlinePromptStore.live.save(.init(proHiddenWeek: 20_605, freeWeeksShown: [20_598], freeEnded: true,
-                                          missedHiddenDay: 20_606, reminderOfferEnded: true))
+                                          missedHiddenDay: 20_606, reminderOfferEnded: true,
+                                          reminderPermissionEnded: true))
         ReviewPrompter.live.recordInstallDateIfNeeded()
         for key in keys {
             XCTAssertNil(standard.object(forKey: key), "\(key) written by an automated run")
