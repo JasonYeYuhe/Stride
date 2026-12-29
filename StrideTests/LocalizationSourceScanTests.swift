@@ -89,6 +89,7 @@ final class LocalizationSourceScanTests: XCTestCase {
             "days",           // the paywall's trial length (PaywallModel.trialDays), 1.4.2 D4
             "points",         // Weekly Review's change against the previous week, 1.4.2 D8
             "StatsInsights.percent(rate)",   // the 8-Week Trend's bar label (1.5.1, S3)
+            "StatsInsights.percent(progress)", "StatsInsights.percent(entry.progress)",   // Today's ring, the widgets (1.5.2)
         ]
         let strings = [
             "error", "newError", "email", "habitName", "habit.emoji", "habit.name", "unit",
@@ -418,12 +419,13 @@ final class LocalizationSourceScanTests: XCTestCase {
     /// RELEASE-1.4.2.md O25 / D19: each locale's keywords (metadata/<locale>/keywords.txt, which
     /// push_metadata.py sends stripped and truncates past 100) fit App Store Connect's 100
     /// characters, are comma-separated with no space after a comma and no empty or repeated term,
-    /// lead with the locale's "unlimited" and "free" (the name supplies "habit"), and repeat no word
+    /// lead with the locale's "unlimited" and "free" (the name supplies "habit"; English dropped "free"
+    /// in 1.5.2, where it brought no position while 免费 and 무료 do), and repeat no word
     /// of the app's name or subtitle, which the store already indexes. Latin words count with or
     /// without a plural "s"; CJK terms are compared whole.
     func testStoreKeywordsFitAndLeadWithUnlimitedAndFree() throws {
         let leads: [String: [String]] = [
-            "en-US": ["unlimited", "free"], "es-ES": ["ilimitados", "gratis"], "ja": ["無制限", "無料"],
+            "en-US": ["unlimited"], "es-ES": ["ilimitados", "gratis"], "es-MX": ["ilimitados", "gratis"], "ja": ["無制限", "無料"],
             "ko": ["무제한", "무료"], "zh-Hans": ["无限", "免费"], "zh-Hant": ["無限", "免費"],
         ]
         func read(_ locale: String, _ file: String) throws -> String {
@@ -437,7 +439,7 @@ final class LocalizationSourceScanTests: XCTestCase {
             let terms = keywords.components(separatedBy: ",")
             XCTAssertFalse(terms.contains { $0.trimmingCharacters(in: .whitespaces).isEmpty }, "\(locale): an empty keyword")
             XCTAssertEqual(Set(terms.map { $0.lowercased() }).count, terms.count, "\(locale): a repeated keyword")
-            XCTAssertEqual(Array(terms.prefix(2)), lead, "\(locale): O25 leads with unlimited and free")
+            XCTAssertEqual(Array(terms.prefix(lead.count)), lead, "\(locale): O25 leads with unlimited and free")
 
             let indexed = Set(try (read(locale, "name") + " " + read(locale, "subtitle")).lowercased()
                 .components(separatedBy: CharacterSet.whitespaces.union(.punctuationCharacters))

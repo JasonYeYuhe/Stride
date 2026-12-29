@@ -1,0 +1,58 @@
+{
+  "01_today": {
+    "en-US": "Track unlimited habits",
+    "es-ES": "Hábitos sin límite",
+    "ja": "習慣をいくつでも記録",
+    "ko": "개수 제한 없이 습관 기록",
+    "zh-Hans": "习惯数量不设上限",
+    "zh-Hant": "習慣數量不設上限"
+  },
+  "02_widget": {
+    "en-US": "Check off without\nopening the app",
+    "es-ES": "Marca tus hábitos\nsin abrir la app",
+    "ja": "アプリを開かずに\nチェック",
+    "ko": "앱을 열지 않고\n바로 체크",
+    "zh-Hans": "不打开 App\n也能打卡",
+    "zh-Hant": "不開 App\n也能打勾完成"
+  },
+  "03_history": {
+    "en-US": "Streaks and\na 12-week heatmap",
+    "es-ES": "Rachas y un mapa de calor\nde 12 semanas",
+    "ja": "連続記録と\n12週間のヒートマップ",
+    "ko": "연속 기록과\n12주 히트맵",
+    "zh-Hans": "连续天数\n和 12 周热力图",
+    "zh-Hant": "連續天數\n和 12 週熱力圖"
+  },
+  "04_schedule": {
+    "en-US": "Daily, weekly\nor your own days",
+    "es-ES": "A diario, varias veces por\nsemana o los días que elijas",
+    "ja": "毎日でも、週に数回でも\n決めた曜日だけでも",
+    "ko": "매일, 주 N회,\n원하는 요일마다",
+    "zh-Hans": "每天、每周几次\n或自选星期几",
+    "zh-Hant": "每天、每週幾次\n或自選星期幾"
+  },
+  "05_reminders": {
+    "en-US": "A reminder\nfor each habit",
+    "es-ES": "Un recordatorio\npara cada hábito",
+    "ja": "習慣ごとに\nリマインダー",
+    "ko": "습관마다\n따로 알림",
+    "zh-Hans": "每个习惯\n都有自己的提醒",
+    "zh-Hant": "每個習慣\n都有自己的提醒"
+  },
+  "06_weekly_review": {
+    "en-US": "Your week, reviewed\nStride Pro",
+    "es-ES": "Tu semana, en resumen\nStride Pro",
+    "ja": "1週間をふり返る\nStride Pro",
+    "ko": "한 주 돌아보기\nStride Pro",
+    "zh-Hans": "回顾你的一周\nStride Pro",
+    "zh-Hant": "回顧你的一週\nStride Pro"
+  },
+  "07_overview": {
+    "en-US": "Every habit at a glance\nStride Pro",
+    "es-ES": "Todos tus hábitos de un vistazo\nStride Pro",
+    "ja": "すべての習慣をひと目で\nStride Pro",
+    "ko": "모든 습관을 한눈에\nStride Pro",
+    "zh-Hans": "所有习惯，一目了然\nStride Pro",
+    "zh-Hant": "所有習慣，一目了然\nStride Pro"
+  }
+}

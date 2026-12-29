@@ -27,6 +27,9 @@ struct StatsView: View {
     /// Every number on this screen comes from here (RELEASE-1.4.1.md D3), read once per render
     /// (`readStats`) and handed down — never kept across renders.
     @Environment(\.statsCache) private var cache
+    /// The chip with keyboard focus, so the row can scroll to it (RELEASE-1.5.2.md S3.2).
+    @FocusState private var focusedChip: StatsScope?
+    private static let focusRingRoom: CGFloat = 4
     #if DEBUG
     /// Counts this view's creations for the hosted shell tests (`ShellTabLifetime`).
     @StateObject private var lifetime: ShellTabLifetime
@@ -215,33 +218,40 @@ struct StatsView: View {
     /// All, then each group with a live member (its colour dot), then each habit; scrolling
     /// horizontally as before 1.5.1 (no ⌘1…⌘9).
     private func chipRow(groups: [HabitGroup], scope: StatsScope?) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                StatsScopeChip(title: appLocalized("All"), dot: nil, tint: Color(hex: OverviewCard.allTintHex) ?? .green,
-                               isSelected: scope == .all)
-                    .onTapGesture { pick(.all) }
-                    .accessibilityAction { pick(.all) }
-                    .accessibilityIdentifier(StatsScopeChip.allIdentifier)
-                ForEach(groups) { group in
-                    StatsScopeChip(title: group.name, dot: group.color, tint: group.color,
-                                   isSelected: scope == .group(group.id))
-                        .onTapGesture { pick(.group(group.id)) }
-                        .accessibilityAction { pick(.group(group.id)) }
-                        .accessibilityIdentifier(StatsScopeChip.groupIdentifier(group.id))
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    StatsScopeChip(title: appLocalized("All"), dot: nil, tint: Color(hex: OverviewCard.allTintHex) ?? .green,
+                                   isSelected: scope == .all) { pick(.all) }
+                        .accessibilityIdentifier(StatsScopeChip.allIdentifier)
+                        .focused($focusedChip, equals: .all)
+                        .id(StatsScope.all)
+                    ForEach(groups) { group in
+                        StatsScopeChip(title: group.name, dot: group.color, tint: group.color,
+                                       isSelected: scope == .group(group.id)) { pick(.group(group.id)) }
+                            .accessibilityIdentifier(StatsScopeChip.groupIdentifier(group.id))
+                            .focused($focusedChip, equals: .group(group.id))
+                            .id(StatsScope.group(group.id))
+                    }
+                    ForEach(habits) { habit in
+                        HabitChip(
+                            habit: habit,
+                            isSelected: scope == .habit(habit.id)
+                        ) { pick(.habit(habit.id)) }
+                            .focused($focusedChip, equals: .habit(habit.id))
+                            .id(StatsScope.habit(habit.id))
+                    }
                 }
-                ForEach(habits) { habit in
-                    HabitChip(
-                        habit: habit,
-                        isSelected: scope == .habit(habit.id)
-                    )
-                    .onTapGesture { pick(.habit(habit.id)) }
-                    // .onTapGesture is not the element's activation: without this,
-                    // VoiceOver and Full Keyboard Access (AXPress on the Mac) find a
-                    // button that does nothing (gate 10, 2026-10-20).
-                    .accessibilityAction { pick(.habit(habit.id)) }
-                }
+                .padding(.horizontal)
+                // Room for the focus ring, which the scroll view clips; taken back below.
+                .padding(.vertical, Self.focusRingRoom)
             }
-            .padding(.horizontal)
+            .padding(.vertical, -Self.focusRingRoom)
+            // Tab reaches chips past the edge, and the scroll view does not follow by itself.
+            .onChange(of: focusedChip) { _, chip in
+                guard let chip else { return }
+                withAnimation { proxy.scrollTo(chip, anchor: .center) }
+            }
         }
     }
 
@@ -514,31 +524,34 @@ extension View {
 }
 
 // MARK: - Habit Chip
+/// A Button, not a tap gesture: Tab stops on it and Space picks it (RELEASE-1.5.2.md S3.2).
 struct HabitChip: View {
     let habit: Habit
     let isSelected: Bool
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text(habit.emoji)
-            Text(habit.name)
-                .font(.subheadline.weight(.medium))
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(habit.emoji)
+                Text(habit.name)
+                    .font(.subheadline.weight(.medium))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(
+                Capsule()
+                    .fill(isSelected ? habit.color.opacity(0.2) : Color.appSecondaryBackground)
+            )
+            .overlay(
+                Capsule()
+                    .stroke(isSelected ? habit.color : .clear, lineWidth: 1.5)
+            )
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(isSelected ? habit.color.opacity(0.2) : Color.appSecondaryBackground)
-        )
-        .overlay(
-            Capsule()
-                .stroke(isSelected ? habit.color : .clear, lineWidth: 1.5)
-        )
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
         .accessibilityLabel(isSelected ? "\(habit.name), selected" : "\(habit.name)")
-        // The chip stays actionable when selected, so .isSelected has to be added to .isButton
-        // rather than replace it — otherwise it reads as a static status label.
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -554,35 +567,39 @@ struct StatsScopeChip: View {
     let dot: Color?
     let tint: Color
     let isSelected: Bool
+    let action: () -> Void
 
     /// Handles for the hosted tests and the sweep.
     static let allIdentifier = "stats.chip.all"
     static func groupIdentifier(_ id: UUID) -> String { "stats.chip.group.\(id.uuidString)" }
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let dot {
-                Circle()
-                    .fill(dot)
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let dot {
+                    Circle()
+                        .fill(dot)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: title)
+                    .font(.subheadline.weight(.medium))
             }
-            Text(verbatim: title)
-                .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(
+                Capsule()
+                    .fill(isSelected ? tint.opacity(0.2) : Color.appSecondaryBackground)
+            )
+            .overlay(
+                Capsule()
+                    .stroke(isSelected ? tint : .clear, lineWidth: 1.5)
+            )
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(isSelected ? tint.opacity(0.2) : Color.appSecondaryBackground)
-        )
-        .overlay(
-            Capsule()
-                .stroke(isSelected ? tint : .clear, lineWidth: 1.5)
-        )
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
         .accessibilityLabel(isSelected ? "\(title), selected" : "\(title)")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

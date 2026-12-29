@@ -1,0 +1,58 @@
+Los grandes cambios no ocurren de la noche a la mañana: se construyen día a día. Stride es la app de hábitos que te ayuda a ser constante, ver tu progreso y seguir adelante, racha a racha.
+
+CREA TUS HÁBITOS EN SEGUNDOS
+
+Empieza de cero o con una plantilla, y marca cada hábito con un solo toque. Dale a cada uno un emoji y un color, y ordena la lista a tu gusto.
+
+No todo es sí o no: con los hábitos medibles defines un objetivo diario y su unidad, como «Beber agua, 8 vasos» o «Correr, 5 km».
+
+No todos los hábitos son diarios: elige todos los días, un número de veces por semana o solo ciertos días.
+
+RACHAS QUE TE IMPULSAN
+
+Stride cuenta tus rachas automáticamente. Los días que un hábito no toca son de descanso y no rompen la racha, y en un hábito de veces por semana, la racha cuenta semanas, no días. Comparte cualquier racha como imagen.
+
+ESTADÍSTICAS Y MAPA DE CALOR
+
+Sigue tu progreso con un mapa de calor de tus últimas 12 semanas. Consulta tu racha actual y la mejor, una puntuación de fuerza que se recupera si fallas un día, tu porcentaje de cumplimiento de los últimos 30 días y en qué días de la semana rindes más. En los hábitos de días concretos, ese porcentaje solo cuenta los días que tocaba. ¿Un olvido? Corrige los días pasados en tu historial.
+
+WIDGETS (iPhone y iPad)
+
+Widgets pequeño, mediano y grande en la pantalla de inicio (extragrande en iPad), y circular, en línea y rectangular en la de bloqueo. Mira tu progreso de hoy sin abrir la app y marca tus hábitos desde los widgets mediano y grande.
+
+RECORDATORIOS PARA CADA HÁBITO
+
+Dale a cada hábito su propio recordatorio, a la hora que elijas: meditar a las 7:00, diario a las 21:00. Márcalo como hecho o posponlo desde la notificación.
+
+SINCRONIZACIÓN ENTRE DISPOSITIVOS
+
+Marca tus hábitos en el iPhone, revisa tus estadísticas en el iPad y cierra el día en el Mac. Con una cuenta gratuita, tus datos te acompañan.
+
+CASI TODO ES GRATIS
+
+Hábitos ilimitados y medibles, frecuencias flexibles, widgets, recordatorios, mapa de calor y estadísticas, plantillas, compartir rachas, exportación en CSV o JSON y sincronización.
+
+STRIDE PRO
+
+Stride Pro añade tres cosas:
+
+• Grupos de hábitos: crea grupos y consulta la visión general de cada uno en Estadísticas.
+• Análisis avanzado: la tarjeta de Análisis, la tendencia de 8 semanas, el gráfico de fuerza, tus 5 rachas más largas y una visión general de todos tus hábitos.
+• Resumen semanal: cualquier semana de un vistazo, con lo que ha mejorado, lo que está en riesgo y tus notas, además de una notificación cada lunes si quieres.
+
+TU PRIVACIDAD IMPORTA
+
+Stride guarda tus hábitos en tu dispositivo mientras no inicies sesión para sincronizar. Cuando lo haces, se envían al servidor propio de Stride, que los usa solo para mantener tus dispositivos al día: nunca se venden ni se comparten con fines publicitarios. Stride recopila informes anónimos de fallos y diagnóstico para corregir errores; no incluyen el contenido de tus hábitos ni se vinculan a tu identidad.
+
+EMPIEZA HOY
+
+No necesitas un lunes ni un año nuevo. Necesitas hoy. Descarga Stride y marca tu primer hábito.
+
+INFORMACIÓN DE COMPRA Y SUSCRIPCIÓN
+
+Stride Pro se ofrece como suscripción mensual o anual de renovación automática, o como compra única «De por vida», que no se renueva.
+
+Para las suscripciones: el pago se cargará a tu cuenta de Apple al confirmar la compra. La suscripción se renueva automáticamente a menos que la renovación automática se desactive al menos 24 horas antes del final del periodo en curso, y el cobro se realiza en las 24 horas previas al final de ese periodo. Si se ofrece una prueba gratuita, se te cobrará cuando termine, a menos que la canceles al menos 24 horas antes de que termine. La parte no utilizada de una prueba termina cuando te suscribes. Puedes gestionar o cancelar tu suscripción en los ajustes de tu cuenta de la App Store.
+
+Términos de uso: https://jasonyeyuhe.github.io/stride-site/terms
+Política de privacidad: https://jasonyeyuhe.github.io/stride-site/privacy

@@ -18,7 +18,7 @@ import asc_api as a
 V1 = "https://api.appstoreconnect.apple.com/v1"
 APP_ID = "6761262334"
 META = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "metadata")
-LOCALES = {"en-US": "en-US", "es-ES": "es-ES", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant"}
+LOCALES = {"en-US": "en-US", "es-ES": "es-ES", "es-MX": "es-MX", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant"}
 
 
 def call(method, url, **kw):
@@ -58,6 +58,9 @@ def main():
             want = text(meta, platform)
             loc = by.get(asc)
             if loc is None:
+                if asc == "es-MX":  # new in iOS 1.5.2; an older or Mac record may lack it
+                    print("  es-MX: not on this version")
+                    continue
                 sys.exit(f"✗ {platform} has no {asc} localization")
             have = (loc["attributes"].get("promotionalText") or "").strip()
             if have == want:

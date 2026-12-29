@@ -510,6 +510,28 @@ final class WeeklyReviewMathTests: XCTestCase {
         XCTAssertEqual(next.changePoints, 50)
     }
 
+    /// RELEASE-1.5.2.md S3.3: a habit that counted last week but has no rate yet this week has left
+    /// the ring's average, so a change line of the others would not explain the ring. Thursday
+    /// 06-11: Fridays Only was missed on 06-05 (0 %) and is not due before tomorrow; Daily went 4 of 7
+    /// → 4 of 4. Last week's ring was (57 + 0) ÷ 2, this week's is 100 %, and the line said +43.
+    func testAHabitThatLeftTheRingHidesTheChangeLine() {
+        let daily = habit(created: key(5, 1))
+        checkIn(daily, on: keys(key(6, 1), through: key(6, 4)) + keys(key(6, 8), through: key(6, 11)))
+        let friday = habit(.specificDays, activeDays: 1 << 5, created: key(5, 1))
+        let thisWeek = week(of: key(6, 8))
+
+        let thursday = review([daily, friday], today: key(6, 11), week: thisWeek)
+        XCTAssertEqual(thursday.rows.map(\.rate), [1, nil])
+        XCTAssertEqual(thursday.rows[1].previousRate, 0, "it was in last week's ring")
+        XCTAssertEqual(thursday.rows.map(\.changePoints), [43, nil])
+        XCTAssertNil(thursday.changePoints, "the ring lost a habit the line leaves out")
+        XCTAssertEqual(thursday.mostImproved, 0, "the highlight names one habit, and stays")
+
+        // A row that was in neither ring still does not hide it.
+        let later = habit(created: key(6, 20))
+        XCTAssertEqual(review([daily, later], today: key(6, 11), week: thisWeek).changePoints, 43)
+    }
+
     /// Pre-freeze review A6, Monday to Wednesday: a Mon/Wed/Fri habit created Saturday 06-06 had
     /// nothing due last week (no ring, one dash row), while Monday 06-08's check-in counts this
     /// week. The review opens on this week, "so far". Before the check-in neither week has
