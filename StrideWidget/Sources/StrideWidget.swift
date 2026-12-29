@@ -761,6 +761,7 @@ struct HabitRowLabel: View {
                     Image(systemName: "flame.fill")
                     Text(habit.streakInWeeks ? "\(habit.streak)w" : "\(habit.streak)d")
                 }
+                .fixedSize()
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.orange)
             }
@@ -969,6 +970,14 @@ struct StrideWidgetEntryView: View {
     let entry: HabitEntry
 
     var body: some View {
+        // The extension measures the text and the system draws it. With Stride in Japanese on an
+        // English iPhone the two picked different fonts for the same name, and "30分読書" was cut to
+        // "30分…" beside an empty half row. A named language makes both pick the same one.
+        content
+            .typesettingLanguage(Locale.current.language)
+    }
+
+    @ViewBuilder private var content: some View {
         switch family {
         case .systemSmall:
             SmallWidgetView(entry: entry)
