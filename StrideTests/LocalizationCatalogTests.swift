@@ -349,7 +349,7 @@ final class LocalizationCatalogTests: XCTestCase {
     /// Strings from screens that used to be entirely untranslated, resolved as the app would.
     func testScreensThatUsedToRenderInEnglishAreTranslated() throws {
         let ja = try lproj("ja")
-        for key in ["Measurable", "Times per week", "Weekly Review", "Habit Templates", "Welcome to Stride",
+        for key in ["Measurable", "Times per week", "Weekly Review", "Habit Templates", "Pick a habit to start",
                     "Delete Account?", "%lld week streak", "Drink Water", "Health & Fitness",
                     "weeks (unit after %lld)", "Restore from Backup…", "Sync is paused for maintenance. Your data is safe on this device and will sync when the pause ends.",
                     // M2 (1.3.1): the sync rows and the account screen.

@@ -19,8 +19,6 @@ enum PaywallTrigger: String, CaseIterable, Hashable, Identifiable {
     case groups
     /// Settings' Upgrade to Pro row, and the default.
     case settings
-    /// Onboarding's "What's in Stride Pro" (D12).
-    case onboarding
     /// Settings' "Pro ended on <date>" row, with Resubscribe.
     case lapsed
 

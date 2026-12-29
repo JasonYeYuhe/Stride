@@ -212,18 +212,9 @@
 "Play Music" = "Tocar música";
 "Write 500 Words" = "Escribir 500 palabras";
 "Photography" = "Fotografía";
-"Welcome to Stride" = "Te damos la bienvenida a Stride";
-"Build better habits, one day at a time" = "Crea mejores hábitos, día a día";
-"Track Daily Habits" = "Registra tus hábitos diarios";
 "Check off habits each day and build streaks" = "Marca tus hábitos cada día y construye rachas";
-"See Your Progress" = "Mira tu progreso";
-"View streaks, completion rates, and patterns" = "Consulta rachas, tasas de cumplimiento y patrones";
-"Sync Everywhere" = "Sincroniza en todas partes";
-"Sign in to keep habits in sync across devices" = "Inicia sesión para sincronizar tus hábitos entre dispositivos";
 "Skip" = "Omitir";
 "Back" = "Atrás";
-"Next" = "Siguiente";
-"Get Started" = "Empezar";
 "Best Streak (weeks)" = "Mejor racha (semanas)";
 "Share streak" = "Compartir racha";
 "Share Streak" = "Compartir racha";
@@ -297,7 +288,6 @@
 "In progress" = "En curso";
 "Error: %@" = "Error: %@";
 "Add %@" = "Añadir %@";
-"Page %lld of %lld" = "Página %lld de %lld";
 "Week of %@" = "Semana del %@";
 "30-day average" = "Media de 30 días";
 "Strongest on %@" = "Tu mejor día: %@";
@@ -660,14 +650,12 @@
 
 /* Today's "Your week" card (D12), on Monday and Tuesday: for Pro, last week's overall rate
    and a button to the review; for a free user, no number, and the same button opens the paywall.
-   Its close button hides it until next week (Pro), or for good (free).
-   "What's in Stride Pro" is a text button on onboarding's last page that opens the paywall. */
+   Its close button hides it until next week (Pro), or for good (free). */
 "Last week: %lld%%" = "La semana pasada: %lld%%";
 "Your Weekly Review is ready" = "Tu resumen semanal está listo";
 "See your Weekly Review" = "Ver tu resumen semanal";
 "Hide until next week" = "Ocultar hasta la próxima semana";
 "Don't show again" = "No volver a mostrar";
-"What's in Stride Pro" = "Qué incluye Stride Pro";
 
 /* 1.5.0 Weekly Review step 2 (RELEASE-1.5.0.md D6) */
 "Previous week" = "Semana anterior";
@@ -715,3 +703,9 @@
 "Delete “%@”?" = "¿Eliminar «%@»?";
 "Move Up" = "Mover arriba";
 "Move Down" = "Mover abajo";
+
+/* 1.5.3. The first run: pick up to three habits, then the evening reminder. */
+"Pick a habit to start" = "Elige un hábito para empezar";
+"Pick up to 3. You can add more later." = "Elige hasta 3. Puedes añadir más después.";
+"Create my own" = "Crear el mío";
+"Already use Stride? Sign in" = "¿Ya usas Stride? Inicia sesión";

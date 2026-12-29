@@ -447,7 +447,6 @@ final class PaywallRenderTests: XCTestCase {
             .today: appLocalized("Look back at any week"),
             .groups: appLocalized("Create groups and see an Overview of each"),
             .settings: appLocalized("Almost everything is free. Pro adds three things."),
-            .onboarding: appLocalized("Almost everything is free. Pro adds three things."),
             .lapsed: appLocalized("Welcome back"),
         ]
         let titles: [ProPaywallView.ProFeature: String] = [
@@ -477,7 +476,6 @@ final class PaywallRenderTests: XCTestCase {
             .today: [.weeklyReview, .habitGroups, .advancedAnalytics],
             .groups: [.habitGroups, .advancedAnalytics, .weeklyReview],
             .settings: [.habitGroups, .advancedAnalytics, .weeklyReview],
-            .onboarding: [.habitGroups, .advancedAnalytics, .weeklyReview],
             .lapsed: [.habitGroups, .advancedAnalytics, .weeklyReview],
         ]
         for trigger in PaywallTrigger.allCases {

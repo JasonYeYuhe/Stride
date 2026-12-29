@@ -1,247 +1,361 @@
 import SwiftUI
+import SwiftData
+import UserNotifications
 
-struct OnboardingView: View {
-    @State private var currentPage = 0
-    @AccessibilityFocusState private var focusedPage: Int?
-    @Binding var isPresented: Bool
-    /// "What's in Stride Pro" on the last page (RELEASE-1.4.2.md D12): the paywall, `.onboarding`.
-    /// Only on that tap; nothing opens on its own, and Get Started is unchanged.
-    @State private var showingPro = false
-    /// Whether to offer "What's in Stride Pro" (`isPro`, observed).
-    private let store = StoreService.shared
+/// The first run (1.5.3): what `FirstRun` decides, done. One per process, not per window: two iPad
+/// windows both present it, and a model each would save the picks twice.
+@MainActor
+@Observable
+final class FirstRunModel {
+    static let shared = FirstRunModel()
 
-    private let pages: [OnboardingPage] = [
-        OnboardingPage(
-            symbol: "figure.walk",
-            title: "Welcome to Stride",
-            subtitle: "Build better habits, one day at a time"
-        ),
-        OnboardingPage(
-            symbol: "checkmark.circle.fill",
-            title: "Track Daily Habits",
-            subtitle: "Check off habits each day and build streaks"
-        ),
-        OnboardingPage(
-            symbol: "chart.bar.fill",
-            title: "See Your Progress",
-            subtitle: "View streaks, completion rates, and patterns"
-        ),
-        OnboardingPage(
-            symbol: "icloud.fill",
-            title: "Sync Everywhere",
-            subtitle: "Sign in to keep habits in sync across devices"
-        ),
-    ]
+    /// What it reads and writes, as values, so the hosted tests pass their own.
+    struct Environment {
+        var notifications: NotificationService
+        var defaults: UserDefaults
+        var cards: InlinePromptStore
+        var templates: HabitTemplateAdd.Environment
+        /// A session is stored: an account's habits are coming, so no starter habit is saved.
+        var hasStoredSession: @MainActor () -> Bool
 
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: 0) {
-                pageView(pages[currentPage], isLast: currentPage == pages.count - 1)
-
-                #if os(iOS)
-                // Page dots
-                HStack(spacing: 8) {
-                    ForEach(pages.indices, id: \.self) { index in
-                        Circle()
-                            .fill(index == currentPage ? Color.green : Color.secondary.opacity(0.3))
-                            .frame(width: 8, height: 8)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Page \(currentPage + 1) of \(pages.count)")
-                .padding(.bottom, 16)
-                #else
-                macOSControls
-                    .padding(.bottom, 24)
-                #endif
-            }
-
-            // Skip button
-            if currentPage < pages.count - 1 {
-                Button("Skip") {
-                    completeOnboarding()
-                }
-                .foregroundStyle(.secondary)
-                .padding()
-            }
-        }
-        #if os(iOS)
-        .gesture(
-            DragGesture(minimumDistance: 30)
-                .onEnded { value in
-                    if value.translation.width < -30, currentPage < pages.count - 1 {
-                        goToPage(currentPage + 1)
-                    } else if value.translation.width > 30, currentPage > 0 {
-                        goToPage(currentPage - 1)
-                    }
-                }
-        )
-        .accessibilityAction(.escape) { completeOnboarding() }
-        // VoiceOver swallows the drag gesture above, so these rotor actions are the
-        // only way through onboarding; offer them only when they can actually move.
-        .accessibilityActions {
-            if currentPage < pages.count - 1 {
-                Button("Next") { goToPage(currentPage + 1) }
-            }
-            if currentPage > 0 {
-                Button("Back") { goToPage(currentPage - 1) }
-            }
-        }
-        #else
-        .frame(minWidth: 500, minHeight: 450)
-        #endif
-        .sheet(isPresented: $showingPro) {
-            ProPaywallView(trigger: .onboarding)
+        /// The app's own.
+        @MainActor static var live: Environment {
+            Environment(notifications: .shared, defaults: .standard, cards: .live, templates: .live,
+                        hasStoredSession: { AuthService.shared.hasStoredSession })
         }
     }
 
-    // MARK: - Page Content
+    private(set) var run = FirstRun()
+    /// The cover (iOS) or sheet (Mac) is up.
+    var isShowing = false
+    var showsSaveError = false
+    /// Create my own, or Sign in: what `takeFollowUp` hands to the first window whose cover went.
+    private(set) var followUp: FirstRun.FollowUp?
 
-    @ViewBuilder
-    private func pageView(_ page: OnboardingPage, isLast: Bool) -> some View {
-        VStack(spacing: 24) {
-            Spacer()
+    @ObservationIgnored private let injected: Environment?
+    private var environment: Environment { injected ?? .live }
 
-            // Same spacing as the enclosing VStack, so wrapping these three for
-            // VoiceOver leaves the rendered layout unchanged.
-            VStack(spacing: 24) {
-                Image(systemName: page.symbol)
-                    .scaledSystemFont(size: 72, relativeTo: .largeTitle)
-                    .foregroundStyle(.green)
-                    .symbolRenderingMode(.hierarchical)
-                    .accessibilityHidden(true)
-                    // Decoration: past .accessibility2 it only pushes the page's text and, on
-                    // the last page, Get Started toward the bottom of a page that does not scroll.
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    init(environment: Environment? = nil) { injected = environment }
 
-                Text(page.title)
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .multilineTextAlignment(.center)
+    /// The Daily Reminder's time, which the second screen starts from (20:00 unless it was set).
+    var reminderTime: Date { environment.notifications.reminderTime }
 
-                Text(page.subtitle)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityFocused($focusedPage, equals: currentPage)
+    /// Once the store is open, and before any window draws over it (`StrideApp.prepareStore`).
+    func decide(in context: ModelContext) {
+        let count = try? context.fetchCount(FetchDescriptor<Habit>())
+        switch FirstRun.decision(completed: environment.defaults.bool(forKey: FirstRun.completedKey),
+                                 habitCount: count, hasStoredSession: environment.hasStoredSession()) {
+        case .show: isShowing = true
+        case .skip(let marksCompleted): if marksCompleted { markCompleted() }
+        }
+    }
 
-            Spacer()
+    func toggle(_ template: HabitTemplate) { run.toggle(template.name) }
+    func back() { run.back() }
 
-            if isLast {
-                // One block, so the page's 24-pt spacing does not open between the two buttons:
-                // Get Started where it was, and the 60 pt under it is now the Pro link (44 + 16).
-                VStack(spacing: 0) {
-                    Button(action: completeOnboarding) {
-                        Text("Get Started")
-                            .font(.headline)
-                            .frame(maxWidth: 280)
-                            .padding(.vertical, 14)
+    /// Skip (nil), Create my own, or Sign in.
+    func leave(for followUp: FirstRun.FollowUp? = nil) {
+        guard run.leave() else { return }
+        self.followUp = followUp
+        close()
+    }
+
+    /// Continue on the first screen: the reminder question, or the end when there is none to ask.
+    func continueFromPicks(in context: ModelContext) async {
+        guard run.begin() else { return }
+        let undecided = await environment.notifications.checkPermission() == .notDetermined
+        if FirstRun.asksAboutReminder(permissionUndecided: undecided,
+                                      dailyReminderOn: environment.notifications.isReminderEnabled) {
+            run.showReminder()
+        } else {
+            _ = saveAndClose(in: context)
+        }
+    }
+
+    /// Turn on: the permission first, over this screen, then the picks, then the reminder. Refused,
+    /// the first run still completes; Settings says where to allow it.
+    func turnOnReminder(at time: Date, in context: ModelContext) async {
+        guard run.begin() else { return }
+        let notifications = environment.notifications
+        let allowed = await notifications.ensureReminderPermission() == .allowed
+        // False only for a failed save: a sign-in meanwhile has closed this already, and the
+        // reminder is still what the user asked for.
+        guard saveAndClose(in: context) else { return }
+        environment.cards.save(InlinePrompts.reminderOfferAnswered(in: environment.cards.state))
+        guard allowed else { return }
+        notifications.reminderTime = time
+        notifications.isReminderEnabled = true
+        notifications.permissionGranted(schedulingExistingIn: context.container)
+    }
+
+    /// Not now: Today's reminder card may still ask, once, after two days of check-ins.
+    func declineReminder(in context: ModelContext) {
+        guard run.begin() else { return }
+        _ = saveAndClose(in: context)
+    }
+
+    /// A session arrived while it was up (a login link tapped in Mail, the Mac's Settings window).
+    func signedIn() {
+        guard isShowing, run.end(droppingPicks: true) else { return }
+        close()
+    }
+
+    /// What the closed first run leads to, once.
+    func takeFollowUp() -> FirstRun.FollowUp? {
+        defer { followUp = nil }
+        return followUp
+    }
+
+    /// False when the save failed, and then nothing was written.
+    private func saveAndClose(in context: ModelContext) -> Bool {
+        if environment.hasStoredSession() { run.end(droppingPicks: true) }
+        let picks = run.orderedPicks.compactMap { name in
+            HabitTemplateLibrary.templates.first { $0.name == name }
+        }
+        if !picks.isEmpty, HabitTemplateAdd.add(picks, in: context, environment: environment.templates) == nil {
+            run.saveFailed()
+            showsSaveError = true
+            return false
+        }
+        run.end(droppingPicks: false)
+        close()
+        return true
+    }
+
+    private func close() {
+        markCompleted()
+        isShowing = false
+    }
+
+    private func markCompleted() {
+        environment.defaults.set(true, forKey: FirstRun.completedKey)
+    }
+
+    #if DEBUG
+    /// `-firstRun habits|reminder`: this screen at launch, with one habit picked, for the sweep.
+    func show(_ screen: FirstRun.Screen) {
+        run.toggle(FirstRun.templateNames[0])
+        if screen == .reminder, run.begin() { run.showReminder() }
+        isShowing = true
+    }
+    #endif
+}
+
+/// The first run's two screens: pick a habit, then an evening reminder.
+struct OnboardingView: View {
+    @Bindable var model: FirstRunModel
+
+    @Environment(\.modelContext) private var modelContext
+    @State private var reminderTime: Date
+    @AccessibilityFocusState private var titleFocused: Bool
+    /// As HabitTemplatesView's: grows with the emoji.
+    @ScaledMetric(relativeTo: .title2) private var emojiWidth: CGFloat = 36
+    private let auth = AuthService.shared
+
+    init(model: FirstRunModel) {
+        self.model = model
+        _reminderTime = State(initialValue: model.reminderTime)
+    }
+
+    private var templates: [HabitTemplate] {
+        FirstRun.templateNames.compactMap { name in HabitTemplateLibrary.templates.first { $0.name == name } }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            ScrollView {
+                Group {
+                    switch model.run.screen {
+                    case .habits: habits
+                    case .reminder: reminder
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.filledGreen)
-
-                    // D12: a text button under the primary one; no full-page Pro screen (O8).
-                    // Not for a user who is Pro already (a reinstall): the paywall closes at once
-                    // when it opens for one (pre-freeze review B4), so the tap was a flash. Hidden
-                    // in place — invisible, disabled and out of VoiceOver — so the page keeps its
-                    // height at every text size and Get Started does not move.
-                    let offersPro = !store.isPro
-                    Button("What's in Stride Pro") {
-                        showingPro = true
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    // The app's green as text (`Color.textGreen`): the system green and the
-                    // secondary grey are both under 4.5:1 on the light background.
-                    .foregroundStyle(Color.textGreen)
-                    .buttonStyle(.plain)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .opacity(offersPro ? 1 : 0)
-                    .disabled(!offersPro)
-                    .accessibilityHidden(!offersPro)
-                    .padding(.bottom, 16)
                 }
-            } else {
-                // Reserve space so layout stays stable
-                Color.clear
-                    .frame(height: 60)
-                    .padding(.bottom, 60)
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity)
+            }
+            // Outside the scroll view, so it is on screen at every text size.
+            mainButton
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 500, minHeight: 600)
+        #endif
+        .onChange(of: model.run.screen) { _, _ in
+            titleFocused = false
+            Task { @MainActor in titleFocused = true }
+        }
+        .onChange(of: auth.isLoggedIn) { _, loggedIn in
+            if loggedIn { model.signedIn() }
+        }
+        .alert("Save Failed", isPresented: $model.showsSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Unable to save your habit. Please try again.")
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            if model.run.screen == .reminder {
+                Button("Back") { model.back() }
+                    .accessibilityIdentifier("firstRun.back")
+            }
+            Spacer()
+            if model.run.screen == .habits {
+                Button("Skip") { model.leave() }
+                    .accessibilityIdentifier("firstRun.skip")
             }
         }
+        .foregroundStyle(.secondary)
+        .disabled(model.run.isBusy)
         .padding()
     }
 
-    // MARK: - macOS Navigation
+    private func title(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(.largeTitle.bold())
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($titleFocused)
+    }
 
-    #if os(macOS)
-    private var macOSControls: some View {
-        HStack(spacing: 16) {
-            // Page dots
-            HStack(spacing: 8) {
-                ForEach(pages.indices, id: \.self) { index in
-                    Circle()
-                        .fill(index == currentPage ? Color.green : Color.secondary.opacity(0.3))
-                        .frame(width: 8, height: 8)
-                }
+    // MARK: - Pick a habit
+
+    private var habits: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                title("Pick a habit to start")
+                Text("Check off habits each day and build streaks")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
-            // Labelled here rather than after .overlay, which would swallow the
-            // Back/Next buttons below into this one element.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Page \(currentPage + 1) of \(pages.count)")
-            .frame(maxWidth: .infinity)
-
-            // Navigation buttons overlay on the right
-            .overlay(alignment: .trailing) {
-                HStack(spacing: 12) {
-                    if currentPage > 0 {
-                        Button("Back") {
-                            goToPage(currentPage - 1)
-                        }
-                    }
-                    if currentPage < pages.count - 1 {
-                        Button("Next") {
-                            goToPage(currentPage + 1)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.filledGreen)
-                    }
-                }
+            VStack(spacing: 8) {
+                ForEach(templates) { row($0) }
+                Text("Pick up to 3. You can add more later.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            VStack(spacing: 4) {
+                quietButton("Create my own", id: "firstRun.createOwn") { model.leave(for: .newHabit) }
+                quietButton("Already use Stride? Sign in", id: "firstRun.signIn") { model.leave(for: .signIn) }
             }
         }
-        .padding(.horizontal, 32)
-    }
-    #endif
-
-    // MARK: - Actions
-
-    private func goToPage(_ index: Int) {
-        withAnimation { currentPage = index }
-        // The page element keeps its identity across the change, so VoiceOver
-        // re-reads it only when focus genuinely moves onto it: clear, then re-set.
-        focusedPage = nil
-        Task { @MainActor in focusedPage = index }
     }
 
-    private func completeOnboarding() {
-        UserDefaults.standard.set(true, forKey: "stride_onboarding_completed")
-        withAnimation {
-            isPresented = false
+    private func row(_ template: HabitTemplate) -> some View {
+        let isPicked = model.run.picks.contains(template.name)
+        let canToggle = model.run.canToggle(template.name)
+        return Button {
+            model.toggle(template)
+        } label: {
+            HStack(spacing: 12) {
+                Text(template.emoji)
+                    .font(.title2)
+                    .frame(width: emojiWidth)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(template.displayName)
+                        .font(.body.weight(.medium))
+                    if let goal = template.goalText {
+                        goal
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isPicked ? Color.textGreen : Color.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.appSecondaryBackground))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(isPicked ? Color.textGreen : .clear, lineWidth: 1.5))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(!canToggle)
+        .opacity(canToggle ? 1 : 0.5)
+        // Without the emoji's Unicode name and the circle; the goal is the value.
+        .accessibilityLabel(template.displayName)
+        .accessibilityValue(template.goalText ?? Text(verbatim: ""))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        .accessibilityIdentifier("firstRun.pick.\(template.name)")
     }
-}
 
-// MARK: - Model
+    private func quietButton(_ key: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(key)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.textGreen)
+                .multilineTextAlignment(.center)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.run.isBusy)
+        .accessibilityIdentifier(id)
+    }
 
-private struct OnboardingPage {
-    let symbol: String
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
+    // MARK: - An evening reminder
+
+    private var reminder: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "bell.fill")
+                .scaledSystemFont(size: 56, relativeTo: .largeTitle)
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+                // Decoration: uncapped it pushes the time picker below the fold.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            title("Get a reminder each evening")
+            DatePicker("Reminder Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                .padding()
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color.appSecondaryBackground))
+            Text("You'll receive a reminder to check your habits at the time above.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            quietButton("Not now", id: "firstRun.notNow") { model.declineReminder(in: modelContext) }
+        }
+        .padding(.top, 24)
+        .disabled(model.run.isBusy)
+    }
+
+    // MARK: - The main button
+
+    private var mainButton: some View {
+        Button {
+            Task {
+                switch model.run.screen {
+                case .habits: await model.continueFromPicks(in: modelContext)
+                case .reminder: await model.turnOnReminder(at: reminderTime, in: modelContext)
+                }
+            }
+        } label: {
+            Group {
+                switch model.run.screen {
+                case .habits: Text("Continue")
+                case .reminder: Text("Turn on")
+                }
+            }
+            .font(.headline)
+            .frame(maxWidth: 280)
+            .padding(.vertical, 14)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Color.filledGreen)
+        .keyboardShortcut(.defaultAction)
+        .disabled(!model.run.canContinue)
+        .accessibilityIdentifier("firstRun.main")
+    }
 }
 
 #Preview {
-    OnboardingView(isPresented: .constant(true))
+    OnboardingView(model: FirstRunModel())
 }

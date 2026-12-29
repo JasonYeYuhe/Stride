@@ -317,9 +317,8 @@ struct ProPaywallView: View {
                     return
                 }
                 // Entitled already when it appears: the entitlement landed between the press and
-                // the sheet, which no `onChange` below will ever see, or a Pro user opened it from
-                // where it is always offered (onboarding's "What's in Stride Pro" after a
-                // reinstall). There is nothing to sell: close, and resume what the presenter
+                // the sheet, which no `onChange` below will ever see, or a Pro user opened it.
+                // There is nothing to sell: close, and resume what the presenter
                 // carried (`onEntitled`, the shell's, D8), as an entitlement from elsewhere does.
                 // Until the pre-freeze review (B4) a presenter without `onEntitled` kept it open,
                 // selling a Lifetime owner a subscription, and a cancel there read "Stride Pro is
@@ -509,7 +508,7 @@ struct ProPaywallView: View {
         case .analytics: Text("See what's changing, not just where you are")
         case .weeklyReview, .today: Text("Look back at any week")
         case .groups: Text("Create groups and see an Overview of each")
-        case .settings, .onboarding: Text("Almost everything is free. Pro adds three things.")
+        case .settings: Text("Almost everything is free. Pro adds three things.")
         case .lapsed: Text("Welcome back")
         }
     }
@@ -519,15 +518,15 @@ struct ProPaywallView: View {
         case habitGroups, advancedAnalytics, weeklyReview
     }
 
-    /// The trigger's row first, the other two in D11's order; no lead for Settings, onboarding
-    /// and the lapsed row.
+    /// The trigger's row first, the other two in D11's order; no lead for Settings and
+    /// the lapsed row.
     static func featureOrder(for trigger: PaywallTrigger) -> [ProFeature] {
         let lead: ProFeature?
         switch trigger {
         case .groups: lead = .habitGroups
         case .analytics: lead = .advancedAnalytics
         case .weeklyReview, .today: lead = .weeklyReview
-        case .settings, .onboarding, .lapsed: lead = nil
+        case .settings, .lapsed: lead = nil
         }
         guard let lead else { return ProFeature.allCases }
         return [lead] + ProFeature.allCases.filter { $0 != lead }

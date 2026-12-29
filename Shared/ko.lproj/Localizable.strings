@@ -212,18 +212,9 @@
 "Play Music" = "악기 연주";
 "Write 500 Words" = "500단어 쓰기";
 "Photography" = "사진 찍기";
-"Welcome to Stride" = "Stride에 오신 것을 환영합니다";
-"Build better habits, one day at a time" = "하루하루 더 나은 습관을 만들어요";
-"Track Daily Habits" = "매일의 습관 기록";
 "Check off habits each day and build streaks" = "매일 습관을 체크하고 연속 기록을 쌓아보세요";
-"See Your Progress" = "진행 상황 확인";
-"View streaks, completion rates, and patterns" = "연속 기록, 달성률, 패턴을 확인하세요";
-"Sync Everywhere" = "어디서나 동기화";
-"Sign in to keep habits in sync across devices" = "로그인하여 기기 간에 습관을 동기화하세요";
 "Skip" = "건너뛰기";
 "Back" = "뒤로";
-"Next" = "다음";
-"Get Started" = "시작하기";
 "Best Streak (weeks)" = "최고 연속 (주)";
 "Share streak" = "연속 기록 공유";
 "Share Streak" = "연속 기록 공유";
@@ -297,7 +288,6 @@
 "In progress" = "진행 중";
 "Error: %@" = "오류: %@";
 "Add %@" = "%@ 추가";
-"Page %lld of %lld" = "%lld / %lld 페이지";
 "Week of %@" = "%@ 주";
 "30-day average" = "30일 평균";
 "Strongest on %@" = "가장 잘한 요일: %@";
@@ -660,14 +650,12 @@
 
 /* Today's "Your week" card (D12), on Monday and Tuesday: for Pro, last week's overall rate
    and a button to the review; for a free user, no number, and the same button opens the paywall.
-   Its close button hides it until next week (Pro), or for good (free).
-   "What's in Stride Pro" is a text button on onboarding's last page that opens the paywall. */
+   Its close button hides it until next week (Pro), or for good (free). */
 "Last week: %lld%%" = "지난주: %lld%%";
 "Your Weekly Review is ready" = "주간 리뷰가 준비되었습니다";
 "See your Weekly Review" = "주간 리뷰 보기";
 "Hide until next week" = "다음 주까지 숨기기";
 "Don't show again" = "다시 표시 안 함";
-"What's in Stride Pro" = "Stride Pro에 포함된 기능";
 
 /* 1.5.0 Weekly Review step 2 (RELEASE-1.5.0.md D6) */
 "Previous week" = "이전 주";
@@ -715,3 +703,9 @@
 "Delete “%@”?" = "‘%@’ 그룹을 삭제할까요?";
 "Move Up" = "위로 이동";
 "Move Down" = "아래로 이동";
+
+/* 1.5.3. The first run: pick up to three habits, then the evening reminder. */
+"Pick a habit to start" = "시작할 습관을 골라보세요";
+"Pick up to 3. You can add more later." = "최대 3개까지 고를 수 있어요. 나중에 더 추가할 수 있습니다.";
+"Create my own" = "직접 만들기";
+"Already use Stride? Sign in" = "이미 Stride를 사용 중이신가요? 로그인";

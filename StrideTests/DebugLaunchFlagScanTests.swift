@@ -26,8 +26,8 @@ final class DebugLaunchFlagScanTests: XCTestCase {
     private static let earlierLiterals = ["-paywall", "-demo", "-demoScenario", "-statsScrollTo"]
 
     /// The sweep's request switches (StrideApp's `launchHistoryRequest`, 1.4.1; `launchReviewRequest`
-    /// and `launchStatsHabitID`, W8), each of which must exist and be DEBUG-only like D14's.
-    private static let sweepLiterals = ["-openHistory", "-historyDay", "-openReview", "-statsHabit"]
+    /// and `launchStatsHabitID`, W8; `-firstRun`, 1.5.3), each of which must exist and be DEBUG-only like D14's.
+    private static let sweepLiterals = ["-openHistory", "-historyDay", "-openReview", "-statsHabit", "-firstRun"]
 
     /// What scripts/verify_archive.sh greps a built app for, besides the sentinel: a DEBUG-only text
     /// every target compiling Shared/ carries (DemoData's details set), its probe for the widget.

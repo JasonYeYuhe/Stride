@@ -406,6 +406,18 @@ struct TodayView: View {
         // acknowledged or held rows), and at sign-in and sign-out.
         .task { refreshSyncCounts() }
         .task { await refreshNotificationStatus() }
+        // The first run went: it may have asked for the permission and answered the reminder card
+        // (on the Mac no scene phase follows the prompt), or been left for the login sheet.
+        .onChange(of: FirstRunModel.shared.isShowing) { _, showing in
+            guard !showing else { return }
+            cardStateRevision += 1
+            Task { await refreshNotificationStatus() }
+        }
+        .onChange(of: shell.asksForSignIn) { _, asks in
+            guard asks else { return }
+            shell.asksForSignIn = false
+            signInAgain.showingLogin = true
+        }
         .onReceive(
             NotificationCenter.default.publisher(for: ModelContext.didSave)
                 .throttle(for: .seconds(1), scheduler: DispatchQueue.main, latest: true)

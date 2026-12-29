@@ -292,7 +292,7 @@ final class LocalizationSourceScanTests: XCTestCase {
             [".analytics", "See what's changing, not just where you are"],
             [".weeklyReview, .today", "Look back at any week"],
             [".groups", "Create groups and see an Overview of each"],
-            [".settings, .onboarding", "Almost everything is free. Pro adds three things."],
+            [".settings", "Almost everything is free. Pro adds three things."],
             [".lapsed", "Welcome back"],
         ], "the paywall's trigger subtitles (D4, D11)")
 

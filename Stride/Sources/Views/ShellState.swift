@@ -79,6 +79,9 @@ final class ShellState {
     /// Nothing here writes to the store.
     var todayFocusHabitID: UUID?
 
+    /// The first run was left for "Sign in": Today opens its login sheet and clears this.
+    var asksForSignIn = false
+
     /// What this window was asked to present (the Mac's menu commands, W6). An item, cleared when
     /// its presentation is dismissed — never a Bool that can stick at true and swallow the next
     /// ask (D2). ContentView presents it above the size-class branch.

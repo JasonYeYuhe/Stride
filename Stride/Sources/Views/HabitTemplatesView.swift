@@ -45,6 +45,18 @@ struct HabitTemplate: Identifiable {
     /// "3/8 杯", not "3/8 glasses".
     @MainActor
     var displayUnit: String? { unit.map { appLocalized(String.LocalizationValue($0)) } }
+
+    /// A count template's daily goal, "8 glasses a day", in the app's language; nil for yes/no.
+    /// Its own key, "%lld %@ a day", not AddHabitView's "%lld %@": that one also carries the free
+    /// text a user types as a unit, and stays spaced, while here the unit is one of the catalog's
+    /// and each language writes the goal as its template names do — Japanese "1日8杯", as
+    /// "8時間眠る", never "8 杯". Through local names, so the scan reads the key.
+    @MainActor
+    var goalText: Text? {
+        guard kind == .count, let unit = displayUnit else { return nil }
+        let targetValue = target
+        return Text("\(targetValue) \(unit) a day")
+    }
 }
 
 // MARK: - Template Data
@@ -140,20 +152,32 @@ enum HabitTemplateAdd {
 
     static func add(_ template: HabitTemplate, in context: ModelContext,
                     environment: Environment = .live) -> Outcome {
-        let habit = Habit(name: template.displayName, emoji: template.emoji, colorHex: template.colorHex)
-        habit.habitKind = template.kind
-        if template.kind == .count {
-            habit.targetValue = Double(template.target)
-            habit.unit = template.displayUnit
+        add([template], in: context, environment: environment)?.first.map(Outcome.added) ?? .saveFailed
+    }
+
+    /// All of `templates` in one save (the first run's picks): their habits' ids, in Today's order,
+    /// or nil when the save failed and none was added.
+    static func add(_ templates: [HabitTemplate], in context: ModelContext,
+                    environment: Environment = .live) -> [UUID]? {
+        let habits = templates.enumerated().map { index, template in
+            let habit = Habit(name: template.displayName, emoji: template.emoji, colorHex: template.colorHex)
+            // Made in the same instant: spaced out, so the order is the one given.
+            habit.sortOrder += Double(index) / 1000
+            habit.habitKind = template.kind
+            if template.kind == .count {
+                habit.targetValue = Double(template.target)
+                habit.unit = template.displayUnit
+            }
+            return habit
         }
-        context.insert(habit)
+        habits.forEach { context.insert($0) }
         do {
             try environment.save(context)
-            return .added(habit.id)
+            return habits.map(\.id)
         } catch {
-            context.delete(habit)
+            habits.forEach { context.delete($0) }
             report(error)
-            return .saveFailed
+            return nil
         }
     }
 
@@ -250,19 +274,8 @@ struct HabitTemplatesView: View {
         #endif
     }
 
-    /// A count template's daily goal, "8 glasses a day", in the app's language; nil for yes/no.
-    /// Its own key, "%lld %@ a day", not AddHabitView's "%lld %@": that one also carries the free
-    /// text a user types as a unit, and stays spaced, while here the unit is one of the catalog's
-    /// and each language writes the goal as its template names do — Japanese "1日8杯", as
-    /// "8時間眠る", never "8 杯". Through local names, so the scan reads the key.
-    private func goalText(_ template: HabitTemplate) -> Text? {
-        guard template.kind == .count, let unit = template.displayUnit else { return nil }
-        let targetValue = template.target
-        return Text("\(targetValue) \(unit) a day")
-    }
-
     private func templateRow(_ template: HabitTemplate) -> some View {
-        let goal = goalText(template)
+        let goal = template.goalText
         return Button {
             addHabit(from: template)
         } label: {

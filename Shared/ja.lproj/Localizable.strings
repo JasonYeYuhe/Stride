@@ -212,18 +212,9 @@
 "Play Music" = "楽器を演奏する";
 "Write 500 Words" = "500字書く";
 "Photography" = "写真を撮る";
-"Welcome to Stride" = "Stride へようこそ";
-"Build better habits, one day at a time" = "毎日少しずつ、より良い習慣を";
-"Track Daily Habits" = "毎日の習慣を記録";
 "Check off habits each day and build streaks" = "毎日習慣にチェックを入れて、連続記録を伸ばしましょう";
-"See Your Progress" = "進捗を確認";
-"View streaks, completion rates, and patterns" = "連続記録、達成率、傾向をチェック";
-"Sync Everywhere" = "どこでも同期";
-"Sign in to keep habits in sync across devices" = "サインインして、デバイス間で習慣を同期しましょう";
 "Skip" = "スキップ";
 "Back" = "戻る";
-"Next" = "次へ";
-"Get Started" = "はじめる";
 "Best Streak (weeks)" = "最長記録（週）";
 "Share streak" = "連続記録をシェア";
 "Share Streak" = "連続記録をシェア";
@@ -297,7 +288,6 @@
 "In progress" = "処理中";
 "Error: %@" = "エラー：%@";
 "Add %@" = "%@を追加";
-"Page %lld of %lld" = "%lld / %lldページ";
 "Week of %@" = "%@の週";
 "30-day average" = "30日平均";
 "Strongest on %@" = "最も強い曜日：%@";
@@ -660,14 +650,12 @@
 
 /* Today's "Your week" card (D12), on Monday and Tuesday: for Pro, last week's overall rate
    and a button to the review; for a free user, no number, and the same button opens the paywall.
-   Its close button hides it until next week (Pro), or for good (free).
-   "What's in Stride Pro" is a text button on onboarding's last page that opens the paywall. */
+   Its close button hides it until next week (Pro), or for good (free). */
 "Last week: %lld%%" = "先週：%lld%%";
 "Your Weekly Review is ready" = "週間レビューの準備ができました";
 "See your Weekly Review" = "週間レビューを見る";
 "Hide until next week" = "来週まで非表示";
 "Don't show again" = "今後表示しない";
-"What's in Stride Pro" = "Stride Pro の内容";
 
 /* 1.5.0 Weekly Review step 2 (RELEASE-1.5.0.md D6) */
 "Previous week" = "前の週";
@@ -715,3 +703,9 @@
 "Delete “%@”?" = "「%@」を削除しますか？";
 "Move Up" = "上に移動";
 "Move Down" = "下に移動";
+
+/* 1.5.3. The first run: pick up to three habits, then the evening reminder. */
+"Pick a habit to start" = "まずは習慣を選びましょう";
+"Pick up to 3. You can add more later." = "3つまで選べます。あとから追加できます。";
+"Create my own" = "自分で作る";
+"Already use Stride? Sign in" = "すでに Stride をお使いですか？ログイン";

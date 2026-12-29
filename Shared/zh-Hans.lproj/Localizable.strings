@@ -212,18 +212,9 @@
 "Play Music" = "练乐器";
 "Write 500 Words" = "写 500 字";
 "Photography" = "摄影";
-"Welcome to Stride" = "欢迎使用 Stride";
-"Build better habits, one day at a time" = "每天一点点，养成更好的习惯";
-"Track Daily Habits" = "记录每日习惯";
 "Check off habits each day and build streaks" = "每天打卡，积累连续记录";
-"See Your Progress" = "查看你的进步";
-"View streaks, completion rates, and patterns" = "查看连续记录、完成率和规律";
-"Sync Everywhere" = "随处同步";
-"Sign in to keep habits in sync across devices" = "登录后可在多台设备间同步习惯";
 "Skip" = "跳过";
 "Back" = "上一步";
-"Next" = "下一步";
-"Get Started" = "开始使用";
 "Best Streak (weeks)" = "最佳连续（周）";
 "Share streak" = "分享连续记录";
 "Share Streak" = "分享连续记录";
@@ -297,7 +288,6 @@
 "In progress" = "进行中";
 "Error: %@" = "错误：%@";
 "Add %@" = "添加%@";
-"Page %lld of %lld" = "第 %lld 页，共 %lld 页";
 "Week of %@" = "%@ 当周";
 "30-day average" = "30 日平均";
 "Strongest on %@" = "表现最好：%@";
@@ -660,14 +650,12 @@
 
 /* Today's "Your week" card (D12), on Monday and Tuesday: for Pro, last week's overall rate
    and a button to the review; for a free user, no number, and the same button opens the paywall.
-   Its close button hides it until next week (Pro), or for good (free).
-   "What's in Stride Pro" is a text button on onboarding's last page that opens the paywall. */
+   Its close button hides it until next week (Pro), or for good (free). */
 "Last week: %lld%%" = "上周：%lld%%";
 "Your Weekly Review is ready" = "你的每周回顾已准备好";
 "See your Weekly Review" = "查看每周回顾";
 "Hide until next week" = "隐藏至下周";
 "Don't show again" = "不再显示";
-"What's in Stride Pro" = "Stride Pro 包含什么";
 
 /* 1.5.0 Weekly Review step 2 (RELEASE-1.5.0.md D6) */
 "Previous week" = "上一周";
@@ -715,3 +703,9 @@
 "Delete “%@”?" = "删除“%@”？";
 "Move Up" = "上移";
 "Move Down" = "下移";
+
+/* 1.5.3. The first run: pick up to three habits, then the evening reminder. */
+"Pick a habit to start" = "选一个习惯开始";
+"Pick up to 3. You can add more later." = "最多选 3 个，以后还可以再添加。";
+"Create my own" = "自己创建";
+"Already use Stride? Sign in" = "已在使用 Stride？登录";

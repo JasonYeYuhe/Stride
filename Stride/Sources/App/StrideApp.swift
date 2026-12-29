@@ -11,7 +11,8 @@ struct StrideApp: App {
     private var languageManager = LanguageManager.shared
     /// The account screen for a one-tap sign-in with no login sheet open (AccountChoiceRouter).
     private var accountRouter = AccountChoiceRouter.shared
-    @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "stride_onboarding_completed")
+    /// The first run's screens; `prepareStore` decides whether they show.
+    private var firstRun = FirstRunModel.shared
     #if os(iOS)
     /// The app's phase — in an `App`, every scene's together: `.background` once the last one is.
     @Environment(\.scenePhase) private var scenePhase
@@ -148,6 +149,12 @@ struct StrideApp: App {
             // `-demoScenario plurals|weekly` picks the plural acceptance data set.
             DemoData.populate(container: modelContainer, scenario: .fromLaunchArguments())
         }
+        #endif
+        // The first run, on what the store and the Keychain hold now: never over habits, nor over a
+        // session whose sync would bring an account's in behind it.
+        FirstRunModel.shared.decide(in: modelContainer.mainContext)
+        #if DEBUG
+        if let screen = StrideDebugLaunchFlags.current.firstRun { FirstRunModel.shared.show(screen) }
         #endif
         #if os(macOS)
         // The badge's, the snoozes' and the activation's triggers, for the process rather than
@@ -321,8 +328,8 @@ struct StrideApp: App {
                 AccountChoiceSheet(request: request) { accountRouter.request = nil }
             }
             #if os(iOS)
-            .fullScreenCover(isPresented: $showOnboarding) {
-                OnboardingView(isPresented: $showOnboarding)
+            .fullScreenCover(isPresented: Bindable(firstRun).isShowing, onDismiss: { followFirstRun(in: shell) }) {
+                OnboardingView(model: firstRun)
             }
             .onReceive(NotificationCenter.default.publisher(
                 for: UIApplication.willEnterForegroundNotification
@@ -339,13 +346,22 @@ struct StrideApp: App {
                 }
             }
             #else
-            .sheet(isPresented: $showOnboarding) {
-                OnboardingView(isPresented: $showOnboarding)
+            .sheet(isPresented: Bindable(firstRun).isShowing, onDismiss: { followFirstRun(in: shell) }) {
+                OnboardingView(model: firstRun)
             }
             // The Mac's didBecomeActive pass is the process's, not the window's: see
             // `installProcessTriggers`.
             #endif
             .modelContainer(modelContainer)
+    }
+
+    /// The first run is gone: New Habit or the login sheet, when that is what it was left for.
+    private func followFirstRun(in shell: ShellState) {
+        switch firstRun.takeFollowUp() {
+        case .newHabit: shell.request = .newHabit
+        case .signIn: shell.asksForSignIn = true
+        case nil: break
+        }
     }
 
     /// The launch and foreground sync over the app's own services. Static, so the Mac's
@@ -957,6 +973,8 @@ struct StrideDebugLaunchFlags: Equatable {
     var paywallFixture: String?
     var paywallScrollTo: PaywallScrollTarget?
     var inlineCard: InlineCard?
+    /// `-firstRun habits|reminder`: that screen of the first run, whatever the store holds.
+    var firstRun: FirstRun.Screen?
 
     /// The line this parser prints, and what a Release binary must not contain (24 bytes).
     static let sentinel = "[StrideDebugLaunchFlags]"
@@ -980,6 +998,7 @@ struct StrideDebugLaunchFlags: Equatable {
         flags.paywallFixture = value(after: "-paywallFixture")
         flags.paywallScrollTo = value(after: "-paywallScrollTo").flatMap(PaywallScrollTarget.init(rawValue:))
         flags.inlineCard = value(after: "-inlineCard").flatMap(InlineCard.init(rawValue:))
+        flags.firstRun = value(after: "-firstRun").flatMap(FirstRun.Screen.init(rawValue:))
         return flags
     }
 }
