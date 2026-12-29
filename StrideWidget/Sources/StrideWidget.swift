@@ -617,7 +617,7 @@ struct LargeWidgetView: View {
             // also the one visible proof on a device that the rollover happened. Dropped at
             // accessibility sizes, where it truncated to "Sun, Sep…" and squeezed the status.
             if !dynamicTypeSize.isAccessibilitySize {
-                Text(entry.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                Text(verbatim: entry.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
