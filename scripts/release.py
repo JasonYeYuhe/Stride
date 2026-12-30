@@ -619,6 +619,41 @@ WHATS_NEW_BY_VERSION = {
              "• Con VoiceOver, los hábitos y los grupos de Ajustes tienen ahora las acciones «Mover arriba» y «Mover abajo».\n"
              "• El Resumen semanal (Stride Pro) muestra ahora el cambio respecto a la semana anterior solo cuando ambas semanas cuentan los mismos hábitos.",
   },
+  # iOS (29); the Mac (29) has no widgets, so its lines below leave them out.
+  "1.5.3": {
+    "en-US": "• Habit names in the widgets are no longer cut short when Stride and your iPhone or iPad use different languages.\n"
+             "• On a new device, Today now asks for permission when the habits from your account have reminders, so they can arrive there too.\n"
+             "• New to Stride? Pick up to three habits to start with, then choose whether to get a reminder each evening.",
+    "zh-Hans": "• 当 Stride 与 iPhone 或 iPad 使用不同语言时，小组件里的习惯名称不会再被截短。\n"
+               "• 在新设备上登录后，如果账户里的习惯设有提醒，「今天」会请你允许通知，这样提醒在新设备上也能送达。\n"
+               "• 初次使用 Stride 时，可以先选最多三个习惯，再决定是否每晚接收提醒。",
+    "zh-Hant": "• 當 Stride 與 iPhone 或 iPad 使用不同語言時，小工具裡的習慣名稱不會再被截短。\n"
+               "• 在新裝置上登入後，如果帳號裡的習慣設有提醒，「今天」會請你允許通知，這樣提醒在新裝置上也能送達。\n"
+               "• 初次使用 Stride 時，可以先選最多三個習慣，再決定是否每晚接收提醒。",
+    "ja": "• StrideとiPhoneやiPadの言語が異なるときに、ウィジェットの習慣名が途中で切れることがなくなりました。\n"
+          "• 新しいデバイスでログインしたとき、アカウントの習慣にリマインダーがあれば、「今日」で通知の許可をお願いするようになりました。新しいデバイスにもリマインダーが届きます。\n"
+          "• はじめてStrideを使うときは、最大3つの習慣を選んでから、毎晩のリマインダーを受け取るかどうかを決められます。",
+    "ko": "• Stride와 iPhone 또는 iPad의 언어가 다를 때 위젯의 습관 이름이 잘리던 문제를 해결했습니다.\n"
+          "• 새 기기에서 로그인했을 때 계정의 습관에 알림이 있으면 ‘오늘’에서 알림 허용을 요청합니다. 이제 새 기기에서도 알림을 받을 수 있습니다.\n"
+          "• Stride를 처음 사용할 때 습관을 최대 3개까지 고른 다음, 매일 저녁 알림을 받을지 정할 수 있습니다.",
+    "es-ES": "• Los nombres de los hábitos ya no se cortan en los widgets cuando Stride y tu iPhone o iPad usan idiomas distintos.\n"
+             "• En un dispositivo nuevo, Hoy te pide ahora permiso si los hábitos de tu cuenta tienen recordatorios, para que también lleguen allí.\n"
+             "• ¿Es tu primera vez con Stride? Elige hasta tres hábitos para empezar y decide después si quieres un recordatorio cada tarde.",
+  },
+  "1.5.3 MAC_OS": {
+    "en-US": "• On a new device, Today now asks for permission when the habits from your account have reminders, so they can arrive there too.\n"
+             "• New to Stride? Pick up to three habits to start with, then choose whether to get a reminder each evening.",
+    "zh-Hans": "• 在新设备上登录后，如果账户里的习惯设有提醒，「今天」会请你允许通知，这样提醒在新设备上也能送达。\n"
+               "• 初次使用 Stride 时，可以先选最多三个习惯，再决定是否每晚接收提醒。",
+    "zh-Hant": "• 在新裝置上登入後，如果帳號裡的習慣設有提醒，「今天」會請你允許通知，這樣提醒在新裝置上也能送達。\n"
+               "• 初次使用 Stride 時，可以先選最多三個習慣，再決定是否每晚接收提醒。",
+    "ja": "• 新しいデバイスでログインしたとき、アカウントの習慣にリマインダーがあれば、「今日」で通知の許可をお願いするようになりました。新しいデバイスにもリマインダーが届きます。\n"
+          "• はじめてStrideを使うときは、最大3つの習慣を選んでから、毎晩のリマインダーを受け取るかどうかを決められます。",
+    "ko": "• 새 기기에서 로그인했을 때 계정의 습관에 알림이 있으면 ‘오늘’에서 알림 허용을 요청합니다. 이제 새 기기에서도 알림을 받을 수 있습니다.\n"
+          "• Stride를 처음 사용할 때 습관을 최대 3개까지 고른 다음, 매일 저녁 알림을 받을지 정할 수 있습니다.",
+    "es-ES": "• En un dispositivo nuevo, Hoy te pide ahora permiso si los hábitos de tu cuenta tienen recordatorios, para que también lleguen allí.\n"
+             "• ¿Es tu primera vez con Stride? Elige hasta tres hábitos para empezar y decide después si quieres un recordatorio cada tarde.",
+  },
 }
 
 
